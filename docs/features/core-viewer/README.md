@@ -37,10 +37,11 @@
 - **검증 완료된 테스트 실행 명령어**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `dc_sample.html` 실DOM `node -e` 프로브로 `DEFECT-05`·`DEFECT-06` 실증 재현
 - **Recent Commits**:
+  - `b907351` - `docs(core-viewer): register DEFECT-05..06 and REFACTOR-04 audit tickets`
   - `ae8d950` - `test(core-viewer): add zoom transform, landscape fitting, toast timer, and URL guard tests`
   - `db8ed4b` - `refactor(core-viewer): modularize overlay and viewer_controller and enforce entry and URL guards`
   - `1e4dd24` - `test(core-viewer): add regression tests for REFACTOR-01 closeViewer and zoom rAF guards`
   - `f09ddb9` - `refactor(core-viewer): guard closeViewer storage errors and cancel pending rAFs`
-- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
+- **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
   - 최우선 착수 대상: `🔴 P0 Critical` [`DEFECT-05`](./verification.md#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) (`systematic-debugger` 위임).

@@ -54,10 +54,11 @@
   - `src/controller/storage_sync.js`, `src/controller/immersion_controller.js`, `src/controller/viewer_controller.js`: 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer()` 에코 큐 파기, `touchcancel` 미바인딩 고착 (`DEFECT-06`)
   - `tests/immersion.test.js`, `spec.md`, `architecture.md`: `ADR-08` `onChanged` `isLockedZero` 분기 테스트 및 문서 동기화 (`REFACTOR-05`)
 - **Recent Commits**:
+  - `8dc4cf5` - `docs(immersion): register DEFECT-04..06 and REFACTOR-05 audit tickets`
   - `71ed177` - `docs(immersion): record ADR-08 fullscreen slider policy and handoff`
   - `e9d6215` - `test(immersion): verify fullscreen 0px slider sync and live unlock`
   - `68d93f0` - `feat(immersion): allow live padding slider override in fullscreen mode`
-- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
+- **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **실행 검증 명령 및 결과**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 비파괴 프로브로 `DEFECT-04~06` 실증 재현
   - 미해결 티켓 (`3 / 1` — `🚨 DEFECT: 3건`, `🧐 REFACTOR: 1건`)

@@ -37,10 +37,11 @@
 - **검증 완료된 테스트 실행 명령어**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `DEFECT-05` 3건 실증 재현
 - **Recent Commits**:
+  - `20c93ff` - `docs(post-navigation): register DEFECT-05 and REFACTOR-16..17 tickets`
   - `103f1e6` - `docs(post-navigation): mark REFACTOR-15 resolved and sign off post-navigation`
   - `abb2105` - `test(post-navigation): cover SVG className safety and notice callback guards`
   - `678e77a` - `refactor(post-navigation): harden post_navigator guards and extract notice and nav modules`
   - `116790b` - `test(post-navigation): replace local mock copies in Tests 1-7 with real post_navigator imports`
-- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
+- **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
   - 최우선 착수 대상: [`DEFECT-05`](./verification.md#defect-05-post_navigatorjs-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EC%98%A4%EB%A6%AC%EC%A7%84-open-redirect-%ED%97%88%EC%9A%A9-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%88%AB%EC%9E%90%ED%98%95-%EA%B0%A4%EB%9F%AC%EB%A6%AC-id-%EC%98%A4%EC%B6%94%EC%B6%9C-%EB%B0%8F-svganimatedstringbaseval-%EC%86%8C%EC%8B%A4) (`systematic-debugger` 위임).

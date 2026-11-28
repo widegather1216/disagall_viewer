@@ -37,9 +37,10 @@
 - **검증 완료된 테스트 실행 명령어**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `background.js`/`userscript.js`/`GM.*` 실증 재현
 - **Recent Commits**:
+  - `30d9caa` - `docs(bundler): register DEFECT-02 and REFACTOR-02 audit tickets`
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
+- **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
   - 최우선 착수 대상: [`DEFECT-02`](./verification.md#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`systematic-debugger` 위임).

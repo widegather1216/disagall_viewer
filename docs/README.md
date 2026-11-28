@@ -1,14 +1,14 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-11-27 (by `atomic-commit-crafter`)
+> **최종 업데이트**: 2026-11-28 (by `deep-bug-hunter` & `clean-code-auditor`)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
-- **Active 도메인**: 전체 도메인 `🟢 Sign-Off` (`viewer-immersion` `ADR-08` 원자적 커밋 완료 · 워킹 트리 Clean)
-- **현재 단계 (Stage)**: `🟢 Sign-Off` (전 도메인 미해결 티켓 `0 / 0`)
-- **직전 완료 작업**: 2026-11-27 `viewer-immersion` `ADR-08` 구현(`68d93f0`), 단위/E2E 회귀 테스트(`e9d6215`) 및 리빙 위키 동기화 원자적 커밋 완료 (`npm run pack`·`npm test` 7개 스위트 통과)
+- **Active 도메인**: `viewer-immersion` / `core-viewer` / `post-navigation` / `modular-bundler-migration` (`🩹 Debugging` — 미해결 `🚨 7 / 🧐 5`)
+- **현재 단계 (Stage)**: `🩹 Debugging` (`🔴 P0 Critical` 2건 포함 `🚨 7` / `🧐 5` 티켓 등록 완료)
+- **직전 완료 작업**: 2026-11-28 `deep-bug-hunter`(3-Lens 병렬 탐색·실증) 및 `clean-code-auditor`(Layer 1–4 7대 매트릭스) 합동 점검 완료 — 4개 도메인에 `🚨 DEFECT` 7건(`🔴 P0` 2건·`🟠 P1` 5건) 및 `🧐 REFACTOR` 5건 발권
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > 모든 도메인 `🟢 Sign-Off` 및 커밋 완료! 신규 기능 기획(`기획해줘`) 또는 릴리즈 검증 진행해줘
+  > `"viewer-immersion 도메인의 DEFECT-04 티켓 해결해줘"` (또는 `"core-viewer 도메인의 DEFECT-05 티켓 해결해줘"`)
 
 ---
 
@@ -17,11 +17,11 @@
 | 도메인 (Bounded Context) | 생명주기 상태 | 구현 진척도 (Step 1~4) | QA 인수 통과율 | 미해결 티켓 (`🚨D` / `🧐R`) | 최근 작업 요약 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | `[■■■■] 4/4` | - | `0 / 0` | 전역 아키텍처 헌법 및 테스트/컨트롤러/UI 목록 최신화 |
-| [`core-viewer`](./features/core-viewer/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `9/9 (100%)` | `0 / 0` | `REFACTOR-03` 해결(`tests/core_viewer.test.js` Test 9 줌/가로 피팅/토스트/상대 URL 보강·위생 정리), `🟢 Sign-Off` 확정 |
-| [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | `REFACTOR-15` 해결(`no_photo_notice.js`·`post_nav_controller.js` 분리·방어 보강), `🟢 Sign-Off` 확정 |
+| [`core-viewer`](./features/core-viewer/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `6/9 (66.7%)` | `2 / 1` | `DEFECT-05`(🔴 P0 DC 사이드바·캡차 오수집)·`DEFECT-06`·`REFACTOR-04` 발행 |
+| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `9/11 (81.8%)` | `1 / 2` | `DEFECT-05`(Open Redirect·모바일 숫자 갤ID·SVG)·`REFACTOR-16~17` 발행 |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | `REFACTOR-02` 해결(`triggerPostRecommend` 분할·`findValidInSelector` 평탄화), `🟢 Sign-Off` 확정 |
-| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `3/3 (100%)` | `0 / 0` | `REFACTOR-01` 해결(`npm test` 7개 스위트 연동·`fake_timer_env.js` 공용화·스크래치 2종 삭제·`build.js` 분할), `🟢 Sign-Off` 확정 |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🟢 Sign-Off | `[■■■■■■■■] 8/8` | `17/17 (100%)` | `0 / 0` | `ADR-08` 구현(전체화면 임시 `0px` 표시 동기화 & 슬라이더 조작 시 즉시 해제·저장), `🟢 Sign-Off` 확정 |
+| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `1 / 1` | `DEFECT-02`(Safari 크래시·userscript 클릭·`GM.*` 미지원)·`REFACTOR-02` 발행 |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■■■■■] 8/8` | `13/17 (76.5%)` | `3 / 1` | `DEFECT-04`(🔴 P0 Safari 전체화면 고착)·`DEFECT-05~06`·`REFACTOR-05` 발행 |
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
 *(※ 미해결 티켓: `🚨D` = Open `DEFECT-xx` 개수, `🧐R` = Open `REFACTOR-xx` 개수)*
@@ -29,6 +29,8 @@
 ---
 
 ## 🕒 3. 최근 세션 타임라인 (Recent Session Changelog)
+
+- **`[2026-11-28]` `[deep-bug-hunter & clean-code-auditor]` [전 도메인]**: 3-Lens 적대적 결함 헌팅 및 Layer 1–4 클린코드 합동 점검 완료 — 4개 도메인(`8dc4cf5` `viewer-immersion`, `b907351` `core-viewer`, `20c93ff` `post-navigation`, `30d9caa` `modular-bundler-migration`)에 실증 `DEFECT` 7건(`🔴 P0` 2건·`🟠 P1` 5건) 및 `REFACTOR` 5건 발권, 관제판 `🩹 Debugging` 전환.
 
 - **`[2026-11-27]` `[atomic-commit-crafter]` [`viewer-immersion`]**: `68d93f0` (`feat(immersion)` `ADR-08`), `e9d6215` (`test(immersion)` Test 32/`TC-HP-07`) 및 리빙 위키/관제탑 동기화 커밋 완료.
 
