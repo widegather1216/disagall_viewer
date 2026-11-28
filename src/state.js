@@ -36,6 +36,7 @@ export const state = {
   // Immersion & UI Auto-Hide
   idleTimer: null,
   paddingSaveTimer: null,
+  fullscreenFallbackTimer: null,
   autoHideUi: true,
   autoFullscreen: false,
   isUiHidden: false,

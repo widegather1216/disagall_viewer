@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { showViewerToast, syncPaddingSliderUi } from '../ui/overlay.js';
 
 const FULLSCREEN_TRANSITION_MOUSE_GUARD_MS = 1000;
+const FULLSCREEN_EVENT_TIMEOUT_MS = 300;
 
 let boundFullscreenDoc = null;
 let fullscreenTransitionSeq = 0;
@@ -13,6 +14,7 @@ let osFullscreenWanted = false;
 let hasObservedOsFullscreen = false;
 let hasUserToggledFullscreenInSession = false;
 let fullscreenMouseGuardUntil = 0;
+let pendingEventRequest = null;
 
 let uiHooks = {
   isOverlayActive: () => Boolean(state.elements.overlayEl?.classList?.contains('active')),
@@ -70,25 +72,7 @@ function enterFullscreenVisualState() {
   uiHooks.hideUi(true);
 }
 
-function exitFullscreenVisualState() {
-  const { overlayEl } = state.elements;
-  const wasActive = Boolean(state.isFullscreenMode || overlayEl?.classList?.contains('disagall-fullscreen'));
-  clearFullscreenMouseGuard();
-  state.isFullscreenMode = false;
-  state.isFullscreenPaddingZero = false;
-  if (overlayEl) overlayEl.classList.remove('disagall-fullscreen');
-  updateFullscreenButtonUi(false);
-  syncPaddingSliderUi();
-  if (wasActive && uiHooks.isOverlayActive()) { uiHooks.showUi(); uiHooks.resetIdleTimer(); }
-}
-
-export function resetFullscreenState() {
-  fullscreenTransitionSeq += 1;
-  inFlightRequestSeq = 0;
-  inFlightExitSeq = 0;
-  osFullscreenWanted = false;
-  hasObservedOsFullscreen = false;
-  hasUserToggledFullscreenInSession = false;
+function clearFullscreenVisualDom() {
   clearFullscreenMouseGuard();
   state.isFullscreenMode = false;
   state.isFullscreenPaddingZero = false;
@@ -97,22 +81,48 @@ export function resetFullscreenState() {
   syncPaddingSliderUi();
 }
 
+function exitFullscreenVisualState() {
+  const { overlayEl } = state.elements;
+  const wasActive = Boolean(state.isFullscreenMode || overlayEl?.classList?.contains('disagall-fullscreen'));
+  clearFullscreenVisualDom();
+  if (wasActive && uiHooks.isOverlayActive()) { uiHooks.showUi(); uiHooks.resetIdleTimer(); }
+}
+
+function clearFullscreenFallbackTimer() {
+  pendingEventRequest = null;
+  if (state.fullscreenFallbackTimer === null) return;
+  clearTimeout(state.fullscreenFallbackTimer);
+  state.fullscreenFallbackTimer = null;
+}
+
+export function resetFullscreenState() {
+  fullscreenTransitionSeq += 1;
+  inFlightRequestSeq = 0;
+  inFlightExitSeq = 0;
+  clearFullscreenFallbackTimer();
+  osFullscreenWanted = false;
+  hasObservedOsFullscreen = false;
+  hasUserToggledFullscreenInSession = false;
+  clearFullscreenVisualDom();
+}
+
 function syncFullscreenState() {
-  if (!uiHooks.isOverlayActive()) {
-    if (isOverlayFullscreenElement()) exitFullscreenSafely();
-    return;
-  }
+  if (!uiHooks.isOverlayActive()) { if (isOverlayFullscreenElement()) exitFullscreenSafely(); return; }
   if (isOverlayFullscreenElement()) {
     const isStaleOrExiting = !osFullscreenWanted && (asyncPendingRequestCount > 0 || inFlightExitSeq === fullscreenTransitionSeq);
-    if (isStaleOrExiting) {
-      exitFullscreenSafely();
+    if (isStaleOrExiting) { exitFullscreenSafely(); return; }
+    if (pendingEventRequest && pendingEventRequest.seq === fullscreenTransitionSeq) {
+      const pending = pendingEventRequest;
+      clearFullscreenFallbackTimer();
+      handleRequestSuccess(pending.seq, false, pending.onSuccess);
       return;
     }
     hasObservedOsFullscreen = true;
     enterFullscreenVisualState();
     return;
   }
-  if (hasObservedOsFullscreen && state.isFullscreenMode) {
+  if ((hasObservedOsFullscreen || inFlightExitSeq === fullscreenTransitionSeq) && state.isFullscreenMode) {
+    inFlightExitSeq = 0;
     hasObservedOsFullscreen = false;
     osFullscreenWanted = false;
     exitFullscreenVisualState();
@@ -121,10 +131,13 @@ function syncFullscreenState() {
 
 function handleFullscreenError() {
   inFlightRequestSeq = 0;
-  if (!isOverlayFullscreenElement()) {
-    osFullscreenWanted = false;
-    hasObservedOsFullscreen = false;
+  if (pendingEventRequest) {
+    const pending = pendingEventRequest;
+    clearFullscreenFallbackTimer();
+    handleRequestFailure(pending.seq, false, new Error('Fullscreen error'), pending.onFailure);
+    return;
   }
+  if (!isOverlayFullscreenElement()) { osFullscreenWanted = false; hasObservedOsFullscreen = false; }
 }
 
 export function bindFullscreenChangeListener() {
@@ -133,18 +146,6 @@ export function bindFullscreenChangeListener() {
   boundFullscreenDoc = document;
   ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, syncFullscreenState));
   ['fullscreenerror', 'webkitfullscreenerror'].forEach((ev) => document.addEventListener(ev, handleFullscreenError));
-}
-
-function handleFullscreenPromise(result, onSuccess, onFailure) {
-  if (!result || typeof result.then !== 'function') {
-    if (typeof onSuccess === 'function') onSuccess(false);
-    return;
-  }
-  // Browser may reject fullscreen transitions outside direct user gestures
-  result.then(
-    () => { if (typeof onSuccess === 'function') onSuccess(true); },
-    (err) => { if (typeof onFailure === 'function') onFailure(err, true); return err; }
-  );
 }
 
 function resolveMethod(target, primary, fallback) {
@@ -163,10 +164,7 @@ function handleRequestSuccess(seq, isAsync, onSuccess) {
   consumeRequestSeq(seq, isAsync);
   if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive()) {
     if (!isOverlayFullscreenElement()) return;
-    if (!uiHooks.isOverlayActive() || !osFullscreenWanted) {
-      exitFullscreenSafely();
-      return;
-    }
+    if (!uiHooks.isOverlayActive() || !osFullscreenWanted) { exitFullscreenSafely(); return; }
     hasObservedOsFullscreen = true;
     enterFullscreenVisualState();
     return;
@@ -178,22 +176,39 @@ function handleRequestSuccess(seq, isAsync, onSuccess) {
 function handleRequestFailure(seq, isAsync, err, onFailure) {
   consumeRequestSeq(seq, isAsync);
   if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive()) return;
-  if (isOverlayFullscreenElement()) {
-    hasObservedOsFullscreen = true;
-    enterFullscreenVisualState();
-    return;
-  }
+  if (isOverlayFullscreenElement()) { hasObservedOsFullscreen = true; enterFullscreenVisualState(); return; }
   osFullscreenWanted = false;
   if (typeof onFailure === 'function') onFailure(err);
+}
+
+function scheduleFullscreenEventFallback(seq, onSuccess, onFailure) {
+  clearFullscreenFallbackTimer();
+  pendingEventRequest = { seq, onSuccess, onFailure };
+  let fired = false;
+  const timerId = setTimeout(() => {
+    fired = true;
+    state.fullscreenFallbackTimer = null;
+    if (!pendingEventRequest || pendingEventRequest.seq !== seq) return;
+    pendingEventRequest = null;
+    handleRequestFailure(seq, false, new Error('Fullscreen event timeout'), onFailure);
+  }, FULLSCREEN_EVENT_TIMEOUT_MS);
+  state.fullscreenFallbackTimer = fired ? null : timerId;
 }
 
 function startFullscreenRequest(requestFn, seq, onSuccess, onFailure) {
   try {
     const result = requestFn();
-    if (result && typeof result.then === 'function') asyncPendingRequestCount += 1;
-    handleFullscreenPromise(result, (isAsync) => handleRequestSuccess(seq, isAsync, onSuccess), (err, isAsync) => handleRequestFailure(seq, isAsync, err, onFailure));
+    if (result && typeof result.then === 'function') {
+      asyncPendingRequestCount += 1;
+      // Browser may reject fullscreen transitions outside direct user gestures
+      result.then(() => handleRequestSuccess(seq, true, onSuccess), (err) => { handleRequestFailure(seq, true, err, onFailure); return err; });
+      return true;
+    }
+    if (isOverlayFullscreenElement()) { handleRequestSuccess(seq, false, onSuccess); return true; }
+    scheduleFullscreenEventFallback(seq, onSuccess, onFailure);
     return true;
   } catch (err) {
+    clearFullscreenFallbackTimer();
     handleRequestFailure(seq, false, err, onFailure);
     return false;
   }
@@ -217,7 +232,11 @@ function requestOverlayFullscreen(overlayEl, { onSuccess, onFailure } = {}) {
 function finishFullscreenExit(seq) {
   if (inFlightExitSeq === seq) inFlightExitSeq = 0;
   if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive()) return;
-  if (!isOverlayFullscreenElement()) exitFullscreenVisualState();
+  if (!isOverlayFullscreenElement()) {
+    hasObservedOsFullscreen = false;
+    osFullscreenWanted = false;
+    exitFullscreenVisualState();
+  }
 }
 
 export function exitFullscreenSafely() {
@@ -228,10 +247,12 @@ export function exitFullscreenSafely() {
   const seq = ++fullscreenTransitionSeq;
   inFlightExitSeq = seq;
   osFullscreenWanted = false;
-  hasObservedOsFullscreen = false;
+  clearFullscreenFallbackTimer();
   try {
+    const result = exitFn();
     const onDone = () => finishFullscreenExit(seq);
-    handleFullscreenPromise(exitFn(), onDone, onDone);
+    if (result && typeof result.then === 'function') result.then(onDone, onDone);
+    else if (!isOverlayFullscreenElement()) finishFullscreenExit(seq);
     return true;
   } catch (err) {
     if (inFlightExitSeq === seq) inFlightExitSeq = 0;
