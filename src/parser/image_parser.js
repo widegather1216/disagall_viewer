@@ -5,7 +5,13 @@ export const EXCLUDED_CONTAINER_SELECTORS = [
   '.rcmd_box', '.dc_allbanner', '.con_banner', '#right_box', '.side_box',
   '.gall_list', '.recommend_box', '.pop_info', '.attached_file', '.option_box',
   '.written_dccon', '#ad_nv_slot', '.ad_box', 'header', 'footer', '.gnb', '.lnb',
-  '#disagall-viewer-overlay'
+  '#disagall-viewer-overlay',
+  '.right_content', '.r_timebest', '.r_news', 'aside',
+  '.recommend_kapcode', '.kap_codeimg', '.btn_recommend_box', '.appending_file_box'
+].join(', ');
+
+const PRIMARY_POST_BODY_SELECTORS = [
+  '.write_div', '.thum-txtin', '.us-txt', '.usertxt', '[id*="write_div"]', '[class*="write_div"]'
 ].join(', ');
 
 export const POST_BODY_CONTAINER_SELECTORS = [
@@ -21,7 +27,8 @@ const LAZY_DATASET_KEYS = ['original', 'src', 'url'];
 const PLACEHOLDER_URL_SUBSTRINGS = ['gallview_loading', 'loading', 'blank.gif', 'nstatic.dcinside.com'];
 const DC_ICON_URL_SUBSTRINGS = [
   '/dcicon/', '/emoticon/', '/dccon', 'dccon.php', 'nik.gif', 'fix_nik.gif',
-  'bestcon', '/btn_', 'icon_', 'logo', 'banner', 'gallview_loading', 'nstatic.dcinside.com'
+  'bestcon', '/btn_', 'icon_', 'logo', 'banner', 'gallview_loading', 'nstatic.dcinside.com',
+  'kcaptcha'
 ];
 const IMAGE_EXT_REGEX = /\.(jpg|jpeg|png|gif|webp)(\?|$)/i;
 
@@ -71,7 +78,9 @@ function collectImgUrlCandidates(img) {
       if (img.dataset[key]) candidates.push(img.dataset[key]);
     }
   }
-  if (img.src) candidates.push(img.src);
+  const rawSrcAttr = img.getAttribute?.('src');
+  const hasEmptySrcAttr = typeof rawSrcAttr === 'string' && rawSrcAttr.trim() === '';
+  if (!hasEmptySrcAttr && img.src) candidates.push(img.src);
   return candidates;
 }
 
@@ -100,6 +109,7 @@ function hasDcIconAttributes(img) {
   return Boolean(
     img.classList?.contains('written_dccon') ||
     img.classList?.contains('dccon') ||
+    img.classList?.contains('kcaptcha') ||
     img.hasAttribute?.('conalt') ||
     img.hasAttribute?.('detail') ||
     img.dataset?.dcconoverstatus !== undefined ||
@@ -154,21 +164,28 @@ function isNestedContainer(container, containerSet) {
   return false;
 }
 
+function selectTopPostBodyContainers(root, selector) {
+  const rawContainers = Array.from(root.querySelectorAll(selector))
+    .filter((c) => !c.closest || !c.closest(EXCLUDED_CONTAINER_SELECTORS));
+  const containerSet = new Set(rawContainers);
+  return rawContainers.filter((c) => !isNestedContainer(c, containerSet));
+}
+
 // Find all post body images strictly in given root
 export function extractPostImages(root = (typeof document !== 'undefined' ? document : null)) {
   if (!root || !root.querySelectorAll) return [];
   const seenUrls = new Set();
   const collected = [];
 
-  const rawContainers = Array.from(root.querySelectorAll(POST_BODY_CONTAINER_SELECTORS))
-    .filter((c) => !c.closest || !c.closest(EXCLUDED_CONTAINER_SELECTORS));
-  const containerSet = new Set(rawContainers);
-  const containers = rawContainers.filter((c) => !isNestedContainer(c, containerSet));
+  let containers = selectTopPostBodyContainers(root, PRIMARY_POST_BODY_SELECTORS);
+  if (containers.length === 0) {
+    containers = selectTopPostBodyContainers(root, POST_BODY_CONTAINER_SELECTORS);
+  }
 
   for (const container of containers) {
     collected.push(...extractImagesFromElements(container.querySelectorAll('img'), seenUrls));
   }
-  if (collected.length === 0) {
+  if (containers.length === 0 && collected.length === 0) {
     collected.push(...extractImagesFromElements(root.querySelectorAll('img'), seenUrls));
   }
   return collected;
