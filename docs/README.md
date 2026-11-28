@@ -1,14 +1,14 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-11-28 (by `deep-bug-hunter` & `clean-code-auditor`)
+> **최종 업데이트**: 2026-11-28 (by `systematic-debugger`)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
-- **Active 도메인**: `viewer-immersion` / `core-viewer` / `post-navigation` / `modular-bundler-migration` (`🩹 Debugging` — 미해결 `🚨 7 / 🧐 5`)
-- **현재 단계 (Stage)**: `🩹 Debugging` (`🔴 P0 Critical` 2건 포함 `🚨 7` / `🧐 5` 티켓 등록 완료)
-- **직전 완료 작업**: 2026-11-28 `deep-bug-hunter`(3-Lens 병렬 탐색·실증) 및 `clean-code-auditor`(Layer 1–4 7대 매트릭스) 합동 점검 완료 — 4개 도메인에 `🚨 DEFECT` 7건(`🔴 P0` 2건·`🟠 P1` 5건) 및 `🧐 REFACTOR` 5건 발권
+- **Active 도메인**: `core-viewer` / `viewer-immersion` / `post-navigation` / `modular-bundler-migration` (`🩹 Debugging` — 미해결 `🚨 5 / 🧐 5`)
+- **현재 단계 (Stage)**: `🩹 Debugging` (`🟠 P1 High` 티켓 포함 `🚨 5` / `🧐 5` 대기 — `🔴 P0` 전량 해소)
+- **직전 완료 작업**: 2026-11-28 `core-viewer` `DEFECT-05`(🔴 P0 실제 DC DOM 사이드바·캡차·`<img src="">` 오수집) 해결 — `core_viewer.test.js` 10/10·`dc_sample.html` 텍스트 전용 0건·`npm test` 7개 스위트·`npm run build` PASS
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"viewer-immersion 도메인의 DEFECT-04 티켓 해결해줘"` (또는 `"core-viewer 도메인의 DEFECT-05 티켓 해결해줘"`)
+  > `"viewer-immersion 도메인의 DEFECT-05 티켓 해결해줘"` (또는 `"core-viewer 도메인의 DEFECT-06 티켓 해결해줘"`)
 
 ---
 
@@ -17,11 +17,11 @@
 | 도메인 (Bounded Context) | 생명주기 상태 | 구현 진척도 (Step 1~4) | QA 인수 통과율 | 미해결 티켓 (`🚨D` / `🧐R`) | 최근 작업 요약 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | `[■■■■] 4/4` | - | `0 / 0` | 전역 아키텍처 헌법 및 테스트/컨트롤러/UI 목록 최신화 |
-| [`core-viewer`](./features/core-viewer/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `6/9 (66.7%)` | `2 / 1` | `DEFECT-05`(🔴 P0 DC 사이드바·캡차 오수집)·`DEFECT-06`·`REFACTOR-04` 발행 |
+| [`core-viewer`](./features/core-viewer/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `8/9 (88.9%)` | `1 / 1` | `DEFECT-05`(🔴 P0) 해결(10/10 PASS), `DEFECT-06`·`REFACTOR-04` 대기 |
 | [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `9/11 (81.8%)` | `1 / 2` | `DEFECT-05`(Open Redirect·모바일 숫자 갤ID·SVG)·`REFACTOR-16~17` 발행 |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | `REFACTOR-02` 해결(`triggerPostRecommend` 분할·`findValidInSelector` 평탄화), `🟢 Sign-Off` 확정 |
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `1 / 1` | `DEFECT-02`(Safari 크래시·userscript 클릭·`GM.*` 미지원)·`REFACTOR-02` 발행 |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■■■■■] 8/8` | `13/17 (76.5%)` | `3 / 1` | `DEFECT-04`(🔴 P0 Safari 전체화면 고착)·`DEFECT-05~06`·`REFACTOR-05` 발행 |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■■■■■] 8/8` | `15/17 (88.2%)` | `2 / 1` | `DEFECT-04`(🔴 P0) 해결(33/33 PASS), `DEFECT-05~06`·`REFACTOR-05` 대기 |
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
 *(※ 미해결 티켓: `🚨D` = Open `DEFECT-xx` 개수, `🧐R` = Open `REFACTOR-xx` 개수)*
@@ -29,6 +29,12 @@
 ---
 
 ## 🕒 3. 최근 세션 타임라인 (Recent Session Changelog)
+
+- **`[2026-11-28]` `[atomic-commit-crafter]` [P0 결함 수정 & 배포 번들]**: `8b12e89` (`fix(immersion)` `DEFECT-04`), `afcc1ec` (`test(immersion)` Test 33), `e0cb325` (`fix(core-viewer)` `DEFECT-05`), `cd0b643` (`test(core-viewer)` Test 10), `9a941fc` (`build(dist)` 번들/Safari/ZIP) 및 리빙 위키/관제탑 동기화 커밋 완료.
+
+- **`[2026-11-28]` `[systematic-debugger]` [`core-viewer`]**: `DEFECT-05`(🔴 P0) 해결 — `image_parser.js`(192줄) `EXCLUDED_CONTAINER_SELECTORS` 사이드바·캡차·첨부 8종 및 `kcaptcha` 필터 추가, `PRIMARY_POST_BODY_SELECTORS` 우선 선택(`selectTopPostBodyContainers`)·`containers.length === 0 && collected.length === 0` 폴백 제한·`collectImgUrlCandidates()` 빈 `src` 방어 적용, `tests/core_viewer.test.js` Test 10(Case A~D) 추가 (`npm run build`·`npm test` 7개 스위트·`core_viewer.test.js` 10/10·`dc_sample.html` 텍스트 전용 0건·`node --check` PASS).
+
+- **`[2026-11-28]` `[systematic-debugger]` [`viewer-immersion`]**: `DEFECT-04`(🔴 P0) 해결 — `state.fullscreenFallbackTimer` 추가 및 `fullscreen_controller.js`(296줄) `hasObservedOsFullscreen` 선행 리셋 제거·non-Thenable `pendingEventRequest`/300ms 타임아웃 폴백·`webkitfullscreenchange`/`webkitfullscreenerror`/실패 후 ESC 복원 구현, `tests/immersion.test.js` Test 33(Case A~D) 추가 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 33/33·`immersion_e2e` 17/17·`node --check` PASS).
 
 - **`[2026-11-28]` `[deep-bug-hunter & clean-code-auditor]` [전 도메인]**: 3-Lens 적대적 결함 헌팅 및 Layer 1–4 클린코드 합동 점검 완료 — 4개 도메인(`8dc4cf5` `viewer-immersion`, `b907351` `core-viewer`, `20c93ff` `post-navigation`, `30d9caa` `modular-bundler-migration`)에 실증 `DEFECT` 7건(`🔴 P0` 2건·`🟠 P1` 5건) 및 `REFACTOR` 5건 발권, 관제판 `🩹 Debugging` 전환.
 

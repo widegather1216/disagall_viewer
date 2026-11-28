@@ -1,8 +1,8 @@
 # 🧪 [core-viewer] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`2건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
-- **인수 조건 통과율**: `6 / 9 Scenarios PASS (66.7%)` (`TC-HP-03`, `TC-NG-01`, `TC-NG-02` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건`
+- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
+- **인수 조건 통과율**: `8 / 9 Scenarios PASS (88.9%)` (`TC-HP-03` `FAIL`)
+- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -42,8 +42,8 @@
 | `TC-HP-05` | Happy | `ESC` 및 배경 클릭 시 뷰어 닫힘 및 바디 스크롤 복원 | `AC-05` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-userscript-%EC%BA%A1%EC%B2%98-click-%EC%9E%90%EA%B0%80-%EC%9E%AC%EC%A7%84%EC%9E%85-%EB%B0%8F-openviewer-%EC%A4%91%EB%B3%B5-%ED%98%B8%EC%B6%9C-%EC%8B%9C-%EC%8A%A4%ED%81%AC%EB%A1%A4-%EC%98%81%EA%B5%AC-%EC%9E%A0%EA%B8%88) |
 | `TC-BD-01` | Boundary | 본문 사진 1장 이하일 때 좌우 내비게이션 버튼 `.disabled` 비활성화 | `AC-04` | `PASS` | - |
 | `TC-BD-02` | Boundary | 지연 로딩(`data-original`) 사진 사전 강제 로드 및 다운스케일 쿼리 제거 | `AC-01` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-bindcontextmenutracker-%EC%A7%80%EC%97%B0-%EB%A1%9C%EB%94%A9-%EC%9D%B4%EB%AF%B8%EC%A7%80-url-%EC%A0%80%EC%9E%A5%EC%9C%BC%EB%A1%9C-%EC%9A%B0%ED%81%B4%EB%A6%AD-%EB%8C%80%EC%83%81-%EC%9D%B8%EB%8D%B1%EC%8A%A4-%EB%A7%A4%EC%B9%AD-%EC%8B%A4%ED%8C%A8) |
-| `TC-NG-01` | Negative | 본문 사진 0장일 때 조기 리턴 및 알림 표시 | `AC-01` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) (실제 DC 텍스트 전용 글에서 우측 사이드바 `.r_timebest` 28장·캡차 `.kcaptcha`·`<img src="">` 오수집으로 0장 판별 무력화) |
-| `TC-NG-02` | Negative | 댓글창 디시콘, 사이드바 배너 등 비본문 이미지 오탐 배제 | `AC-01` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) (`.view_content_wrap` 우선 선택 및 `.right_content`/`.r_timebest`/`.recommend_kapcode` 제외 누락) |
+| `TC-NG-01` | Negative | 본문 사진 0장일 때 조기 리턴 및 알림 표시 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
+| `TC-NG-02` | Negative | 댓글창 디시콘, 사이드바 배너 등 비본문 이미지 오탐 배제 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
 
 ---
 
@@ -62,16 +62,11 @@
 - **현재 상태**: 🟢 RESOLVED — `bindContextMenuTracker()` `getBestImgUrl(target)` 적용 및 `findTargetImageIndex()`의 `state.lastRightClickedImgSrc` 폴백 보완 (`core_viewer` 7/7 PASS).
 
 ### [DEFECT-05] 실제 DC DOM에서 `extractPostImages()` 최외곽 래퍼 우선 및 무제한 폴백으로 사이드바·캡차·빈 `img[src]` 오수집
-- **심각도 & 유형**: 🔴 P0 Critical | `Silent Degradation / Data Pollution`
-- **발생 위치**: [`src/parser/image_parser.js#L3-L16`](../../../src/parser/image_parser.js#L3-L16), [`#L63-L76`](../../../src/parser/image_parser.js#L63-L76), [`#L118-L134`](../../../src/parser/image_parser.js#L118-L134), [`#L148-L175`](../../../src/parser/image_parser.js#L148-L175)
-- **실증 여부**: `✅ Empirical Probe Reproduced` (실제 `dc_sample.html` 대조 검증)
-- **원인 및 메커니즘**:
-  - ① 본문 컨테이너(`.write_div`) 존재·사진 0장 글에서 `#L171`(`collected.length === 0`)이 `containers.length === 0` 조건 없이 문서 전체 `img`로 폴백하고 `EXCLUDED_CONTAINER_SELECTORS`에 `.right_content`/`.r_timebest`가 누락되어 우측 실시간 베스트 썸네일 28장이 수집됨(`showNoPhotoNotice` 무력화 및 유저스크립트 사이드바 클릭 하이재킹).
-  - ② `dc_sample.html`에서 `.view_content_wrap`이 `.write_div`와 `.recommend_kapcode`(`img.kcaptcha`)를 함께 감싸는데 `#L166` `!isNestedContainer`가 안쪽 `.write_div`를 버리고 `.view_content_wrap`을 선택해 캡차 이미지를 본문 사진으로 오염 수집함.
-  - ③ `<img src="">`의 실브라우저 `img.src`(현재 HTML 문서 URL)가 `#L74`/`#L124`를 통과해 이미지 목록에 수집됨.
-- **최소 수정 설계**:
-  - `EXCLUDED_CONTAINER_SELECTORS`에 `.right_content, .r_timebest, .r_news, aside, .recommend_kapcode, .kap_codeimg, .btn_recommend_box, .appending_file_box` 및 `kcaptcha` 필터 추가; 구체 본문 컨테이너(`.write_div` 등) 우선 매칭 후 문서 전체 폴백은 `containers.length === 0`으로 제한; `getAttribute('src') === ''` 시 `img.src` 제외.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`src/parser/image_parser.js`](../../../src/parser/image_parser.js#L3-L192), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js#L1341-L1447)
+  - **원인 및 조치**: `EXCLUDED_CONTAINER_SELECTORS`에 `.right_content`, `.r_timebest`, `.r_news`, `aside`, `.recommend_kapcode`, `.kap_codeimg`, `.btn_recommend_box`, `.appending_file_box`를 추가하고, `DC_ICON_URL_SUBSTRINGS`·`hasDcIconAttributes`에 `kcaptcha` 필터를 보강함. `PRIMARY_POST_BODY_SELECTORS`(`.write_div` 등 구체 본문) 우선 조회 및 `selectTopPostBodyContainers()`로 중첩 외부 래퍼(`.view_content_wrap`) 오선정을 차단하고, 전체 문서 폴백을 `containers.length === 0 && collected.length === 0`으로 제한함. `collectImgUrlCandidates()`에서 `getAttribute('src')`가 빈 문자열일 때 `img.src` 후보 추가를 차단하고 Test 10(Case A~D) 추가.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/image_parser.js tests/core_viewer.test.js` (`core_viewer` 10/10 포함 7개 스위트 `PASS`, `dc_sample.html` 실HTML 3건·텍스트 전용 `.write_div` 0건 프로브 검증).
 
 ### [DEFECT-06] `zoom_pan.js` 드래그 중 연속 키보드 이동 시 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착
 - **심각도 & 유형**: 🟠 P1 High | `Event Lifecycle / State Lock`

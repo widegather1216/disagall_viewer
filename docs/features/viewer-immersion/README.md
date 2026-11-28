@@ -2,7 +2,7 @@
 
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■■■■■] 8/8 Steps` (기본 4/4 + 확장 피팅 2/2 + 전체화면 모드 2/2)
-- **미해결 티켓 현황**: `🚨 DEFECT: 3건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
+- **미해결 티켓 현황**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -47,22 +47,23 @@
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `viewer-immersion` 합동 점검 및 티켓 발권 완료 (`DEFECT-04` 🔴 P0, `DEFECT-05`, `DEFECT-06`, `REFACTOR-05` 등록)
-- **점검·증빙 대상 핵심 파일**:
-  - `src/controller/fullscreen_controller.js`: Safari 비-Promise `webkitExitFullscreen`/`webkitRequestFullscreen` 및 `exitFullscreen()` 실패 후 전체화면·`0px` 영구 고착 (`DEFECT-04` 🔴 P0)
+- **직전 완료 작업**: 2026-11-28 / `systematic-debugger` / `viewer-immersion` `DEFECT-04` (`🔴 P0 Critical`) 해결 — `state.fullscreenFallbackTimer` 추가 및 `fullscreen_controller.js`(296줄)의 `hasObservedOsFullscreen` 조기 리셋 제거·non-Thenable `pendingEventRequest`/300ms 타임아웃 폴백·`webkitfullscreenchange`/`webkitfullscreenerror`/실패 후 ESC 복원 적용 및 `tests/immersion.test.js` Test 33(Case A~D) 추가
+- **남은 점검·수정 대상 핵심 파일**:
   - `popup.js`: 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set(payload, undefined)` 시그니처 불일치 (`DEFECT-05`)
   - `src/controller/storage_sync.js`, `src/controller/immersion_controller.js`, `src/controller/viewer_controller.js`: 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer()` 에코 큐 파기, `touchcancel` 미바인딩 고착 (`DEFECT-06`)
   - `tests/immersion.test.js`, `spec.md`, `architecture.md`: `ADR-08` `onChanged` `isLockedZero` 분기 테스트 및 문서 동기화 (`REFACTOR-05`)
 - **Recent Commits**:
+  - `afcc1ec` - `test(immersion): add Test 33 for WebKit fullscreen and exit failure`
+  - `8b12e89` - `fix(immersion): handle non-promise WebKit fullscreen transitions safely`
   - `8dc4cf5` - `docs(immersion): register DEFECT-04..06 and REFACTOR-05 audit tickets`
   - `71ed177` - `docs(immersion): record ADR-08 fullscreen slider policy and handoff`
   - `e9d6215` - `test(immersion): verify fullscreen 0px slider sync and live unlock`
   - `68d93f0` - `feat(immersion): allow live padding slider override in fullscreen mode`
 - **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **실행 검증 명령 및 결과**:
-  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 비파괴 프로브로 `DEFECT-04~06` 실증 재현
-  - 미해결 티켓 (`3 / 1` — `🚨 DEFECT: 3건`, `🧐 REFACTOR: 1건`)
+  - `npm run build && npm test && node --check src/controller/fullscreen_controller.js src/state.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 33/33·`immersion_e2e.test.js` 17/17·7개 스위트 전수 통과)
+  - 미해결 티켓 (`2 / 1` — `🚨 DEFECT: 2건`, `🧐 REFACTOR: 1건`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 최우선 착수 대상: `🔴 P0 Critical` [`DEFECT-04`](./verification.md#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (`systematic-debugger` 위임).
+  - 최우선 착수 대상: `core-viewer` `DEFECT-05` (`🔴 P0 Critical`) 또는 `viewer-immersion` [`DEFECT-05`](./verification.md#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) (`systematic-debugger` 위임).
   - 사용자 컨펌 필요(`REFACTOR-05`): `spec.md#L39` `GM_setValue('autoHideUi', value)` Spec-Code Drift (① Userscript 메뉴 커맨드 저장 구현 vs ② 현행 읽기 전용 동작으로 `spec.md` 역갱신).
   - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 `src/ui/overlay_template.js#L31`)임.

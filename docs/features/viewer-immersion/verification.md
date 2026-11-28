@@ -1,8 +1,8 @@
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`3건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
-- **인수 조건 통과율**: `13 / 17 Scenarios PASS (76.5%)` (`TC-HP-03`, `TC-HP-04`, `TC-HP-06`, `TC-BD-01` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 3건` | `🧐 REFACTOR: 1건`
+- **검증 상태**: `🩹 Debugging` (`2건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-04` 해결)
+- **인수 조건 통과율**: `15 / 17 Scenarios PASS (88.2%)` (`TC-HP-04`, `TC-BD-01` `FAIL`)
+- **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -41,7 +41,7 @@
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
 | `TC-HP-01` | Happy | 마우스 2.5초 미조작 시 UI 및 커서 자동 페이드아웃 후 마우스 이동 시 즉시 복원 | `AC-01` | `✅ PASS` | Chrome 157 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2500ms` 후 `.disagall-idle`, `opacity:0`/`cursor:none`, `mousemove` 즉시 복귀; [`tc-hp-01-idle-hidden.png`](./evidence/tc-hp-01-idle-hidden.png)) |
 | `TC-HP-02` | Happy | 단축키 `H`를 누를 때마다 UI 즉시 숨김/표시 토글 | `AC-02` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-pointer-events-none-%EC%A0%84%ED%99%98-%EC%8B%9C-disagall-header-mouseleave%EA%B0%80-ui-%EC%88%A8%EA%B9%80%EC%9D%84-%EC%A6%89%EC%8B%9C-%EC%B7%A8%EC%86%8C) (헤더 위 `H` 입력·합성 `mouseleave` 방어 확인) |
-| `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (Safari 비-Promise `webkitExitFullscreen`/`webkitRequestFullscreen` 고착 및 폴백 탈출 불가) |
+| `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (Safari 비-Promise `webkitRequestFullscreen`/`webkitExitFullscreen`, `exitFullscreen` 실패+ESC, 300ms 타임아웃 폴백 및 재차 `F` 탈출 검증) |
 | `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) (`popup.js` 드래그 중 지연 `onChanged`·초기 `get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set` 2인자 `undefined` 시그니처) |
 | `TC-BD-01` | Boundary | 패딩 슬라이더 드래그 중이거나 헤더 호버 중 2.5초 경과 시 숨김 유예 | `AC-01` | `FAIL (DEFECT-06)` | [`DEFECT-06`](#defect-06-storage_syncjs-%EA%B3%A0%EC%95%84-%EC%9E%90%EA%B8%B0-%EC%97%90%EC%BD%94%EB%A1%9C-%ED%96%A5%ED%9B%84-%ED%8C%9D%EC%97%85-%EB%B3%80%EA%B2%BD-%EC%98%81%EA%B5%AC-%EB%AC%B5%EC%82%B4-closeviewer-%EC%A7%81%ED%9B%84-%EC%97%90%EC%BD%94-%ED%81%90-%ED%8C%8C%EA%B8%B0-%EB%B0%8F-touchcancel-%EB%AF%B8%EB%B0%94%EC%9D%B8%EB%94%A9-%EA%B3%A0%EC%B0%A9) (`storage_sync.js` 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer` 에코 큐 조기 파기, `touchcancel` 미바인딩 고착) |
 | `TC-BD-02` | Boundary | 사진 확대(Zoom > 1.0) 후 드래그 팬(Pan) 조작 중 마우스 커서 정상 유지 | `AC-01` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (200% 팬 드래그 중 2.7s 숨김 유예 및 `.disagall-ui-hidden` 상태 `:not([style*="grabbing"])` `grabbing` 커서 보존 확인; [`tc-bd-02-zoom-pan-dragging.png`](./evidence/tc-bd-02-zoom-pan-dragging.png)) |
@@ -50,7 +50,7 @@
 | `TC-HP-05` | Happy | UI 자동/수동 숨김 시 헤더·푸터 높이를 회수해 이미지 크기·스테이지 패딩 확장 및 복원 시 축소 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 20) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`662px`→`752px` 확장, `paddingTop/Bottom: 0px`, `←`/`→` 숨김 연속 탐색 확장 및 복원 검증) |
 | `TC-BD-03` | Boundary | 사용자 여백 `0px` 설정 시 UI 표시 중 겹침 방지 및 숨김 시 풀블리드(`window.innerHeight`) 확장 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 20) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`padding=0` 표시 `710px` / `stage.paddingTop=52px`·`Bottom=38px` 비겹침, 숨김 `800px` 풀블리드 검증) |
 | `TC-BD-04` | Boundary | `scale > 1.0` 확대 중 UI 숨김/복원 시 이미지 크기 고정 및 `1.0x` 복귀 시 즉시 리피팅 동기화 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 21) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2.0x` 확대 중 `H`/유휴 숨김 시 `662px` 고정, `resetZoom`/휠·더블클릭 `1.0x` 복귀 시 `752px` 즉시 동기화 검증) |
-| `TC-HP-06` | Happy | 헤더 전체화면 버튼(`#disagall-btn-fullscreen`)·`F` 전환 및 `fullscreenchange` 해제 시 여백 `0px`↔원래 여백/UI 동기화 | `AC-06` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (`exitFullscreenSafely()` `hasObservedOsFullscreen` 조기 리셋으로 WebKit 및 exit 실패 후 `0px`·전체화면 영구 고착) |
+| `TC-HP-06` | Happy | 헤더 전체화면 버튼(`#disagall-btn-fullscreen`)·`F` 전환 및 `fullscreenchange` 해제 시 여백 `0px`↔원래 여백/UI 동기화 | `AC-06` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (`webkitExitFullscreen`·`exitFullscreen` 실패+ESC 및 `webkitRequestFullscreen`·`webkitfullscreenerror`·300ms 타임아웃 복원/탈출 검증) |
 | `TC-BD-05` | Boundary | 팝업 `autoFullscreen` 토글 연동 및 `openViewer` 시 OS 전체화면 진입(허용 시) · `0px`+UI숨김 폴백(거부 시) | `AC-06` | `PASS (Fixed in DEFECT-03)` | [`DEFECT-03`](#defect-03-chromestoragesync-%EC%84%A4%EC%A0%95-%EB%8F%99%EA%B8%B0%ED%99%94-%EB%8B%A8%EC%A0%88defaultpadding-%EB%B0%8F-%EB%B9%84%EB%8F%99%EA%B8%B0-%EC%B4%88%EA%B8%B0%ED%99%94-%EB%A0%88%EC%9D%B4%EC%8A%A4) (비동기 `storage.sync.get` 지연 도착 시 `44px`·`autoFullscreen` 소급 진입 검증) |
 | `TC-NG-03` | Negative | 전체화면 진입·해제 반복 및 `closeViewer` 호출 시 사용자 저장 여백(`state.currentPadding`) 훼손 방지 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 24~25) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`defaultPadding=44` 보존 및 해제 후 `622px` 복원·`closeViewer` 정리 검증) |
 | `TC-BD-06` | Boundary | 한글 IME(`key='ㄹ'`, `code='KeyF'`) 및 패딩 슬라이더(`type="range"`) 포커스 상태에서 `F` 전체화면 토글 검증 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 26) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (한글 IME `KeyF`/`KeyH`·슬라이더 포커스 통과·텍스트 `<input>` 차단 유지·수동 `F` 폴백 토글 검증) |
@@ -70,15 +70,11 @@
 - **현재 상태**: 🟢 RESOLVED — 3키 단일 스토리지 로드·`onChanged` 실시간 동기화·`ADR-07` 지연 `get`/에코 가드 통합 (`immersion.test.js` 29/29·`immersion_e2e` 15/15+TC-BD-05b PASS).
 
 ### [DEFECT-04] Safari WebKit 비-Promise Fullscreen API 및 `exitFullscreen()` 실패 시 전체화면·`0px` 여백 영구 고착 및 폴백 탈출 불가
-- **심각도 & 유형**: 🔴 P0 Critical | `Concurrency Race / Browser Runtime Invariant`
-- **발생 위치**: [`src/controller/fullscreen_controller.js#L100-L128`](../../../src/controller/fullscreen_controller.js#L100-L128), [`#L138-L148`](../../../src/controller/fullscreen_controller.js#L138-L148), [`#L202-L241`](../../../src/controller/fullscreen_controller.js#L202-L241), [`#L253-L270`](../../../src/controller/fullscreen_controller.js#L253-L270)
-- **실증 여부**: `✅ Empirical Probe Reproduced`
-- **원인 및 타임라인**:
-  - `exitFullscreenSafely()`(`#L231`)가 완료 전 `hasObservedOsFullscreen = false`를 선행 리셋함. Safari `webkitExitFullscreen()`(`undefined` 반환·비동기 종료) 시 `handleFullscreenPromise`가 동기 `finishFullscreenExit`를 실행(`isOverlayFullscreenElement()===true`로 시각 상태 해제 스킵)하고, 직후 `webkitfullscreenchange`에서 `hasObservedOsFullscreen===false`로 `exitFullscreenVisualState()`가 영구 미호출됨(Chrome `exitFullscreen` reject/throw 후 네이티브 `ESC` 동일).
-  - 또한 `webkitRequestFullscreen()` 거부(`webkitfullscreenerror`) 시 `undefined`를 동기 성공으로 오인해 폴백 토스트가 누락되고, `F` 재입력 시 `enterFullscreenVisualState` 재호출로 영구 트랩에 빠짐.
-- **최소 수정 설계**:
-  - `hasObservedOsFullscreen`은 `exitFullscreenSafely()`에서 선행 리셋하지 않고 `!isOverlayFullscreenElement()` 확정 시점에만 리셋; non-Thenable 반환 시 즉시 성공 처리 대신 `fullscreenchange`/`fullscreenerror`(+타임아웃 폴백) 기반으로 확정.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`src/state.js`](../../../src/state.js#L39), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js#L91-L262), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L2185-L2395)
+  - **원인 및 조치**: `exitFullscreenSafely()`의 `hasObservedOsFullscreen` 선행 리셋을 제거하고 `!isOverlayFullscreenElement()` 확정 또는 지연 `webkitfullscreenchange`/`fullscreenchange`에서 복원하도록 수정; `startFullscreenRequest()`의 non-Thenable(`webkitRequestFullscreen()`) 즉시 성공 오인을 제거하고 `pendingEventRequest` + 300ms(`FULLSCREEN_EVENT_TIMEOUT_MS`) 타임아웃(`state.fullscreenFallbackTimer`, `closeViewer()`/`resetFullscreenState()` 정리)으로 `webkitfullscreenchange`/`webkitfullscreenerror`/무응답 폴백 및 재차 `F` 탈출을 정상화함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/fullscreen_controller.js src/state.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 33/33 Test 33 Case A~D, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
 
 ### [DEFECT-05] `popup.js` 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실 및 `storage.set(..., undefined)` 시그니처 불일치
 - **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Data Loss`
