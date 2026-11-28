@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [viewer-immersion](./README.md) / **ADR** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md)
+
 # ⚖️ [viewer-immersion] Architecture Decision Records (ADR)
 
 ### [ADR-01] 마우스 유휴 대기 시간 2.5초 및 CSS 클래스 기반 페이드아웃 (2026-11-07)

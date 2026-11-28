@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [modular-bundler-migration](./README.md) / **QA** · [Arch](./architecture.md) · [Spec](./spec.md) · [ADR](./decisions.md)
+
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
 - **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)

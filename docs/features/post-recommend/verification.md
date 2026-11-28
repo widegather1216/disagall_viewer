@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [post-recommend](./README.md) / **QA** · [Arch](./architecture.md) · [Spec](./spec.md) · [ADR](./decisions.md)
+
 # 🧪 [post-recommend] Verification & Ticket Logs
 
 - **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `🧐 0건 OPEN REFACTOR` — `REFACTOR-01~02` 해결 완료)

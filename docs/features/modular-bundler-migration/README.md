@@ -1,8 +1,19 @@
+---
+domain: modular-bundler-migration
+title: 모듈화 및 esbuild 번들러 파이프라인
+status: debugging
+depends_on: [00_core_foundation, core-viewer, post-navigation, post-recommend, viewer-immersion]
+exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer.zip]
+---
+> 🧭 [Master Hub](../../README.md) / **modular-bundler-migration** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📦 [modular-bundler-migration] 모듈화 및 esbuild 번들러 파이프라인 (Modular Bundler)
 
+<!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
-- **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
+- **구현 진척도**: `[■■■■] 4/4` Steps
+- **QA 통과율**: `4/5 (80%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+<!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -31,9 +42,9 @@
 
 - **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `modular-bundler-migration` 합동 점검 및 티켓 발권 완료 (`DEFECT-02`, `REFACTOR-02` 등록)
 - **점검·증빙 대상 핵심 파일**:
-  - `background.js`: Safari Web Extension `chrome.tabs.sendMessage(...).catch` `TypeError` 크래시, `onInstalled` 중복 ID `lastError`, `TAB_ID_NONE` 미방어 (`DEFECT-02`)
-  - `src/userscript.js`, `build.js`, `src/controller/storage_sync.js`: `<a>` 래핑 이미지 클릭 이탈(`preventDefault`/`stopPropagation`·수정키 가드 누락), Safari `Userscripts` 비동기 `GM.getValue`/`GM.setValue` 미지원 (`DEFECT-02`) 및 매직 넘버 `1000`·DOM null 방어 (`REFACTOR-02`)
-  - `package.json`: `description` 배지 문자열 정리 및 `"license": "MIT"` 일치화 (`REFACTOR-02`)
+  - [`background.js`](../../../background.js): Safari Web Extension `chrome.tabs.sendMessage(...).catch` `TypeError` 크래시, `onInstalled` 중복 ID `lastError`, `TAB_ID_NONE` 미방어 (`DEFECT-02`)
+  - [`src/userscript.js`](../../../src/userscript.js), [`build.js`](../../../build.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `<a>` 래핑 이미지 클릭 이탈(`preventDefault`/`stopPropagation`·수정키 가드 누락), Safari `Userscripts` 비동기 `GM.getValue`/`GM.setValue` 미지원 (`DEFECT-02`) 및 매직 넘버 `1000`·DOM null 방어 (`REFACTOR-02`)
+  - [`package.json`](../../../package.json): `description` 배지 문자열 정리 및 `"license": "MIT"` 일치화 (`REFACTOR-02`)
 - **검증 완료된 테스트 실행 명령어**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `background.js`/`userscript.js`/`GM.*` 실증 재현
 - **Recent Commits**:

@@ -1,8 +1,19 @@
+---
+domain: core-viewer
+title: 코어 뷰어 및 이미지 피팅 엔진
+status: debugging
+depends_on: [00_core_foundation]
+exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
+---
+> 🧭 [Master Hub](../../README.md) / **core-viewer** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📦 [core-viewer] 코어 뷰어 및 이미지 피팅 엔진 (Core Viewer)
 
+<!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
-- **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
+- **구현 진척도**: `[■■■■] 4/4` Steps
+- **QA 통과율**: `8/9 (89%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+<!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -31,10 +42,10 @@
 
 - **직전 완료 작업**: 2026-11-28 / `systematic-debugger` / `core-viewer` `DEFECT-05`(🔴 P0 실제 DC DOM 사이드바·캡차·빈 `<img src="">` 오수집) 해결 및 회귀 검증 완료
 - **점검·증빙 대상 핵심 파일**:
-  - `src/parser/image_parser.js` (192줄): `EXCLUDED_CONTAINER_SELECTORS` 사이드바/캡차/첨부 8종·`kcaptcha` 필터 추가, `PRIMARY_POST_BODY_SELECTORS` 우선 선택(`selectTopPostBodyContainers`), `containers.length === 0 && collected.length === 0` 폴백 제한, `collectImgUrlCandidates()` 빈 `src` 속성 방어 적용 (`DEFECT-05` 🟢 RESOLVED)
-  - `tests/core_viewer.test.js`: Test 10 (Case A~D) 추가 및 `[attr*="val"]` Mock 매처 보강 (`10/10 PASS`)
-  - `src/ui/zoom_pan.js`: 드래그 중 연속 키보드 이동 시 `pendingDragRelease` 소실 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착 (`DEFECT-06` 🟠 P1 OPEN)
-  - `docs/features/core-viewer/spec.md`, `src/controller/overlay_bindings.js`, `src/controller/viewer_controller.js`: `state.zoom` 스키마·`getEffectivePadding()` 문서 동기화 및 가드/중복 정리 (`REFACTOR-04` OPEN)
+  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (192줄): `EXCLUDED_CONTAINER_SELECTORS` 사이드바/캡차/첨부 8종·`kcaptcha` 필터 추가, `PRIMARY_POST_BODY_SELECTORS` 우선 선택(`selectTopPostBodyContainers`), `containers.length === 0 && collected.length === 0` 폴백 제한, `collectImgUrlCandidates()` 빈 `src` 속성 방어 적용 (`DEFECT-05` 🟢 RESOLVED)
+  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 10 (Case A~D) 추가 및 `[attr*="val"]` Mock 매처 보강 (`10/10 PASS`)
+  - [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js): 드래그 중 연속 키보드 이동 시 `pendingDragRelease` 소실 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착 (`DEFECT-06` 🟠 P1 OPEN)
+  - [`spec.md`](./spec.md), [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): `state.zoom` 스키마·`getEffectivePadding()` 문서 동기화 및 가드/중복 정리 (`REFACTOR-04` OPEN)
 - **검증 완료된 테스트 실행 명령어**:
   - `npm run build && npm test && node --check src/parser/image_parser.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` 10/10 `PASS`)
   - `dc_sample.html` 실DOM `node -e` 프로브 (원본 3건 추출, `.write_div` 비운 텍스트 전용 시뮬레이션 `0`건 확인)

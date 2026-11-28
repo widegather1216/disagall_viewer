@@ -1,8 +1,19 @@
+---
+domain: post-navigation
+title: 위/아래 방향키 게시글 탐색
+status: debugging
+depends_on: [00_core_foundation, core-viewer]
+exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
+---
+> 🧭 [Master Hub](../../README.md) / **post-navigation** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📦 [post-navigation] 위/아래 방향키 게시글 탐색 (Post Navigation)
 
+<!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
-- **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md) 참조)
+- **구현 진척도**: `[■■■■] 4/4` Steps
+- **QA 통과율**: `9/11 (82%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md))
+<!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -31,9 +42,9 @@
 
 - **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `post-navigation` 합동 점검 및 티켓 발권 완료 (`DEFECT-05`, `REFACTOR-16`, `REFACTOR-17` 등록)
 - **점검·증빙 대상 핵심 파일**:
-  - `src/parser/post_navigator.js`: 크로스 오리진·`//`·`\\` Open Redirect 허용, 모바일 숫자형 갤러리 ID `extractPostNo` 오추출, `SVGAnimatedString.baseVal` 소실 (`DEFECT-05`) 및 `typeof url !== 'string'`·`findTargetPostIndex` 3-depth (`REFACTOR-16`)
-  - `src/ui/no_photo_notice.js`, `docs/features/post-navigation/spec.md`: `showNoPhotoNotice()` 39줄 분할 및 `AdjacentPostResult` `'invalid_direction'`·`post_nav_controller.js` 문서 동기화 (`REFACTOR-16`)
-  - `tests/post_navigation.test.js`: 상단 `createPostNavMockDom()` 대비 Mock DOM/HTML 파서 헬퍼 4중 중복 통합 (`REFACTOR-17`)
+  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js): 크로스 오리진·`//`·`\\` Open Redirect 허용, 모바일 숫자형 갤러리 ID `extractPostNo` 오추출, `SVGAnimatedString.baseVal` 소실 (`DEFECT-05`) 및 `typeof url !== 'string'`·`findTargetPostIndex` 3-depth (`REFACTOR-16`)
+  - [`src/ui/no_photo_notice.js`](../../../src/ui/no_photo_notice.js), [`spec.md`](./spec.md): `showNoPhotoNotice()` 39줄 분할 및 `AdjacentPostResult` `'invalid_direction'`·[`post_nav_controller.js`](../../../src/controller/post_nav_controller.js) 문서 동기화 (`REFACTOR-16`)
+  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js): 상단 `createPostNavMockDom()` 대비 Mock DOM/HTML 파서 헬퍼 4중 중복 통합 (`REFACTOR-17`)
 - **검증 완료된 테스트 실행 명령어**:
   - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `DEFECT-05` 3건 실증 재현
 - **Recent Commits**:

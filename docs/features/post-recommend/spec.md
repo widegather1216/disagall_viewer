@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [post-recommend](./README.md) / **Spec** · [Arch](./architecture.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📜 [post-recommend] Full-Stack Specification
 
 ## 1. 데이터 모델 및 스키마 (Data Models & Schema)

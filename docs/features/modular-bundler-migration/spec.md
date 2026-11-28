@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [modular-bundler-migration](./README.md) / **Spec** · [Arch](./architecture.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📜 [modular-bundler-migration] Full-Stack Specification
 
 ## 1. 빌드 규격 및 환경 스키마 (Build Config & Schema)

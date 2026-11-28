@@ -1,8 +1,19 @@
+---
+domain: post-recommend
+title: 뷰어 내 개념글 추천 연동
+status: sign-off
+depends_on: [00_core_foundation, core-viewer, viewer-immersion]
+exposes: [triggerPostRecommend, updateRecommendButtonUi, clearRecommendTimers]
+---
+> 🧭 [Master Hub](../../README.md) / **post-recommend** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📦 [post-recommend] 뷰어 내 개념글 추천 연동 (Post Recommend)
 
+<!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
-- **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md) 참조)
+- **구현 진척도**: `[■■■■] 4/4` Steps
+- **QA 통과율**: `6/6 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+<!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -31,9 +42,9 @@
 
 - **직전 완료 작업**: 2026-11-25 / `systematic-debugger` / `post-recommend` `REFACTOR-02` 해결 — `triggerPostRecommend()` 29줄·2-depth 분할 및 상수 추출, `recommend_parser.js` `findValidInSelector()` 평탄화·`catch` 폴백 주석 보강 (`🟢 Sign-Off`)
 - **생성/수정된 핵심 파일**:
-  - `src/controller/recommend_controller.js`: `RECOMMEND_UNLOCK_DELAY_MS = 500`, `RECOMMEND_LOCK_TOAST_DURATION_MS = 2500` 추출 및 `markCurrentPostVoted`, `checkPreRecommendGuards`, `handleMidRecommendCheck`, `handleAfterRecommendCheck`, `scheduleRecommendSyncTimers`, `finalizeRecommendLock` 분할
-  - `src/parser/recommend_parser.js`: `findValidInSelector()` 추출로 `findFirstValidMatch()` 2-depth 평탄화 및 `dispatchRecommendClick()` `catch` 폴백 주석 명시
-  - `content.js`, `disagall_viewer.user.js`, `safari_extension/`: `npm run build` 번들 동기화
+  - [`src/controller/recommend_controller.js`](../../../src/controller/recommend_controller.js): `RECOMMEND_UNLOCK_DELAY_MS = 500`, `RECOMMEND_LOCK_TOAST_DURATION_MS = 2500` 추출 및 `markCurrentPostVoted`, `checkPreRecommendGuards`, `handleMidRecommendCheck`, `handleAfterRecommendCheck`, `scheduleRecommendSyncTimers`, `finalizeRecommendLock` 분할
+  - [`src/parser/recommend_parser.js`](../../../src/parser/recommend_parser.js): `findValidInSelector()` 추출로 `findFirstValidMatch()` 2-depth 평탄화 및 `dispatchRecommendClick()` `catch` 폴백 주석 명시
+  - [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js), `safari_extension/`: `npm run build` 번들 동기화
 - **검증 완료된 테스트 실행 명령어**:
   - `npm run build` (`PASS`), `npm test` (7개 스위트 전량 `PASS`), `node tests/immersion_e2e.test.js` (`16/16 PASS`), `node tests/post_navigation_e2e.test.js` (`11/11 PASS`), `node --check src/controller/recommend_controller.js src/parser/recommend_parser.js` (`PASS`)
 - **Recent Commits**:
@@ -43,4 +54,4 @@
   - `5daf09e` - `refactor(post-recommend): enforce active overlay guard in triggerPostRecommend`
 - **Working Tree State**: 🟢 Clean (No uncommitted changes)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `post-recommend` 포함 전 도메인 모든 `DEFECT`/`REFACTOR` 티켓 해결 완료(`🟢 Sign-Off`).
+  - `post-recommend` 도메인 모든 `DEFECT`/`REFACTOR` 티켓 해결 완료(`🟢 Sign-Off`).

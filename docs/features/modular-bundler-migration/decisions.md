@@ -1,4 +1,6 @@
-# Architecture Decisions: modular-bundler-migration
+> 🧭 [Master Hub](../../README.md) / [modular-bundler-migration](./README.md) / **ADR** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md)
+
+# ⚖️ [modular-bundler-migration] Architecture Decision Records (ADR)
 
 ### [ADR-01] 번들러로 esbuild 선정
 - **배경**:
@@ -15,7 +17,7 @@
 
 ### [ADR-02] 단일 소스 분리 전략 (Layer-by-Layer Separation)
 - **배경**:
-  - 1,300줄의 [content.js](file:///Users/kimbeomjun/disagall_viewer/content.js)에 DOM 제어, 좌표 계산, 정규식 파싱, 추천 API 통신이 뒤섞여 있음.
+  - 1,300줄의 [content.js](../../../content.js)에 DOM 제어, 좌표 계산, 정규식 파싱, 추천 API 통신이 뒤섞여 있음.
 - **결정**:
   - 계층 분리:
     1. `src/config.js` & `src/state.js`: 설정 및 캡슐화된 런타임 상태

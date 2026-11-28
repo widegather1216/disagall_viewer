@@ -1,4 +1,6 @@
-# Decisions (ADR) - Post Recommend
+> 🧭 [Master Hub](../../README.md) / [post-recommend](./README.md) / **ADR** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md)
+
+# ⚖️ [post-recommend] Architecture Decision Records (ADR)
 
 ### [ADR-001] 본문 네이티브 버튼 `.click()` 위임 방식 채택
 - **배경**: 디시인사이드는 추천 요청 시 비회원 토큰/식별자, 갤러리 ID, 게시글 번호, 로그인 세션 쿠키, 중복 추천 검증, 자체 alert 레이어 등 복잡한 내부 로직을 거침. 직접 Ajax `POST` 요청을 흉내내는 것은 토큰 파싱 실패나 DC 측 스크립트 변경 시 취약함.

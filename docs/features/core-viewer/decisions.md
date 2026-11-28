@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [core-viewer](./README.md) / **ADR** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md)
+
 # ⚖️ [core-viewer] Architecture Decision Records (ADR)
 
 ### [ADR-01] 브라우저 우클릭 컨텍스트 메뉴(contextMenus)를 기본 진입점으로 채택 (2026-08-01)

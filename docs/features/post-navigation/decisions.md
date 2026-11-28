@@ -1,4 +1,6 @@
-# Decisions (ADR) - Post Navigation
+> 🧭 [Master Hub](../../README.md) / [post-navigation](./README.md) / **ADR** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md)
+
+# ⚖️ [post-navigation] Architecture Decision Records (ADR)
 
 ### [ADR-001] 단축키 동작 범위 및 스크롤 충돌 방지
 - **배경**: 브라우저 기본 위/아래 방향키는 페이지 스크롤 기능을 수행함. 뷰어가 닫혀 있을 때 위/아래 키로 글 이동을 가로채면 사용자가 본문을 스크롤해서 읽는 기본 동작을 방해할 수 있음.

@@ -1,3 +1,5 @@
+> 🧭 [Master Hub](../../README.md) / [core-viewer](./README.md) / **Spec** · [Arch](./architecture.md) · [QA](./verification.md) · [ADR](./decisions.md)
+
 # 📜 [core-viewer] Full-Stack Specification
 
 ## 1. 데이터 모델 및 상태 스키마 (Data Models & Schema)
