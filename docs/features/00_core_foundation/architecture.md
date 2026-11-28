@@ -1,16 +1,18 @@
+> 🧭 [Master Hub](../../README.md) / **00_core_foundation** · **Arch** · [Gotchas](./gotchas.md) · [Glossary](./glossary.md)
+
 # 🏛️ [00_core_foundation] Global Architecture & Engineering Constitution
 
 ## 1. 기술 스택 및 디렉토리 구조 (Tech Stack & Layout)
 - **Runtime & Extensions**: Chrome Extension (Manifest V3), Safari / Tampermonkey Userscript, Vanilla JavaScript (ES Modules)
-- **Bundler**: esbuild (`build.js`) — `src/extension.js` ➔ `content.js`, `src/userscript.js` ➔ `disagall_viewer.user.js`
-- **Testing**: Node.js built-in assertion tests (`tests/module_import.test.js`, `tests/core_viewer.test.js`, `tests/post_navigation.test.js`, `tests/recommend.test.js`, `tests/immersion.test.js`, 및 번들 E2E `tests/immersion_e2e.test.js`, `tests/post_navigation_e2e.test.js`)
+- **Bundler**: esbuild ([`build.js`](../../../build.js)) — [`src/extension.js`](../../../src/extension.js) ➔ [`content.js`](../../../content.js), [`src/userscript.js`](../../../src/userscript.js) ➔ [`disagall_viewer.user.js`](../../../disagall_viewer.user.js)
+- **Testing**: Node.js built-in assertion tests ([`tests/module_import.test.js`](../../../tests/module_import.test.js), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js), [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js), [`tests/recommend.test.js`](../../../tests/recommend.test.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js), 및 번들 E2E [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js), [`tests/post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js))
 - **디렉토리 레이아웃**:
-  - `src/config.js`: 불변 설정 상수 및 스토리지 키 관리
-  - `src/state.js`: 뷰어 런타임 상태 단일 저장소 (Single Source of Truth)
-  - `src/parser/`: DOM 크롤링 및 파서 모듈 (`image_parser`, `post_navigator`, `recommend_parser`)
-  - `src/ui/`: 뷰어 오버레이 마크업 생성, 스타일, 제스처/알림바 제어 (`overlay.js`, `overlay_template.js`, `no_photo_notice.js`, `dom_guards.js`, `zoom_pan.js`)
-  - `src/controller/`: 사용자 인터랙션, 키보드/마우스 이벤트 디스패치 (`viewer_controller.js`, `image_loader.js`, `overlay_bindings.js`, `viewer_shortcuts.js`, `post_nav_controller.js`, `immersion_controller.js`, `fullscreen_controller.js`, `storage_sync.js`, `recommend_controller.js`)
-  - `popup.html`, `popup.js`: 확장 프로그램 팝업 설정 UI
+  - [`src/config.js`](../../../src/config.js): 불변 설정 상수 및 스토리지 키 관리
+  - [`src/state.js`](../../../src/state.js): 뷰어 런타임 상태 단일 저장소 (Single Source of Truth)
+  - `src/parser/`: DOM 크롤링 및 파서 모듈 ([`image_parser.js`](../../../src/parser/image_parser.js), [`post_navigator.js`](../../../src/parser/post_navigator.js), [`recommend_parser.js`](../../../src/parser/recommend_parser.js))
+  - `src/ui/`: 뷰어 오버레이 마크업 생성, 스타일, 제스처/알림바 제어 ([`overlay.js`](../../../src/ui/overlay.js), [`overlay_template.js`](../../../src/ui/overlay_template.js), [`no_photo_notice.js`](../../../src/ui/no_photo_notice.js), [`dom_guards.js`](../../../src/ui/dom_guards.js), [`zoom_pan.js`](../../../src/ui/zoom_pan.js))
+  - `src/controller/`: 사용자 인터랙션, 키보드/마우스 이벤트 디스패치 ([`viewer_controller.js`](../../../src/controller/viewer_controller.js), [`image_loader.js`](../../../src/controller/image_loader.js), [`overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js), [`post_nav_controller.js`](../../../src/controller/post_nav_controller.js), [`immersion_controller.js`](../../../src/controller/immersion_controller.js), [`fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`storage_sync.js`](../../../src/controller/storage_sync.js), [`recommend_controller.js`](../../../src/controller/recommend_controller.js))
+  - [`popup.html`](../../../popup.html), [`popup.js`](../../../popup.js): 확장 프로그램 팝업 설정 UI
 
 ## 2. 단방향 레이어 의존성 헌법 (Unidirectional Layer Rules)
 - **허용 흐름**: `Entry (extension.js / userscript.js)` ➔ `Controllers` ➔ `UI Modules / Parsers` ➔ `State / Config`
@@ -28,3 +30,4 @@
 - **단위 및 통합 테스트**: `npm test`
 - **스크립트 빌드 및 번들링**: `npm run build`
 - **패키징 (ZIP 배포본 생성)**: `npm run pack`
+- **리빙 위키 동기화 및 헬스체크**: `python3 -B ~/.gemini/config/skills/interactive-feature-planner/scripts/check_wiki_health.py docs --sync`
