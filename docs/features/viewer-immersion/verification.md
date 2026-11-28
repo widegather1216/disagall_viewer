@@ -1,8 +1,8 @@
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `🧐 0건 OPEN REFACTOR` — `ADR-08` 반영 및 검증 완료)
-- **인수 조건 통과율**: `17 / 17 Scenarios PASS (100%)` (`DEFECT-01~03` 및 `REFACTOR-01~04` 전건 해결 완료)
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🩹 Debugging` (`3건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
+- **인수 조건 통과율**: `13 / 17 Scenarios PASS (76.5%)` (`TC-HP-03`, `TC-HP-04`, `TC-HP-06`, `TC-BD-01` `FAIL`)
+- **미해결 티켓**: `🚨 DEFECT: 3건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -41,16 +41,16 @@
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
 | `TC-HP-01` | Happy | 마우스 2.5초 미조작 시 UI 및 커서 자동 페이드아웃 후 마우스 이동 시 즉시 복원 | `AC-01` | `✅ PASS` | Chrome 157 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2500ms` 후 `.disagall-idle`, `opacity:0`/`cursor:none`, `mousemove` 즉시 복귀; [`tc-hp-01-idle-hidden.png`](./evidence/tc-hp-01-idle-hidden.png)) |
 | `TC-HP-02` | Happy | 단축키 `H`를 누를 때마다 UI 즉시 숨김/표시 토글 | `AC-02` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-pointer-events-none-%EC%A0%84%ED%99%98-%EC%8B%9C-disagall-header-mouseleave%EA%B0%80-ui-%EC%88%A8%EA%B9%80%EC%9D%84-%EC%A6%89%EC%8B%9C-%EC%B7%A8%EC%86%8C) (헤더 위 `H` 입력·합성 `mouseleave` 방어 확인) |
-| `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `✅ PASS` | Chrome 157 CDP `requestFullscreen` 호출/안전예외 처리 + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) `fullscreenElement` 진입·해제 검증 ([`happy-path-qa.log`](./evidence/happy-path-qa.log)) |
-| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `PASS (Fixed in DEFECT-03)` | [`DEFECT-03`](#defect-03-chromestoragesync-%EC%84%A4%EC%A0%95-%EB%8F%99%EA%B8%B0%ED%99%94-%EB%8B%A8%EC%A0%88defaultpadding-%EB%B0%8F-%EB%B9%84%EB%8F%99%EA%B8%B0-%EC%B4%88%EA%B8%B0%ED%99%94-%EB%A0%88%EC%9D%B4%EC%8A%A4) (팝업 `defaultPadding` `60px` 실시간 리피팅·`0~100` 클램핑·삭제 무시 검증) |
-| `TC-BD-01` | Boundary | 패딩 슬라이더 드래그 중이거나 헤더 호버 중 2.5초 경과 시 숨김 유예 | `AC-01` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`header` 호버·`#disagall-slider` 드래그 중 2.7s `opacity:1` 유예, 이탈 후 2.95s 숨김 확인; [`tc-bd-01-slider-deferred.png`](./evidence/tc-bd-01-slider-deferred.png)) |
+| `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (Safari 비-Promise `webkitExitFullscreen`/`webkitRequestFullscreen` 고착 및 폴백 탈출 불가) |
+| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) (`popup.js` 드래그 중 지연 `onChanged`·초기 `get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set` 2인자 `undefined` 시그니처) |
+| `TC-BD-01` | Boundary | 패딩 슬라이더 드래그 중이거나 헤더 호버 중 2.5초 경과 시 숨김 유예 | `AC-01` | `FAIL (DEFECT-06)` | [`DEFECT-06`](#defect-06-storage_syncjs-%EA%B3%A0%EC%95%84-%EC%9E%90%EA%B8%B0-%EC%97%90%EC%BD%94%EB%A1%9C-%ED%96%A5%ED%9B%84-%ED%8C%9D%EC%97%85-%EB%B3%80%EA%B2%BD-%EC%98%81%EA%B5%AC-%EB%AC%B5%EC%82%B4-closeviewer-%EC%A7%81%ED%9B%84-%EC%97%90%EC%BD%94-%ED%81%90-%ED%8C%8C%EA%B8%B0-%EB%B0%8F-touchcancel-%EB%AF%B8%EB%B0%94%EC%9D%B8%EB%94%A9-%EA%B3%A0%EC%B0%A9) (`storage_sync.js` 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer` 에코 큐 조기 파기, `touchcancel` 미바인딩 고착) |
 | `TC-BD-02` | Boundary | 사진 확대(Zoom > 1.0) 후 드래그 팬(Pan) 조작 중 마우스 커서 정상 유지 | `AC-01` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (200% 팬 드래그 중 2.7s 숨김 유예 및 `.disagall-ui-hidden` 상태 `:not([style*="grabbing"])` `grabbing` 커서 보존 확인; [`tc-bd-02-zoom-pan-dragging.png`](./evidence/tc-bd-02-zoom-pan-dragging.png)) |
 | `TC-NG-01` | Negative | 뷰어 비활성(`!active`) 상태에서 마우스 이동 또는 H/F 키 입력 시 오동작 방지 | `AC-02` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`!active` `mousemove`/H/F 무시, `INPUT`/`TEXTAREA`/`contentEditable`/조합키/외부 `<dialog open>` 차단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
 | `TC-NG-02` | Negative | 뷰어 닫기(`closeViewer`) 시 타이머 미해제로 인한 백그라운드 콜백 발생 방지 | `AC-01` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-requestfullscreen--exitfullscreen-promise-vs-closevieweropenviewer-%EB%A0%88%EC%9D%B4%EC%8A%A4) (`closeViewer`/`openViewer` 세대 토큰 격리 및 고아 OS 전체화면 즉시 해제) |
 | `TC-HP-05` | Happy | UI 자동/수동 숨김 시 헤더·푸터 높이를 회수해 이미지 크기·스테이지 패딩 확장 및 복원 시 축소 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 20) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`662px`→`752px` 확장, `paddingTop/Bottom: 0px`, `←`/`→` 숨김 연속 탐색 확장 및 복원 검증) |
 | `TC-BD-03` | Boundary | 사용자 여백 `0px` 설정 시 UI 표시 중 겹침 방지 및 숨김 시 풀블리드(`window.innerHeight`) 확장 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 20) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`padding=0` 표시 `710px` / `stage.paddingTop=52px`·`Bottom=38px` 비겹침, 숨김 `800px` 풀블리드 검증) |
 | `TC-BD-04` | Boundary | `scale > 1.0` 확대 중 UI 숨김/복원 시 이미지 크기 고정 및 `1.0x` 복귀 시 즉시 리피팅 동기화 | `AC-05` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 21) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2.0x` 확대 중 `H`/유휴 숨김 시 `662px` 고정, `resetZoom`/휠·더블클릭 `1.0x` 복귀 시 `752px` 즉시 동기화 검증) |
-| `TC-HP-06` | Happy | 헤더 전체화면 버튼(`#disagall-btn-fullscreen`)·`F` 전환 및 `fullscreenchange` 해제 시 여백 `0px`↔원래 여백/UI 동기화 | `AC-06` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-pointer-events-none-%EC%A0%84%ED%99%98-%EC%8B%9C-disagall-header-mouseleave%EA%B0%80-ui-%EC%88%A8%EA%B9%80%EC%9D%84-%EC%A6%89%EC%8B%9C-%EC%B7%A8%EC%86%8C) (버튼 클릭 직후 합성 `mouseleave` 유지 검증) |
+| `TC-HP-06` | Happy | 헤더 전체화면 버튼(`#disagall-btn-fullscreen`)·`F` 전환 및 `fullscreenchange` 해제 시 여백 `0px`↔원래 여백/UI 동기화 | `AC-06` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (`exitFullscreenSafely()` `hasObservedOsFullscreen` 조기 리셋으로 WebKit 및 exit 실패 후 `0px`·전체화면 영구 고착) |
 | `TC-BD-05` | Boundary | 팝업 `autoFullscreen` 토글 연동 및 `openViewer` 시 OS 전체화면 진입(허용 시) · `0px`+UI숨김 폴백(거부 시) | `AC-06` | `PASS (Fixed in DEFECT-03)` | [`DEFECT-03`](#defect-03-chromestoragesync-%EC%84%A4%EC%A0%95-%EB%8F%99%EA%B8%B0%ED%99%94-%EB%8B%A8%EC%A0%88defaultpadding-%EB%B0%8F-%EB%B9%84%EB%8F%99%EA%B8%B0-%EC%B4%88%EA%B8%B0%ED%99%94-%EB%A0%88%EC%9D%B4%EC%8A%A4) (비동기 `storage.sync.get` 지연 도착 시 `44px`·`autoFullscreen` 소급 진입 검증) |
 | `TC-NG-03` | Negative | 전체화면 진입·해제 반복 및 `closeViewer` 호출 시 사용자 저장 여백(`state.currentPadding`) 훼손 방지 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 24~25) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`defaultPadding=44` 보존 및 해제 후 `622px` 복원·`closeViewer` 정리 검증) |
 | `TC-BD-06` | Boundary | 한글 IME(`key='ㄹ'`, `code='KeyF'`) 및 패딩 슬라이더(`type="range"`) 포커스 상태에서 `F` 전체화면 토글 검증 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 26) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (한글 IME `KeyF`/`KeyH`·슬라이더 포커스 통과·텍스트 `<input>` 차단 유지·수동 `F` 폴백 토글 검증) |
@@ -61,31 +61,44 @@
 ## 🚨 3. 결함 리포트 (Defect Logs - by `deep-bug-hunter`)
 
 ### [DEFECT-01] `requestFullscreen()` / `exitFullscreen()` Promise vs `closeViewer()`/`openViewer()` 레이스
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **심각도 & 위치**: 🔴 P0 Critical | [`src/controller/immersion_controller.js#L136-L397`](../../../src/controller/immersion_controller.js#L136-L397), [`src/controller/viewer_controller.js#L357-L393`](../../../src/controller/viewer_controller.js#L357-L393)
-- **원인 및 실증**: `requestFullscreen()` 대기 중 `closeViewer()` 호출 시 아직 `fullscreenElement`가 `null`이라 `exitFullscreenSafely()`가 무반응 종료된 뒤, Promise resolve 시 `.active`가 제거된(`visibility: hidden`) 오버레이가 OS 전체화면으로 진입해 검은 화면에 갇힘(`Empirical Probe Reproduced`: `overlayActive: false`, `fullscreenElementIsOverlay: true`). 또한 `closeViewer()`➔`openViewer()` 재오픈 또는 `toggleFullscreen()` 연타 시 이전 세션의 지연된 `requestFullscreen`/`exitFullscreen` resolve/reject 및 `fullscreenchange`가 새 세션의 `isFullscreenMode`/UI/토스트를 덮어씀(`tests/immersion.test.js` Test 27 Red 재현 확인).
-- **해결 내역**:
-  - **수정 파일**: [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js#L10-L433), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L357-L374), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1346-L1570), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js#L750-L767)
-  - **원인 및 조치**: Competing Hypotheses(`Tracer A/B`) 및 Devil's Advocate 교차 검증을 반영해 물리적 in-flight 추적(`inFlightRequestSeq`, `inFlightExitSeq`, `asyncPendingRequestCount`)과 세션 의도(`fullscreenTransitionSeq` 단조 증가, `osFullscreenWanted`, `hasObservedOsFullscreen`)를 분리함. `resetFullscreenState()` 및 `openViewer()`(`!wasActive`)에서 세대 토큰을 무효화하고, `!isOverlayActive() && isOverlayFullscreenElement()` 또는 구 세션 지연 resolve 감지 시 즉시 `exitFullscreenSafely()`로 고아 OS 전체화면을 해제함. `fullscreenerror`/`webkitfullscreenerror` 리스너 추가, `exitFullscreenSafely()` 실패 정리, `toggleFullscreen()` 연타 가드 적용 후 `npm run build`로 `content.js`/`disagall_viewer.user.js`를 동기화함.
-  - **회귀 테스트 결과**: `node tests/immersion.test.js` (`27/27 PASS`), `npm test` (`5개 스위트 전량 PASS`), `node tests/immersion_e2e.test.js` (`15/15 PASS`), `npm run build` (`PASS`), `node --check` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — 물리적 in-flight 추적(`inFlightRequestSeq`/`inFlightExitSeq`/`asyncPendingRequestCount`)과 세션 세대 토큰(`fullscreenTransitionSeq`) 분리 및 고아 OS 전체화면 즉시 해제 적용 (`immersion.test.js` 27/27·`immersion_e2e` 15/15 PASS).
 
 ### [DEFECT-02] `pointer-events: none` 전환 시 `.disagall-header` `mouseleave`가 UI 숨김을 즉시 취소
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **심각도 & 위치**: 🟠 P1 High | [`src/controller/immersion_controller.js#L532-L547`](../../../src/controller/immersion_controller.js#L532-L547), [`content.css#L541-L550`](../../../content.css#L541-L550)
-- **원인 및 실증**: 헤더 버튼 클릭이나 헤더 위 `H` 입력으로 `hideUi(true)`가 `.disagall-ui-hidden`(`pointer-events: none`)을 적용하면 `mouseleave`가 발생하고 `resetIdleTimer()`가 `state.isUiHidden`을 무시하고 `showUi()`를 호출함(`tests/immersion.test.js` Test 28 및 `tests/immersion_e2e.test.js` `TC-HP-02` Red 재현 확인).
-- **해결 내역**:
-  - **수정 파일**: [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js#L540-L546), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1569-L1656), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js#L455-L462), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js#L914-L926)
-  - **원인 및 조치**: `bindHeaderHoverEvents()`의 `mouseleave` 핸들러에서 `isHeaderHovered = false`는 정확히 해제하되, `!isOverlayActive() || isAnyUiHiddenClass(overlayEl)`인 경우 조기 반환하여 `pointer-events: none`으로 유발된 합성 `mouseleave`가 `resetIdleTimer()`/`showUi()`를 호출하지 않도록 차단함. `npm run build`로 `content.js`/`disagall_viewer.user.js` 번들을 동기화함.
-  - **회귀 테스트 결과**: `node tests/immersion.test.js` (`28/28 PASS`), `npm test` (`5개 스위트 전량 PASS`), `node tests/immersion_e2e.test.js` (`15/15 PASS`), `npm run build` (`PASS`), `node --check` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — `bindHeaderHoverEvents()` `mouseleave`에서 `!isOverlayActive() || isAnyUiHiddenClass(overlayEl)` 조기 반환으로 합성 `mouseleave` 차단 (`immersion.test.js` 28/28·`immersion_e2e` 15/15 PASS).
 
 ### [DEFECT-03] `chrome.storage.sync` 설정 동기화 단절(`defaultPadding`) 및 비동기 초기화 레이스
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **심각도 & 위치**: 🟠 P1 High | [`src/controller/immersion_controller.js#L467-L647`](../../../src/controller/immersion_controller.js#L467-L647), [`src/controller/viewer_controller.js#L270-L359`](../../../src/controller/viewer_controller.js#L270-L359), [`src/extension.js#L1-L19`](../../../src/extension.js#L1-L19), [`src/userscript.js#L1-L20`](../../../src/userscript.js#L1-L20)
-- **원인 및 실증**: `onChanged` 리스너가 `defaultPadding` 변경을 무시하고, 비동기 `storage.sync.get` 응답 전에 뷰어가 먼저 열리면 `defaultPadding` 리피팅 및 `autoFullscreen` 진입이 누락됨(`Tracer A/B` 분석 + `tests/immersion.test.js` Test 29 Red 재현 확인; `boundStorageOnChanged` 미갱신으로 인한 테스트 목업 리스너 누락 및 `userscript.js` 무검증 `GM_getValue` `NaN` 오염 위험 포함).
-- **해결 내역**:
-  - **수정 파일**: [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js#L6-L647), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L36-L359), [`src/extension.js`](../../../src/extension.js#L1-L19), [`src/userscript.js`](../../../src/userscript.js#L1-L20), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1661-L1886), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js#L501-L1060)
-  - **원인 및 조치**: Competing Hypotheses(`Tracer A/B`), 사용자 확정(`Option A`·[`ADR-07`](./decisions.md)) 및 Devil's Advocate 교차 검증을 반영해 `extension.js`/`userscript.js`의 중복 `defaultPadding` 로드를 제거하고 `immersion_controller.js` `loadInitialSettings()`·`bindImmersionStorageListener()`에서 `defaultPadding`/`autoHideUi`/`autoFullscreen` 3키를 단일 통합함. `normalizePaddingValue()`(`0~100` 클램핑, `undefined`/`NaN` 무시)와 `applyPaddingSetting()`(슬라이더·`syncFittingIfUnzoomed()` 줌/전체화면 보호)을 도입하고, `initialSettingsLoadSeq`·`hasOnChangedSync`·`hasLocalPaddingEditSinceLoad`·`hasUserToggledFullscreenInSession`·`isPaddingSavePending`·`pendingSelfPaddingWrites`로 지연 `get` 소급 진입/역순 덮어쓰기/자기 에코/유휴 재깨우기를 차단한 뒤 `npm run build`로 번들을 동기화함.
-  - **회귀 테스트 결과**: `node tests/immersion.test.js` (`29/29 PASS`), `npm test` (`5개 스위트 전량 PASS`), `node tests/immersion_e2e.test.js` (`15개 시나리오+TC-BD-05b PASS`), `npm run build` (`PASS`), `node --check` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — 3키 단일 스토리지 로드·`onChanged` 실시간 동기화·`ADR-07` 지연 `get`/에코 가드 통합 (`immersion.test.js` 29/29·`immersion_e2e` 15/15+TC-BD-05b PASS).
+
+### [DEFECT-04] Safari WebKit 비-Promise Fullscreen API 및 `exitFullscreen()` 실패 시 전체화면·`0px` 여백 영구 고착 및 폴백 탈출 불가
+- **심각도 & 유형**: 🔴 P0 Critical | `Concurrency Race / Browser Runtime Invariant`
+- **발생 위치**: [`src/controller/fullscreen_controller.js#L100-L128`](../../../src/controller/fullscreen_controller.js#L100-L128), [`#L138-L148`](../../../src/controller/fullscreen_controller.js#L138-L148), [`#L202-L241`](../../../src/controller/fullscreen_controller.js#L202-L241), [`#L253-L270`](../../../src/controller/fullscreen_controller.js#L253-L270)
+- **실증 여부**: `✅ Empirical Probe Reproduced`
+- **원인 및 타임라인**:
+  - `exitFullscreenSafely()`(`#L231`)가 완료 전 `hasObservedOsFullscreen = false`를 선행 리셋함. Safari `webkitExitFullscreen()`(`undefined` 반환·비동기 종료) 시 `handleFullscreenPromise`가 동기 `finishFullscreenExit`를 실행(`isOverlayFullscreenElement()===true`로 시각 상태 해제 스킵)하고, 직후 `webkitfullscreenchange`에서 `hasObservedOsFullscreen===false`로 `exitFullscreenVisualState()`가 영구 미호출됨(Chrome `exitFullscreen` reject/throw 후 네이티브 `ESC` 동일).
+  - 또한 `webkitRequestFullscreen()` 거부(`webkitfullscreenerror`) 시 `undefined`를 동기 성공으로 오인해 폴백 토스트가 누락되고, `F` 재입력 시 `enterFullscreenVisualState` 재호출로 영구 트랩에 빠짐.
+- **최소 수정 설계**:
+  - `hasObservedOsFullscreen`은 `exitFullscreenSafely()`에서 선행 리셋하지 않고 `!isOverlayFullscreenElement()` 확정 시점에만 리셋; non-Thenable 반환 시 즉시 성공 처리 대신 `fullscreenchange`/`fullscreenerror`(+타임아웃 폴백) 기반으로 확정.
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+
+### [DEFECT-05] `popup.js` 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실 및 `storage.set(..., undefined)` 시그니처 불일치
+- **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Data Loss`
+- **발생 위치**: [`popup.js#L82-L85`](../../../popup.js#L82-L85), [`#L113-L137`](../../../popup.js#L113-L137), [`#L161-L187`](../../../popup.js#L161-L187), [`#L209-L230`](../../../popup.js#L209-L230)
+- **실증 여부**: `✅ Empirical Probe Reproduced`
+- **원인 및 타임라인**:
+  - ① 슬라이더 드래그 중 이전 250ms 디바운스(`40`)의 `onChanged` 에코가 드래그 중(`80`) `slider.value`를 `40`으로 되돌리고 이어지는 `change`가 `40`을 영구 저장. ② 느린 초기 `storage.sync.get`이 선행 사용자 조작을 구값으로 덮어씀. ③ `pagehide`/`visibilitychange` flush 부재로 250ms 이내 팝업 닫힘 시 변경값 유실. ④ `saveBooleanSetting`/`savePadding`이 콜백 생략 시에도 `storage.set(payload, undefined)`(`argc === 2`)를 호출해 엄격한 `optional function callback` 런타임에서 `TypeError` 발생.
+- **최소 수정 설계**:
+  - 로컬 수정 플래그·드래그/대기 타이머 중 `onChanged` 유예·`pagehide`/`visibilitychange` flush 추가 및 `typeof callback === 'function'`일 때만 2번째 인자 전달.
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+
+### [DEFECT-06] `storage_sync.js` 고아 자기-에코로 향후 팝업 변경 영구 묵살, `closeViewer()` 직후 에코 큐 파기 및 `touchcancel` 미바인딩 고착
+- **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Silent State Desync`
+- **발생 위치**: [`src/controller/storage_sync.js#L66-L90`](../../../src/controller/storage_sync.js#L66-L90), [`#L113-L116`](../../../src/controller/storage_sync.js#L113-L116), [`#L191-L209`](../../../src/controller/storage_sync.js#L191-L209), [`src/controller/immersion_controller.js#L198-L217`](../../../src/controller/immersion_controller.js#L198-L217), [`src/controller/viewer_controller.js#L141-L142`](../../../src/controller/viewer_controller.js#L141-L142)
+- **실증 여부**: `✅ Empirical Probe Reproduced`
+- **원인 및 타임라인**:
+  - ① 슬라이더 250ms 유지 후 `onChanged`가 `isSliderInteracting()` 조기 리턴(`#L204`)으로 에코 미소비 잔류 + `change` 동일값 재쓰기(`seq=2`, Chrome `onChanged` 미발화) → 향후 팝업 `80 ➔ 30` 변경 시 고아 `{seq:1, value:30}` 매칭(`1<2`)으로 정상 팝업 변경 영구 폐기. ② `viewer_controller.js#L141-L142`에서 `flushPaddingSave()` 직후 `resetStorageSyncGuards()`가 `pendingSelfPaddingWrites = []`로 지워 닫기 직후 지연 에코 방어 무력화. ③ `bindSliderInteractionEvents()`에 `touchcancel` 및 `window` `touchend`/`touchcancel`/`blur` 누락으로 모바일/iPad 터치 중단 시 `isSliderInteracting` 영구 고착(자동숨김·외부 동기화 마비).
+- **최소 수정 설계**:
+  - `isSliderInteracting()` 조기 리턴 전 자기 에코 소비·동일값 중복 적재 방지, `resetStorageSyncGuards()`에서 에코 큐 즉시 파기 제거, `touchcancel`/`window` 해제 리스너 추가.
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
 
 ---
 
@@ -95,22 +108,23 @@
 - **현재 상태**: 🟢 RESOLVED — 사용자 컨펌([`ADR-04`](./decisions.md))으로 마우스 이동(`mousemove`) 외 키보드·클릭 입력 시 숨김 상태 유지를 의도된 스펙으로 확정하고 `spec.md` 역갱신 완료.
 
 ### [REFACTOR-02] `viewer_controller.js` 단일 파일 630줄·함수 길이 초과 및 슬라이더 스토리지 쓰기 디바운스/빈 `catch` 정리
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **해결 내역**:
-  - **수정 파일**: [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js)
-  - **원인 및 조치**: 몰입 모드 타이머·가드·전체화면·스토리지 동기화 책임을 `src/controller/immersion_controller.js`(279줄)로 분리하고 `viewer_controller.js`에 하위 호환 re-export를 유지했으며, `createOverlay`·`bindImmersionEvents`·`initViewerBase`·`initImmersionSettings` 등을 30줄 이하·2-depth 이내 Guard Clause 헬퍼로 분할함. 패딩 슬라이더(`#disagall-slider`) 저장을 250ms 디바운스(`input`) + `change` 즉시 커밋 + `closeViewer()` flush/해제로 최적화하고, 빈 `catch` 3곳에 비치명적 방어 주석을 보강함(`ADR-04` 숨김 유지 정책 준수).
-  - **회귀 테스트 결과**: `npm test` (19개 immersion 테스트 포함 4개 스위트 `PASS`), `node tests/immersion_e2e.test.js` (`8/8 PASS`), `npm run build` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — 몰입 컨트롤러(`immersion_controller.js`) 분리, 슬라이더 250ms 디바운스/`change` 저장·`closeViewer()` flush, 빈 `catch` 3곳 주석 보강 완료 (`immersion_e2e` 8/8 PASS).
 
 ### [REFACTOR-03] `popup.js` `initPopup` 복잡도(58줄·4-depth 중첩), `onChanged` 타입 가드 누락 및 슬라이더 쓰기 디바운스 미적용
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **해결 내역**:
-  - **수정 파일**: [`popup.js`](../../../popup.js#L13-L220), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L123-L300)
-  - **원인 및 조치**: `initPopup`과 `chrome.storage.onChanged` 4-depth 인라인 로직을 `applyInitialSettings`, `bindPopupSlider`, `bindPopupToggle`, `handleStorageChange`, `bindStorageSync` 등 단일 책임 헬퍼(≤ 27줄, Early Return 기반 ≤ 2-depth)로 분할함. `onChanged` 및 `loadSettings`/`savePadding`에 `typeof === 'boolean'`/`'number'`·`!Number.isNaN` 가드를 추가해 키 삭제(`newValue === undefined`) 시 `'undefinedpx'` 오염을 차단했고, 패딩 슬라이더 `input`은 250ms 디바운스(`PADDING_SAVE_DEBOUNCE_MS`) + `change` 즉시 커밋 + `parseInt` `NaN` 가드로 `00_core_foundation` §3을 준수하도록 리팩토링함.
-  - **회귀 테스트 결과**: `node --check popup.js && node --check tests/immersion.test.js` (`PASS`), `npm test` (19개 immersion 테스트 포함 4개 스위트 `PASS`), `node tests/immersion_e2e.test.js` (`8/8 PASS`), `npm run build` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — `popup.js` 헬퍼 분할(≤27줄·≤2-depth), `onChanged` 타입/키 삭제 가드, 슬라이더 250ms 디바운스 적용 완료 (`immersion_e2e` 8/8 PASS).
 
 ### [REFACTOR-04] `immersion_controller.js`(775줄) 스토리지 동기화 분리, `popup.js` 유한 정수 클램핑 및 버전·방어 보강
-- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
-- **해결 내역**:
-  - **수정 파일**: [`src/config.js`](../../../src/config.js), [`src/state.js`](../../../src/state.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`popup.js`](../../../popup.js), [`popup.html`](../../../popup.html#L287), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1986-L2044)
-  - **원인 및 조치**: `CONFIG` 상수(`PADDING_MIN`/`PADDING_MAX`/`PADDING_SAVE_DEBOUNCE_MS`/`ZOOM_EPSILON`) 및 `state.paddingSaveTimer`를 승격하고, 스토리지 읽기/쓰기/디바운스/에코 억제를 `storage_sync.js`(249줄)로, 전체화면 상태 머신을 `fullscreen_controller.js`(268줄)로 분리해 `immersion_controller.js`를 258줄로 슬림화하고 3개 크로스 컨트롤러 브릿지 setter 및 무의미한 동기 플래그 토글을 제거함(`immersion_controller.js`·`viewer_controller.js` 동일 참조 re-export 100% 유지). `isOverlayActive` `classList`/`bindImmersionEvents` `overlayEl` 가드 및 `applyAutoFullscreenSetting` early return을 보강했고, `popup.js` `normalizePaddingValue()`로 `0~100` 유한 정수 클램핑·비정상 값 거부를 통합했으며 `popup.html` 푸터를 `v1.1.0`으로 정합화하고 `npm run build` 번들을 동기화함.
-  - **회귀 테스트 결과**: `npm run build` (`PASS`), `npm test` (5개 스위트·`immersion.test.js` 31/31 `PASS`), `node tests/immersion_e2e.test.js` (`16/16 PASS`), `node tests/post_navigation_e2e.test.js` (`11/11 PASS`), `node --check` (`PASS`)
+- **현재 상태**: 🟢 RESOLVED — `storage_sync.js`(249줄)·`fullscreen_controller.js`(268줄) 분리, `CONFIG` 상수·`state.paddingSaveTimer` 승격, `popup.js` 유한 정수 클램핑 및 `popup.html` `v1.1.0` 정합화 완료 (`immersion.test.js` 31/31 PASS).
+
+### [REFACTOR-05] `ADR-08` `onChanged` `isLockedZero` 분기 테스트 보강, 위키-코드 정합성(`spec`/`architecture`/`GM_setValue` Drift) 및 `popup.js` JSDoc 정리
+- **심각도**: 🟡 Should Fix (권장 조치)
+- **위치**: [`src/controller/storage_sync.js#L53-L58`](../../../src/controller/storage_sync.js#L53-L58), [`tests/immersion.test.js#L1779-L1798`](../../../tests/immersion.test.js#L1779-L1798), [`./spec.md#L35-L50`](./spec.md#L35-L50), [`./architecture.md#L26-L36`](./architecture.md#L26-L36), [`popup.js#L56-L234`](../../../popup.js#L56-L234)
+- **위반 규칙**: 단위 테스트 커버리지(핵심 분기 누락) / 위키-코드 정합성(Spec Drift) / 코드 위생
+- **발견된 문제**:
+  - ① `tests/immersion.test.js` Test 29/32가 전체화면 중 외부 `onChanged({ defaultPadding })`의 `isLockedZero === true`(잠금 유지) vs `false`(오버라이드 해제 후 즉시 리피팅) 분기를 미검증.
+  - ② `spec.md#L42,L47,L50`과 `architecture.md#L26-L36`이 `ADR-08`(`!isLockedZero`/`syncPaddingSliderUi`) 및 `overlay_bindings.js`·`viewer_shortcuts.js`·`storage_sync.js` 분리를 미반영.
+  - ③ `spec.md#L39` `GM_setValue('autoHideUi', value)`는 실제 코드 미구현 상태(사용자 컨펌 필요: ① Userscript 메뉴 커맨드 저장 구현 vs ② 현행 읽기 전용 동작으로 `spec.md` 역갱신).
+  - ④ `popup.js#L56,L123,L191,L234` JSDoc `@param` 구버전 잔재.
+- **권장 개선안**:
+  - Test 29/32에 전체화면 `onChanged` 2분기 단언 추가, `spec.md`/`architecture.md` 최신화(사용자 컨펌에 따라 `GM_setValue` 결정 반영) 및 `popup.js` JSDoc 갱신.
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)

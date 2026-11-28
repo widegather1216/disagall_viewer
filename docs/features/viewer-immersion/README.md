@@ -1,8 +1,8 @@
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■■■■■] 8/8 Steps` (기본 4/4 + 확장 피팅 2/2 + 전체화면 모드 2/2)
-- **미해결 티켓 현황**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md) 참조)
+- **미해결 티켓 현황**: `🚨 DEFECT: 3건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -47,18 +47,21 @@
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-27 / `viewer-immersion` `ADR-08` 구현 및 검증 완료 — 전체화면 진입 시 임시 `0px` 패딩 및 슬라이더 UI `0px` 표시 동기화, 전체화면 도중 슬라이더 조작 시 오버라이드 즉시 해제·실시간 리피팅·`defaultPadding` 저장 적용
-- **생성/수정된 핵심 파일**:
-  - `src/state.js`, `src/ui/overlay.js`: `state.isFullscreenPaddingZero` 플래그 및 `getEffectivePadding()`/`syncPaddingSliderUi()` 추가
-  - `src/controller/fullscreen_controller.js`, `src/controller/overlay_bindings.js`, `src/controller/storage_sync.js`: 전체화면 진입/해제/리셋 시 임시 `0px` 슬라이더 UI 동기화, 슬라이더 입력 시 오버라이드 즉시 해제 및 리피팅 가드(`isLockedZero`) 정합화
-  - `tests/immersion.test.js`, `tests/immersion_e2e.test.js`: Test 24/29.1/TC-BD-05b 갱신 및 Test 32/`TC-HP-07` 추가, `npm run pack` 번들·ZIP 동기화
+- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `viewer-immersion` 합동 점검 및 티켓 발권 완료 (`DEFECT-04` 🔴 P0, `DEFECT-05`, `DEFECT-06`, `REFACTOR-05` 등록)
+- **점검·증빙 대상 핵심 파일**:
+  - `src/controller/fullscreen_controller.js`: Safari 비-Promise `webkitExitFullscreen`/`webkitRequestFullscreen` 및 `exitFullscreen()` 실패 후 전체화면·`0px` 영구 고착 (`DEFECT-04` 🔴 P0)
+  - `popup.js`: 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set(payload, undefined)` 시그니처 불일치 (`DEFECT-05`)
+  - `src/controller/storage_sync.js`, `src/controller/immersion_controller.js`, `src/controller/viewer_controller.js`: 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer()` 에코 큐 파기, `touchcancel` 미바인딩 고착 (`DEFECT-06`)
+  - `tests/immersion.test.js`, `spec.md`, `architecture.md`: `ADR-08` `onChanged` `isLockedZero` 분기 테스트 및 문서 동기화 (`REFACTOR-05`)
 - **Recent Commits**:
+  - `71ed177` - `docs(immersion): record ADR-08 fullscreen slider policy and handoff`
   - `e9d6215` - `test(immersion): verify fullscreen 0px slider sync and live unlock`
   - `68d93f0` - `feat(immersion): allow live padding slider override in fullscreen mode`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
 - **실행 검증 명령 및 결과**:
-  - `npm run pack` (`PASS`), `npm test` (7개 테스트 스위트·`immersion.test.js` 32/32·`immersion_e2e.test.js` 17/17 `PASS`), `node --check popup.js build.js` (`PASS`)
-  - 미해결 티켓 (`0 / 0` — `🚨 DEFECT: 0건`, `🧐 REFACTOR: 0건`)
+  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 비파괴 프로브로 `DEFECT-04~06` 실증 재현
+  - 미해결 티켓 (`3 / 1` — `🚨 DEFECT: 3건`, `🧐 REFACTOR: 1건`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `viewer-immersion` 포함 전 도메인 구현/QA/감사 티켓 `0건`으로 `🟢 Sign-Off` 확정 상태.
+  - 최우선 착수 대상: `🔴 P0 Critical` [`DEFECT-04`](./verification.md#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (`systematic-debugger` 위임).
+  - 사용자 컨펌 필요(`REFACTOR-05`): `spec.md#L39` `GM_setValue('autoHideUi', value)` Spec-Code Drift (① Userscript 메뉴 커맨드 저장 구현 vs ② 현행 읽기 전용 동작으로 `spec.md` 역갱신).
   - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 `src/ui/overlay_template.js#L31`)임.
