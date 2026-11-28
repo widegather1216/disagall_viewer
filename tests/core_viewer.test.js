@@ -21,6 +21,16 @@ function createMockDom() {
       return el.classList.contains(s.slice(1));
     }
     if (s.startsWith('[') && s.endsWith(']')) {
+      const attrMatch = s.match(/^\[([^\]*="$]+)\*="([^"]+)"\]$/);
+      if (attrMatch) {
+        const [, attr, needle] = attrMatch;
+        const val = attr === 'id'
+          ? el.id
+          : attr === 'class'
+            ? Array.from(el._classes || el._initialClasses || []).join(' ')
+            : el.getAttribute(attr);
+        return typeof val === 'string' && val.includes(needle);
+      }
       return false;
     }
     if (s.includes(' ')) {
@@ -47,6 +57,7 @@ function createMockDom() {
 
   function createClassList(el) {
     const classes = new Set(el._initialClasses || []);
+    el._classes = classes;
     return {
       add: (...names) => names.forEach((n) => classes.add(n)),
       remove: (...names) => names.forEach((n) => classes.delete(n)),
@@ -1335,6 +1346,115 @@ async function run() {
       global.setTimeout = origSetTimeout;
       global.clearTimeout = origClearTimeout;
     }
+  }
+
+  // Test 10 (DEFECT-05): Real DC DOM sidebar/captcha/empty-src exclusion, primary body priority, and scoped fallback
+  {
+    const imageParser = await import('../src/parser/image_parser.js');
+
+    // Case A: Text-only post with empty .write_div and .right_content > .r_timebest sidebar thumbnail
+    {
+      const dom = createMockDom();
+      const writeDiv = dom.createElement('div', '', ['write_div']);
+      const rightContent = dom.createElement('section', '', ['right_content']);
+      const timebest = dom.createElement('div', '', ['content_box', 'r_timebest']);
+      const sidebarImg = dom.createElement('img');
+      sidebarImg.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=dcbest&no=777';
+      timebest.appendChild(sidebarImg);
+      rightContent.appendChild(timebest);
+      dom.body.appendChild(writeDiv);
+      dom.body.appendChild(rightContent);
+
+      assert.strictEqual(
+        imageParser.isPostBodyImage(sidebarImg),
+        false,
+        'DEFECT-05 Case A: sidebar image inside .right_content > .r_timebest must be excluded'
+      );
+      assert.deepStrictEqual(
+        imageParser.extractPostImages(dom.doc),
+        [],
+        'DEFECT-05 Case A: text-only post with empty .write_div must return [] instead of falling back to sidebar thumbnails'
+      );
+    }
+
+    // Case B: Nested .view_content_wrap > .gallview_contents with .write_div (1 real photo) + .recommend_kapcode > img.kcaptcha
+    {
+      const dom = createMockDom();
+      const wrap = dom.createElement('div', '', ['view_content_wrap']);
+      const contents = dom.createElement('div', '', ['gallview_contents']);
+      const writeDiv = dom.createElement('div', '', ['write_div']);
+      const realPhoto = dom.createElement('img');
+      realPhoto.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=digitalpicture&no=1001';
+      writeDiv.appendChild(realPhoto);
+
+      const kapcode = dom.createElement('div', '', ['recommend_kapcode']);
+      const kcaptchaImg = dom.createElement('img', 'kcaptcha_recommend_1', ['kcaptcha']);
+      kcaptchaImg.src = 'https://gall.dcinside.com/kcaptcha/kcaptcha_image.php?t=123';
+      kapcode.appendChild(kcaptchaImg);
+
+      contents.appendChild(writeDiv);
+      contents.appendChild(kapcode);
+      wrap.appendChild(contents);
+      dom.body.appendChild(wrap);
+
+      assert.strictEqual(
+        imageParser.isPostBodyImage(kcaptchaImg),
+        false,
+        'DEFECT-05 Case B: .recommend_kapcode > img.kcaptcha must be excluded'
+      );
+      const extracted = imageParser.extractPostImages(dom.doc);
+      assert.strictEqual(
+        extracted.length,
+        1,
+        'DEFECT-05 Case B: nested DC DOM must extract only the 1 real post photo without captcha'
+      );
+      assert.strictEqual(extracted[0].url, 'https://dcimg6.dcinside.co.kr/viewimage.php?id=digitalpicture&no=1001');
+    }
+
+    // Case C: <img src=""> inside .write_div where browser resolves img.src to current page URL
+    {
+      const dom = createMockDom();
+      const writeDiv = dom.createElement('div', '', ['write_div']);
+      const emptySrcImg = dom.createElement('img');
+      emptySrcImg.setAttribute('src', '');
+      emptySrcImg.src = 'https://gall.dcinside.com/mgallery/board/view/?id=digitalpicture&no=1968506';
+      writeDiv.appendChild(emptySrcImg);
+      dom.body.appendChild(writeDiv);
+
+      assert.strictEqual(
+        imageParser.getBestImgUrl(emptySrcImg),
+        '',
+        'DEFECT-05 Case C: getBestImgUrl must return "" for <img src=""> even when img.src resolves to page URL'
+      );
+      assert.deepStrictEqual(
+        imageParser.extractPostImages(dom.doc),
+        [],
+        'DEFECT-05 Case C: extractPostImages must not collect page URL from <img src="">'
+      );
+    }
+
+    // Case D: Minimal/legacy DOM without any post body container (1 body photo + 1 .right_content thumbnail)
+    {
+      const dom = createMockDom();
+      const bodyPhoto = dom.createElement('img');
+      bodyPhoto.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=legacy&no=555';
+      const rightContent = dom.createElement('div', '', ['right_content']);
+      const sidebarThumb = dom.createElement('img');
+      sidebarThumb.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=legacy&no=999';
+      rightContent.appendChild(sidebarThumb);
+      dom.body.appendChild(bodyPhoto);
+      dom.body.appendChild(rightContent);
+
+      const extracted = imageParser.extractPostImages(dom.doc);
+      assert.strictEqual(
+        extracted.length,
+        1,
+        'DEFECT-05 Case D: legacy DOM fallback must extract only body photo and exclude .right_content'
+      );
+      assert.strictEqual(extracted[0].url, 'https://dcimg6.dcinside.co.kr/viewimage.php?id=legacy&no=555');
+    }
+
+    console.log('✅ Test 10: DEFECT-05 real DC sidebar/captcha/empty-src exclusion & primary body priority verified');
   }
 
   console.log('\n🎉 ALL CORE VIEWER TESTS PASSED SUCCESSFULLY! 🎉');
