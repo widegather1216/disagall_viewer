@@ -1,8 +1,8 @@
 # 📦 [core-viewer] 코어 뷰어 및 이미지 피팅 엔진 (Core Viewer)
 
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md) 참조)
+- **미해결 티켓 현황**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -29,16 +29,18 @@
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-25 / `systematic-debugger` / `core-viewer` [`REFACTOR-03`](./verification.md#refactor-03-testscore_viewertestjs-줌-변환가로-피팅토스트-타이머-테스트-커버리지-보강-및-위생-정리) 해결 (`tests/core_viewer.test.js` 미사용 변수 제거, flushing rAF 큐·fake timer 기반 Test 9 추가: `5.0x` 줌 상한·드래그 팬·가로 피팅·토스트 타이머 경합·상대/`javascript:` URL 검증 및 `🟢 Sign-Off` 확정)
-- **생성/수정된 핵심 파일**:
-  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 3 미사용 변수(`openCount`, `origSetAttr`, `origSrcDesc`) 제거 및 Test 9 추가
+- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `core-viewer` 합동 점검 및 티켓 발권 완료 (`DEFECT-05` 🔴 P0, `DEFECT-06`, `REFACTOR-04` 등록)
+- **점검·증빙 대상 핵심 파일**:
+  - `src/parser/image_parser.js`: 실제 DC 텍스트 전용 글 사이드바(`.r_timebest` 28장)·캡차(`.kcaptcha`)·`<img src="">` 오수집 (`DEFECT-05` 🔴 P0) 및 디시콘 6종 속성/`<a>`/`dataset`/중첩 컨테이너 분기 단위 테스트 누락 (`REFACTOR-04`)
+  - `src/ui/zoom_pan.js`: 드래그 중 연속 키보드 이동 시 `pendingDragRelease` 소실 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착 (`DEFECT-06`)
+  - `docs/features/core-viewer/spec.md`, `src/controller/overlay_bindings.js`, `src/controller/viewer_controller.js`: `state.zoom` 스키마·`getEffectivePadding()` 문서 동기화 및 가드/중복 정리 (`REFACTOR-04`)
 - **검증 완료된 테스트 실행 명령어**:
-  - `node --check tests/core_viewer.test.js` (`PASS`), `npm test` (`core_viewer` 9/9 포함 7개 스위트 `PASS`), `node tests/immersion_e2e.test.js` (`16/16 PASS`), `node tests/post_navigation_e2e.test.js` (`11/11 PASS`)
+  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `dc_sample.html` 실DOM `node -e` 프로브로 `DEFECT-05`·`DEFECT-06` 실증 재현
 - **Recent Commits**:
   - `ae8d950` - `test(core-viewer): add zoom transform, landscape fitting, toast timer, and URL guard tests`
   - `db8ed4b` - `refactor(core-viewer): modularize overlay and viewer_controller and enforce entry and URL guards`
   - `1e4dd24` - `test(core-viewer): add regression tests for REFACTOR-01 closeViewer and zoom rAF guards`
   - `f09ddb9` - `refactor(core-viewer): guard closeViewer storage errors and cancel pending rAFs`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `core-viewer` 포함 전 도메인 잔여 티켓 0건 (`🟢 Sign-Off` 확정).
+  - 최우선 착수 대상: `🔴 P0 Critical` [`DEFECT-05`](./verification.md#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) (`systematic-debugger` 위임).
