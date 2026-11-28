@@ -1,8 +1,8 @@
 # 📦 [post-navigation] 위/아래 방향키 게시글 탐색 (Post Navigation)
 
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md) 참조)
+- **미해결 티켓 현황**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md) 참조)
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -29,20 +29,18 @@
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-25 / `systematic-debugger` / `post-navigation` `REFACTOR-15` 해결 (`post_navigator.js` 방어·평탄화, `no_photo_notice.js`·`dom_guards.js`·`post_nav_controller.js` 단방향 SRP 분리 및 re-export 호환 유지, **`🟢 Sign-Off` 확정**)
-- **생성/수정된 핵심 파일**:
-  - `src/parser/post_navigator.js`: `getClassNameString()`/`getTrimmedText()`/`queryPostTitleLink()`/`findTargetPostIndex()`/`buildFoundPostResult()` 추출, `direction` 검증 및 `SVGAnimatedString`/null 방어 적용
-  - `src/ui/no_photo_notice.js`, `src/ui/dom_guards.js`, `src/ui/overlay.js`: `showNoPhotoNotice`/`dismissNoPhotoNotice` 및 공용 가드 단방향 분리·콜백/DOM/window/타이머 `fired` 가드 보강(`overlay.js` re-export 유지)
-  - `src/controller/post_nav_controller.js`, `src/controller/viewer_controller.js`: `navigatePost`/`checkAutoOpen`/`runAutoOpenPollTick` 분리 및 `setPostNavCallbacks()` 콜백 주입(`viewer_controller.js` re-export 유지)
-  - `tests/post_navigation.test.js`, `content.js`, `disagall_viewer.user.js`, Safari Resources: `<svg class="icon_img">`·null 텍스트·무콜백 알림 바·비정상 방향 단언 추가 및 번들 동기화
-  - `docs/features/post-navigation/architecture.md`, `verification.md`, `README.md`, `00_core_foundation/architecture.md`, `docs/README.md`: `REFACTOR-15` `🟢 RESOLVED` 및 **`🟢 Sign-Off`** 반영
+- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `post-navigation` 합동 점검 및 티켓 발권 완료 (`DEFECT-05`, `REFACTOR-16`, `REFACTOR-17` 등록)
+- **점검·증빙 대상 핵심 파일**:
+  - `src/parser/post_navigator.js`: 크로스 오리진·`//`·`\\` Open Redirect 허용, 모바일 숫자형 갤러리 ID `extractPostNo` 오추출, `SVGAnimatedString.baseVal` 소실 (`DEFECT-05`) 및 `typeof url !== 'string'`·`findTargetPostIndex` 3-depth (`REFACTOR-16`)
+  - `src/ui/no_photo_notice.js`, `docs/features/post-navigation/spec.md`: `showNoPhotoNotice()` 39줄 분할 및 `AdjacentPostResult` `'invalid_direction'`·`post_nav_controller.js` 문서 동기화 (`REFACTOR-16`)
+  - `tests/post_navigation.test.js`: 상단 `createPostNavMockDom()` 대비 Mock DOM/HTML 파서 헬퍼 4중 중복 통합 (`REFACTOR-17`)
 - **검증 완료된 테스트 실행 명령어**:
-  - `node --check` (`PASS`), `npm run build` (`PASS`), `npm test` (`7개 스위트 PASS` · `post_navigation.test.js` 11/11 `PASS`), `node tests/immersion_e2e.test.js` (`16/16 PASS`), `node tests/post_navigation_e2e.test.js` (`11/11 PASS`)
+  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `DEFECT-05` 3건 실증 재현
 - **Recent Commits**:
   - `103f1e6` - `docs(post-navigation): mark REFACTOR-15 resolved and sign off post-navigation`
   - `abb2105` - `test(post-navigation): cover SVG className safety and notice callback guards`
   - `678e77a` - `refactor(post-navigation): harden post_navigator guards and extract notice and nav modules`
   - `116790b` - `test(post-navigation): replace local mock copies in Tests 1-7 with real post_navigator imports`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `post-navigation` 포함 전 도메인 `0 DEFECT / 0 REFACTOR` **`🟢 Sign-Off`** 상태입니다.
+  - 최우선 착수 대상: [`DEFECT-05`](./verification.md#defect-05-post_navigatorjs-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EC%98%A4%EB%A6%AC%EC%A7%84-open-redirect-%ED%97%88%EC%9A%A9-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%88%AB%EC%9E%90%ED%98%95-%EA%B0%A4%EB%9F%AC%EB%A6%AC-id-%EC%98%A4%EC%B6%94%EC%B6%9C-%EB%B0%8F-svganimatedstringbaseval-%EC%86%8C%EC%8B%A4) (`systematic-debugger` 위임).
