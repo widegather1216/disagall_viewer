@@ -2182,6 +2182,228 @@ async function run() {
   });
   console.log('✅ Test 32: ADR-08 fullscreen temporary 0px display & live slider unlock persistence verified');
 
+  // 33. DEFECT-04: Safari WebKit non-Promise Fullscreen API, exitFullscreen failure + ESC, and 300ms timeout fallback
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      overlayNode,
+      mainImgNode,
+      sliderNode,
+      sliderValNode,
+      toastNode,
+      mockDocument,
+    }) => {
+      const origQuerySelectorAll = mockDocument.querySelectorAll;
+      const origImage = global.Image;
+      const sampleBodyImg = createMockDomNode('defect04-body-img');
+      sampleBodyImg.tagName = 'IMG';
+      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=404';
+      sampleBodyImg.currentSrc = sampleBodyImg.src;
+      sampleBodyImg.alt = 'defect04';
+      sampleBodyImg.naturalWidth = 1000;
+      sampleBodyImg.naturalHeight = 2000;
+      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
+      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      sampleBodyImg.getAttribute = () => null;
+      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
+      global.Image = class {
+        set src(val) {
+          this._src = val;
+          if (typeof this.onload === 'function') this.onload();
+        }
+        get src() { return this._src; }
+      };
+
+      try {
+        controller.initViewerBase();
+        controller.createOverlay();
+        overlayNode.classList.add('active');
+        mainImgNode.naturalWidth = 1000;
+        mainImgNode.naturalHeight = 2000;
+        controller.applyPaddingSetting(36);
+        assert.strictEqual(mainImgNode.style.maxHeight, '638px');
+
+        const origReqFs = overlayNode.requestFullscreen;
+        const origExitFs = mockDocument.exitFullscreen;
+
+        // Case A: Safari webkitExitFullscreen() returns undefined + delayed webkitFullscreenElement=null + webkitfullscreenchange
+        delete overlayNode.requestFullscreen;
+        delete mockDocument.exitFullscreen;
+        mockDocument.fullscreenElement = undefined;
+        mockDocument.webkitFullscreenElement = null;
+        let webkitReqCalls = 0;
+        let webkitExitCalls = 0;
+        let webkitReqBehavior = 'async-success';
+        overlayNode.webkitRequestFullscreen = () => {
+          webkitReqCalls++;
+          if (webkitReqBehavior === 'sync-success') {
+            mockDocument.webkitFullscreenElement = overlayNode;
+          }
+          return undefined;
+        };
+        mockDocument.webkitExitFullscreen = () => {
+          webkitExitCalls++;
+          return undefined;
+        };
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(webkitReqCalls, 1);
+        assert.strictEqual(state.isFullscreenMode, false, 'Case A/C: non-Thenable webkitRequestFullscreen must await event before entering');
+        mockDocument.webkitFullscreenElement = overlayNode;
+        mockDocument.dispatchEvent('webkitfullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true);
+        assert.strictEqual(Number(sliderNode.value), 0);
+        assert.strictEqual(mainImgNode.style.maxHeight, '800px');
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(webkitExitCalls, 1);
+        // Delayed Safari exit completes
+        mockDocument.webkitFullscreenElement = null;
+        mockDocument.dispatchEvent('webkitfullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, false, 'Case A: delayed webkitfullscreenchange must exit fullscreen mode');
+        assert.strictEqual(state.isFullscreenPaddingZero, false, 'Case A: delayed webkitfullscreenchange must restore 0px override');
+        assert.strictEqual(Number(sliderNode.value), 36, 'Case A: slider must restore 36px');
+        assert.strictEqual(sliderValNode.textContent, '36px');
+        assert.strictEqual(mainImgNode.style.maxHeight, '638px', 'Case A: image must refit to 36px');
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), false, 'Case A: must remove .disagall-fullscreen');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false, 'Case A: must remove .disagall-ui-hidden');
+
+        // Case B: Promise exitFullscreen() reject/throw followed by native ESC (fullscreenElement=null + fullscreenchange)
+        overlayNode.requestFullscreen = origReqFs;
+        mockDocument.fullscreenElement = null;
+        mockDocument.exitFullscreen = () => Promise.reject(new Error('Exit rejected'));
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(mockDocument.fullscreenElement, overlayNode);
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true, 'Case B1: rejected exitFullscreen keeps fullscreen active until OS exits');
+        mockDocument.fullscreenElement = null;
+        mockDocument.dispatchEvent('fullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, false, 'Case B1: native ESC after rejected exitFullscreen must restore state');
+        assert.strictEqual(state.isFullscreenPaddingZero, false);
+        assert.strictEqual(Number(sliderNode.value), 36);
+        assert.strictEqual(mainImgNode.style.maxHeight, '638px');
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false);
+
+        // Synchronous throw in exitFullscreen() followed by native ESC
+        mockDocument.exitFullscreen = () => { throw new Error('Sync exit error'); };
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true);
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        mockDocument.fullscreenElement = null;
+        mockDocument.dispatchEvent('fullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, false, 'Case B2: native ESC after thrown exitFullscreen must restore state');
+        assert.strictEqual(state.isFullscreenPaddingZero, false);
+        assert.strictEqual(Number(sliderNode.value), 36);
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), false);
+
+        // Case C: Safari webkitRequestFullscreen() undefined + delayed webkitfullscreenchange & webkitfullscreenerror fallback/escape
+        delete overlayNode.requestFullscreen;
+        delete mockDocument.exitFullscreen;
+        mockDocument.fullscreenElement = undefined;
+        mockDocument.webkitFullscreenElement = null;
+        controller.clearIdleTimer();
+        timers.clearAll();
+
+        // C1: Delayed webkitfullscreenchange enters cleanly and clears fallback timer
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(timers.count, 1, 'Case C1: 300ms fallback timer should be armed while awaiting webkitfullscreenchange');
+        mockDocument.webkitFullscreenElement = overlayNode;
+        mockDocument.dispatchEvent('webkitfullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, true, 'Case C1: delayed webkitfullscreenchange must enter fullscreen');
+        assert.strictEqual(state.fullscreenFallbackTimer, null, 'Case C1: webkitfullscreenchange must clear fallback timer');
+        assert.strictEqual(timers.count, 0);
+        // Exit cleanly
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        mockDocument.webkitFullscreenElement = null;
+        mockDocument.dispatchEvent('webkitfullscreenchange');
+        assert.strictEqual(state.isFullscreenMode, false);
+
+        // C2: autoFullscreen openViewer + webkitfullscreenerror -> fallback toast + re-press F escapes fallback
+        controller.closeViewer();
+        timers.clearAll();
+        state.autoFullscreen = true;
+        toastNode.textContent = '';
+        controller.openViewer();
+        assert.strictEqual(timers.count, 1);
+        mockDocument.dispatchEvent('webkitfullscreenerror');
+        assert.strictEqual(state.isFullscreenMode, true, 'Case C2: webkitfullscreenerror must engage fallback fullscreen');
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+        assert(toastNode.textContent.includes('여백 0px·UI 숨김으로 전체 채움'), 'Case C2: autoFullscreen webkitfullscreenerror must show fallback toast');
+        assert.strictEqual(state.fullscreenFallbackTimer, null, 'Case C2: webkitfullscreenerror must clear fallback timer');
+        assert.strictEqual(timers.getAll().some((t) => t.delay === 300), false, 'Case C2: webkitfullscreenerror must cancel 300ms timer');
+
+        // Press F again while in fallback (wasFallback === true) -> webkitfullscreenerror must exit fallback cleanly
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        mockDocument.dispatchEvent('webkitfullscreenerror');
+        assert.strictEqual(state.isFullscreenMode, false, 'Case C2: pressing F in fallback after webkitfullscreenerror must exit fallback');
+        assert.strictEqual(state.isFullscreenPaddingZero, false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false);
+        state.autoFullscreen = false;
+
+        // Case D: Safari webkitRequestFullscreen() undefined with NO event -> 300ms timeout fallback & closeViewer/resetFullscreenState cleanup
+        controller.clearIdleTimer();
+        timers.clearAll();
+        toastNode.textContent = '';
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(state.isFullscreenMode, false);
+        assert.notStrictEqual(state.fullscreenFallbackTimer, null, 'Case D: state.fullscreenFallbackTimer must hold active timer ID');
+        const fallbackTimerTask = timers.getAll().find((t) => t.delay === 300);
+        assert(fallbackTimerTask, 'Case D: timeout fallback timer must use 300ms delay');
+
+        timers.runNext();
+        assert.strictEqual(state.fullscreenFallbackTimer, null, 'Case D: timeout firing must clear state.fullscreenFallbackTimer');
+        assert.strictEqual(state.isFullscreenMode, true, 'Case D: 300ms timeout must execute onFailure fallback');
+        assert(toastNode.textContent.includes('창 전체 채움 모드로 전환'), 'Case D: timeout fallback must show toggle toast');
+
+        // Re-press F in fallback with no event -> 300ms timeout exits fallback
+        timers.clearAll();
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        timers.runNext();
+        assert.strictEqual(state.isFullscreenMode, false, 'Case D: 300ms timeout with wasFallback=true must exit fallback');
+
+        // closeViewer() / resetFullscreenState() cleanup before timeout fires
+        controller.clearIdleTimer();
+        timers.clearAll();
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.notStrictEqual(state.fullscreenFallbackTimer, null);
+        controller.closeViewer();
+        assert.strictEqual(state.fullscreenFallbackTimer, null, 'Case D: closeViewer() must clear state.fullscreenFallbackTimer');
+        assert.strictEqual(timers.count, 0, 'Case D: closeViewer() must cancel pending 300ms timer');
+        assert.strictEqual(state.isFullscreenMode, false);
+
+        // Also test resetFullscreenState() directly while overlay is active
+        controller.openViewer();
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.notStrictEqual(state.fullscreenFallbackTimer, null);
+        controller.resetFullscreenState();
+        assert.strictEqual(state.fullscreenFallbackTimer, null, 'Case D: resetFullscreenState() must clear state.fullscreenFallbackTimer');
+        assert.strictEqual(timers.getAll().some((t) => t.delay === 300), false, 'Case D: resetFullscreenState() must cancel 300ms fallback timer');
+        controller.closeViewer();
+
+        overlayNode.requestFullscreen = origReqFs;
+        mockDocument.exitFullscreen = origExitFs;
+      } finally {
+        mockDocument.querySelectorAll = origQuerySelectorAll;
+        global.Image = origImage;
+      }
+    });
+  });
+  console.log('✅ Test 33: DEFECT-04 Safari WebKit non-Promise Fullscreen API, exit failure & 300ms timeout verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
