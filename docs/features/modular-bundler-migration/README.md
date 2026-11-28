@@ -1,8 +1,8 @@
 # 📦 [modular-bundler-migration] 모듈화 및 esbuild 번들러 파이프라인 (Modular Bundler)
 
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4 Steps`
-- **미해결 티켓 현황**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md) 참조)
+- **미해결 티켓 현황**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md) 참조)
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
@@ -29,18 +29,17 @@
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-25 / `systematic-debugger` / `REFACTOR-01` 해결 — `tests/helpers/fake_timer_env.js` 공용화, 무단언 스크래치 2종 삭제, `build.js` 헬퍼 분리(`<= 25`줄), `package.json` `npm test` 7개 스위트(단위 5+E2E 2) 연동 및 `🟢 Sign-Off` 확정
-- **생성/수정/삭제된 핵심 파일**:
-  - `tests/helpers/fake_timer_env.js` (신규), `tests/immersion_e2e.test.js`, `tests/post_navigation_e2e.test.js`: `createFakeTimerEnv()` 공용화
-  - `tests/test_dc_sample.js`, `tests/test_rows_dc.js`: 삭제
-  - `build.js`: `buildExtensionBundle()`, `buildUserscriptBundle()`, `build()` 각 `<= 25`줄 분리
-  - `package.json`, `docs/features/modular-bundler-migration/spec.md`: `npm test` 7개 스위트 연동 및 문서 동기화
+- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `modular-bundler-migration` 합동 점검 및 티켓 발권 완료 (`DEFECT-02`, `REFACTOR-02` 등록)
+- **점검·증빙 대상 핵심 파일**:
+  - `background.js`: Safari Web Extension `chrome.tabs.sendMessage(...).catch` `TypeError` 크래시, `onInstalled` 중복 ID `lastError`, `TAB_ID_NONE` 미방어 (`DEFECT-02`)
+  - `src/userscript.js`, `build.js`, `src/controller/storage_sync.js`: `<a>` 래핑 이미지 클릭 이탈(`preventDefault`/`stopPropagation`·수정키 가드 누락), Safari `Userscripts` 비동기 `GM.getValue`/`GM.setValue` 미지원 (`DEFECT-02`) 및 매직 넘버 `1000`·DOM null 방어 (`REFACTOR-02`)
+  - `package.json`: `description` 배지 문자열 정리 및 `"license": "MIT"` 일치화 (`REFACTOR-02`)
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm run pack` (`PASS`), `npm test` (`7개 스위트 전량 PASS`), `for f in src/*.js src/*/*.js popup.js background.js build.js; do node --check "$f"; done` (`PASS`)
+  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `background.js`/`userscript.js`/`GM.*` 실증 재현
 - **Recent Commits**:
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 📝 Wiki Updated (Tickets Registered in `docs/`; Production Code Untouched)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 전 도메인 잔여 미해결 티켓 없음(`0건`). 릴리즈 배포 준비 완료.
+  - 최우선 착수 대상: [`DEFECT-02`](./verification.md#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`systematic-debugger` 위임).

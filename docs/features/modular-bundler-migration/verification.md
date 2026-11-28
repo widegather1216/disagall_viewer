@@ -1,8 +1,8 @@
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
-- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 2026-11-25 `REFACTOR-01` 해결)
-- **인수 조건 통과율**: `3 / 3 (100%)` · 테스트 매트릭스 `5 / 5 PASS`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
+- **인수 조건 통과율**: `2 / 3 (66.7%)` · 테스트 매트릭스 `4 / 5 PASS` (`TC-HP-01` `FAIL`)
+- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -27,7 +27,7 @@
 
 | ID | 구분 | 시나리오 요약 | 관련 AC | 검증 결과 (`⏳` / `PASS` / `FAIL`) | 비고 (티켓 링크) |
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
-| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-safari-%ED%99%95%EC%9E%A5-%EB%B2%88%EB%93%A4-v100-%EC%9E%A5%EA%B8%B0-%EB%AF%B8%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-userscript-%EB%9F%B0%EC%B2%98-css-%EB%88%84%EB%9D%BD) (Safari 리소스 동기화 및 `#disagall-quick-launcher` CSS 복구) |
+| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `FAIL (DEFECT-02)` | [`DEFECT-02`](#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`background.js` Safari `sendMessage().catch` 크래시·중복 ID, `userscript.js` 클릭 이탈, Safari `Userscripts` `GM.*` 비동기 미지원) |
 | `TC-HP-02` | Happy | `npm test` 실행 시 7개 단위·E2E 테스트 스위트 전원 통과 | `AC-02` | `PASS` | - |
 | `TC-HP-03` | Happy | `npm run pack` 실행 시 무결한 배포 ZIP 생성 | `AC-03` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-safari-%ED%99%95%EC%9E%A5-%EB%B2%88%EB%93%A4-v100-%EC%9E%A5%EA%B8%B0-%EB%AF%B8%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-userscript-%EB%9F%B0%EC%B2%98-css-%EB%88%84%EB%9D%BD) (`disagall_viewer.zip` 재생성 및 Safari 리소스 동기화 완료) |
 | `TC-BD-01` | Boundary | `content.css` 비어있거나 특수문자 포함 시 인라인 JSON 문자열 처리 | `AC-01` | `PASS` | - |
@@ -46,6 +46,18 @@
   - **원인 및 조치**: `content.css`에 `#disagall-quick-launcher` 및 `#disagall-quick-launcher:hover` 고정 플로팅 버튼 스타일(`-webkit-backdrop-filter` 포함)을 복구해 `build.js`의 `__INJECTED_CSS__` 인라인 주입에 반영함. 또한 `build.js`에 `EXTENSION_ASSETS` 9종(`manifest.json`, `background.js`, `content.js`, `content.css`, `popup.html`, `popup.js`, `icon16.png`, `icon48.png`, `icon128.png`)을 `safari_extension/DisagallViewerSafari/DisagallViewerSafari Extension/Resources/`로 자동 복사하는 `syncSafariResources()` 단계를 통합하고 `npm run pack`으로 `disagall_viewer.zip`을 최신화함.
   - **회귀 테스트 결과**: `node tests/module_import.test.js` (`4/4 PASS`), `npm test` (5개 스위트 전량 `PASS`), `node tests/immersion_e2e.test.js` (`15/15 PASS`), `npm run build` (`PASS`), `npm run pack` (`PASS`), `node --check` (`PASS`)
 
+### [DEFECT-02] 크로스 브라우저 확장/유저스크립트 접합부 결함 (`background.js` Safari 크래시·`userscript.js` 클릭 이탈·`GM.*` 미지원)
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **심각도 & 유형**: 🟠 P1 High | `Crash / Cross-Browser Runtime Seam`
+- **발생 위치**: [`background.js#L2-L20`](../../../background.js#L2-L20), [`src/userscript.js#L47-L50`](../../../src/userscript.js#L47-L50), [`build.js#L15-L18`](../../../build.js#L15-L18), [`src/controller/storage_sync.js#L80-L86`](../../../src/controller/storage_sync.js#L80-L86), [`#L182-L188`](../../../src/controller/storage_sync.js#L182-L188)
+- **실증 여부**: `✅ Empirical Probe Reproduced`
+- **원인 및 메커니즘**:
+  - ① `background.js#L14-L17`이 `chrome.tabs.sendMessage(...)` 반환값 검증 없이 `.catch(...)`를 체이닝해 Safari Web Extension(`chrome.*` 콜백 기반 `undefined` 반환)에서 `TypeError` 크래시 및 `onInstalled` 업데이트 시 중복 ID `lastError`·`TAB_ID_NONE(-1)` 미방어.
+  - ② `src/userscript.js#L48-L50`이 `openViewerForImageTarget()` 반환값을 무시하고 `preventDefault()`/`stopPropagation()` 및 좌클릭·수정키 가드를 누락해 `<a>` 래핑 본문 이미지 클릭 시 페이지 이탈.
+  - ③ `SAFARI_GUIDE.md` 1순위 권장 앱 `quoid/userscripts`는 비동기 `GM.getValue`/`GM.setValue`만 지원하지만 `build.js` `@grant`와 `storage_sync.js`가 동기 `GM_*`만 지원해 설정 로드·저장이 무음 실패.
+- **최소 수정 설계**:
+  - `background.js` 콜백(`chrome.runtime.lastError` 처리)·`contextMenus.removeAll`·`tab.id >= 0` 가드 적용; `userscript.js` 좌클릭·무수정키 가드 및 `true` 반환 시 `preventDefault()`/`stopPropagation()`; `build.js` `@grant GM.getValue`/`GM.setValue` 및 `storage_sync.js` 비동기 `GM.*` 폴백 추가.
+
 ---
 
 ## 🧐 4. 코드 품질 감사 리포트 (Audit & Refactoring Logs)
@@ -59,3 +71,11 @@
   - **수정·생성·삭제 파일**: [`tests/helpers/fake_timer_env.js`](../../../tests/helpers/fake_timer_env.js)(신규), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js#L9), [`tests/post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L9), [`build.js`](../../../build.js#L53-L97), [`package.json`](../../../package.json#L13) (`tests/test_dc_sample.js`, `tests/test_rows_dc.js` 삭제)
   - **원인 및 조치**: `tests/helpers/fake_timer_env.js`로 `createFakeTimerEnv()`를 공용화하여 E2E 2종 중복을 제거하고, 무단언 스크래치 파일(`tests/test_dc_sample.js`, `tests/test_rows_dc.js`)을 삭제함. `build.js`의 `build()`(42줄)를 `buildExtensionBundle(rootDir)`(13줄)·`buildUserscriptBundle(rootDir, cssContent)`(15줄)·`build()`(11줄)로 분할하고(기존 배너/esbuild 옵션/`syncSafariResources()` 100% 유지), `package.json` `"test"` 스크립트에 `immersion_e2e.test.js`·`post_navigation_e2e.test.js`까지 7개 스위트를 연동함.
   - **회귀 테스트 결과**: `npm run pack` (`PASS`), `npm test` (`7개 스위트 전량 PASS` — `module_import`, `core_viewer`, `post_navigation`, `recommend`, `immersion`, `immersion_e2e` 16/16, `post_navigation_e2e` 11/11), `node --check` (`PASS`)
+
+### [REFACTOR-02] `userscript.js` 매직 넘버·DOM 방어 가드 및 `package.json` 메타데이터 정합화
+- **심각도**: 🟢 Nitpick (사소함 - 묶음 위생 정리)
+- **위치**: [`src/userscript.js#L21`](../../../src/userscript.js#L21), [`#L41`](../../../src/userscript.js#L41), [`#L62`](../../../src/userscript.js#L62), [`package.json#L4`](../../../package.json#L4), [`#L21`](../../../package.json#L21)
+- **위반 규칙**: 코드 위생(매직 넘버·메타데이터 불일치) / 방어 코드
+- **발견된 문제**: ① `userscript.js#L62` 매직 넘버 `1000` 하드코딩 및 `#L21`(`document.head`)/`#L41`(`document.body`) null 방어 누락. ② `package.json#L4` `description`에 README 마크다운 배지 문자열 잔존 및 `#L21` `"license": "ISC"`가 루트 `LICENSE`(`MIT`)와 불일치.
+- **권장 개선안**: `CONFIG` 상수화·`document.head || document.documentElement`·`if (!document.body) return;` 방어 적용 및 `package.json` `description`/`license: "MIT"` 정리.
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
