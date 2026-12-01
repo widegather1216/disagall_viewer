@@ -272,6 +272,8 @@ function createMockDom() {
       const ev = typeof evObj === 'string' ? { type: evObj } : evObj;
       (winListeners[ev.type] || []).slice().forEach((fn) => fn(ev));
     },
+    getListenerCount: (ev) => (winListeners[ev] || []).length,
+    hasListener: (ev, fn) => Boolean(fn && (winListeners[ev] || []).includes(fn)),
   };
 
   return { doc, win, body, createElement };
@@ -1455,6 +1457,228 @@ async function run() {
     }
 
     console.log('✅ Test 10: DEFECT-05 real DC sidebar/captcha/empty-src exclusion & primary body priority verified');
+  }
+
+  // Test 11 (DEFECT-06): Consecutive keyboard navigation during drag preserves pendingDragRelease,
+  // mousemove with missing left-button bit (e.buttons === 0) clears stale drag while preserving
+  // e.buttons === undefined compatibility, and window blur cleans up drag state/listeners/cursor.
+  {
+    const dom = createMockDom();
+    const writeDiv = dom.createElement('div', '', ['write_div']);
+    const img1 = dom.createElement('img');
+    img1.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=601';
+    const img2 = dom.createElement('img');
+    img2.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=602';
+    const img3 = dom.createElement('img');
+    img3.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=603';
+    writeDiv.appendChild(img1);
+    writeDiv.appendChild(img2);
+    writeDiv.appendChild(img3);
+    dom.body.appendChild(writeDiv);
+
+    const origWindow = global.window;
+    const origDocument = global.document;
+    const origImage = global.Image;
+    const origEvent = global.Event;
+    const origRAF = global.requestAnimationFrame;
+    const origCAF = global.cancelAnimationFrame;
+
+    const rafQueue = new Map();
+    let nextRafId = 1;
+    const flushRaf = () => {
+      while (rafQueue.size > 0) {
+        const entries = Array.from(rafQueue.entries());
+        rafQueue.clear();
+        for (const [, cb] of entries) {
+          cb(0);
+        }
+      }
+    };
+
+    global.window = dom.win;
+    global.document = dom.doc;
+    global.Event = class { constructor(type) { this.type = type; } };
+    global.requestAnimationFrame = (cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    };
+    global.cancelAnimationFrame = (id) => {
+      rafQueue.delete(id);
+    };
+    global.Image = class {
+      set src(v) {
+        this._src = v;
+        if (typeof this.onload === 'function') this.onload();
+      }
+      get src() { return this._src; }
+    };
+
+    try {
+      const { state } = await import('../src/state.js');
+      Object.keys(state.elements).forEach((k) => { state.elements[k] = null; });
+      state.previousBodyOverflow = '';
+      state.postImages = [];
+      state.currentIndex = 0;
+      state.resizeRafId = null;
+      state.zoom.scale = 1.0;
+      state.zoom.panX = 0;
+      state.zoom.panY = 0;
+      state.zoom.isDragging = false;
+      state.zoom.pendingDragRelease = false;
+      state.zoom.transformRafId = null;
+      state.zoom.suppressNextBackdropClick = false;
+      if (state.zoom.suppressClickTimer !== null) {
+        clearTimeout(state.zoom.suppressClickTimer);
+        state.zoom.suppressClickTimer = null;
+      }
+
+      const controller = await import('../src/controller/viewer_controller.js');
+      const zoomPan = await import('../src/ui/zoom_pan.js');
+      controller.openViewer();
+      flushRaf();
+
+      const overlay = dom.doc.getElementById('disagall-viewer-overlay');
+      const stage = dom.doc.getElementById('disagall-stage');
+      const mainImg = dom.doc.getElementById('disagall-main-img');
+      assert.strictEqual(overlay.classList.contains('active'), true);
+
+      // Case 1: Consecutive ArrowRight -> ArrowLeft navigation during zoomed drag preserves pendingDragRelease
+      mainImg.dispatchEvent({ type: 'wheel', deltaY: -120, preventDefault() {} });
+      flushRaf();
+      assert(state.zoom.scale > 1.0);
+
+      mainImg.dispatchEvent({ type: 'mousedown', button: 0, clientX: 40, clientY: 40, preventDefault() {} });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, true);
+      assert.strictEqual(dom.win.hasListener('mousemove', zoomPan.onWindowMouseMove), true);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), true);
+
+      dom.win.dispatchEvent({ type: 'keydown', key: 'ArrowRight', preventDefault() {}, stopPropagation() {} });
+      flushRaf();
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(state.zoom.isDragging, false);
+      assert.strictEqual(state.zoom.pendingDragRelease, true);
+      assert.strictEqual(dom.win.hasListener('mousemove', zoomPan.onWindowMouseMove), false);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), true);
+
+      dom.win.dispatchEvent({ type: 'keydown', key: 'ArrowLeft', preventDefault() {}, stopPropagation() {} });
+      flushRaf();
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(state.zoom.isDragging, false);
+      assert.strictEqual(
+        state.zoom.pendingDragRelease,
+        true,
+        'DEFECT-06 Case 1: consecutive keyboard navigation during drag must preserve pendingDragRelease'
+      );
+      assert.strictEqual(
+        dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp),
+        true,
+        'DEFECT-06 Case 1: onWindowMouseUp must stay attached across consecutive keyboard navigation'
+      );
+
+      dom.win.dispatchEvent({ type: 'mouseup', button: 0, clientX: 250, clientY: 250 });
+      flushRaf();
+      assert.strictEqual(state.zoom.pendingDragRelease, false);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), false);
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), false);
+
+      stage.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {}, stopPropagation() {} });
+      assert.strictEqual(
+        overlay.classList.contains('active'),
+        true,
+        'DEFECT-06 Case 1: mouseup after consecutive keyboard nav during drag must suppress backdrop close'
+      );
+      stage.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {}, stopPropagation() {} });
+      assert.strictEqual(overlay.classList.contains('active'), false, 'Subsequent genuine stage click must close viewer');
+
+      // Case 2: Re-enter mousemove with e.buttons === 0 terminates stale drag & restores style/cursor,
+      // while synthetic mousemove without e.buttons (undefined) keeps panning normally.
+      controller.openViewer();
+      flushRaf();
+      mainImg.dispatchEvent({ type: 'wheel', deltaY: -120, preventDefault() {} });
+      flushRaf();
+      mainImg.dispatchEvent({ type: 'mousedown', button: 0, clientX: 100, clientY: 100, preventDefault() {} });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, true);
+      assert.strictEqual(mainImg.style.cursor, 'grabbing');
+
+      dom.win.dispatchEvent({ type: 'mousemove', clientX: 130, clientY: 120 });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, true, 'e.buttons === undefined must preserve synthetic pan drag');
+      assert.strictEqual(state.zoom.panX, 30);
+      assert.strictEqual(state.zoom.panY, 20);
+      assert.strictEqual(mainImg.style.cursor, 'grabbing');
+      assert.strictEqual(mainImg.style.transform, 'translate(30px, 20px) scale(1.15)');
+
+      dom.win.dispatchEvent({ type: 'mousemove', buttons: 0, clientX: 500, clientY: 500 });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, false, 'DEFECT-06 Case 2: e.buttons === 0 must clear stale isDragging');
+      assert.strictEqual(state.zoom.pendingDragRelease, false);
+      assert.strictEqual(state.zoom.panX, 30, 'DEFECT-06 Case 2: stale mousemove must not update panX');
+      assert.strictEqual(state.zoom.panY, 20, 'DEFECT-06 Case 2: stale mousemove must not update panY');
+      assert.strictEqual(dom.win.hasListener('mousemove', zoomPan.onWindowMouseMove), false);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), false);
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), false);
+      assert.strictEqual(mainImg.style.cursor, 'grab', 'DEFECT-06 Case 2: cursor must restore to grab');
+      assert.strictEqual(mainImg.style.transform, 'translate(30px, 20px) scale(1.15)');
+
+      stage.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {}, stopPropagation() {} });
+      assert.strictEqual(overlay.classList.contains('active'), false, 'Genuine stage click closes viewer cleanly');
+
+      // Case 3: window blur during drag (and during pendingDragRelease) clears state, listeners & cursor
+      controller.openViewer();
+      flushRaf();
+      mainImg.dispatchEvent({ type: 'wheel', deltaY: -120, preventDefault() {} });
+      flushRaf();
+      mainImg.dispatchEvent({ type: 'mousedown', button: 0, clientX: 100, clientY: 100, preventDefault() {} });
+      flushRaf();
+      assert.strictEqual(typeof zoomPan.onWindowBlur, 'function', 'DEFECT-06 Case 3: onWindowBlur must be defined');
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), true);
+      dom.win.dispatchEvent({ type: 'mousemove', buttons: 1, clientX: 145, clientY: 135 });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, true);
+      assert.strictEqual(state.zoom.panX, 45);
+      assert.strictEqual(state.zoom.panY, 35);
+      assert.strictEqual(mainImg.style.cursor, 'grabbing');
+
+      dom.win.dispatchEvent({ type: 'blur' });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, false, 'DEFECT-06 Case 3: window blur must clear isDragging');
+      assert.strictEqual(state.zoom.pendingDragRelease, false);
+      assert.strictEqual(dom.win.hasListener('mousemove', zoomPan.onWindowMouseMove), false);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), false);
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), false);
+      assert.strictEqual(mainImg.style.cursor, 'grab', 'DEFECT-06 Case 3: window blur must restore cursor to grab');
+      assert.strictEqual(mainImg.style.transform, 'translate(45px, 35px) scale(1.15)');
+
+      // Also verify blur clears pendingDragRelease when mouse button was held across keyboard nav
+      mainImg.dispatchEvent({ type: 'mousedown', button: 0, clientX: 100, clientY: 100, preventDefault() {} });
+      flushRaf();
+      dom.win.dispatchEvent({ type: 'keydown', key: 'ArrowRight', preventDefault() {}, stopPropagation() {} });
+      flushRaf();
+      assert.strictEqual(state.zoom.pendingDragRelease, true);
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), true);
+      dom.win.dispatchEvent({ type: 'blur' });
+      flushRaf();
+      assert.strictEqual(state.zoom.isDragging, false);
+      assert.strictEqual(state.zoom.pendingDragRelease, false, 'DEFECT-06 Case 3: blur must clear pendingDragRelease');
+      assert.strictEqual(dom.win.hasListener('mousemove', zoomPan.onWindowMouseMove), false);
+      assert.strictEqual(dom.win.hasListener('mouseup', zoomPan.onWindowMouseUp), false);
+      assert.strictEqual(dom.win.hasListener('blur', zoomPan.onWindowBlur), false);
+
+      controller.closeViewer();
+      flushRaf();
+
+      console.log('✅ Test 11: DEFECT-06 consecutive nav pendingDragRelease, e.buttons===0 stale drag & window blur cleanup verified');
+    } finally {
+      global.window = origWindow;
+      global.document = origDocument;
+      global.Image = origImage;
+      global.Event = origEvent;
+      global.requestAnimationFrame = origRAF;
+      global.cancelAnimationFrame = origCAF;
+    }
   }
 
   console.log('\n🎉 ALL CORE VIEWER TESTS PASSED SUCCESSFULLY! 🎉');
