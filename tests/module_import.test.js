@@ -533,6 +533,102 @@ async function run() {
     console.log('✅ DEFECT-02(3) @grant GM.getValue/GM.setValue & async storage_sync fallback verified');
   }
 
+  // 8. REFACTOR-02: package.json metadata, CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS & userscript DOM null guards
+  {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.strictEqual(pkg.license, 'MIT', 'package.json license must match LICENSE (MIT)');
+    assert(
+      typeof pkg.description === 'string' && pkg.description.trim().length > 0,
+      'package.json description must be non-empty'
+    );
+    assert(
+      !pkg.description.includes('![') && !pkg.description.includes('img.shields.io'),
+      'package.json description must not contain README markdown badges'
+    );
+
+    const { CONFIG } = await import('../src/config.js');
+    assert.strictEqual(
+      CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS,
+      1000,
+      'CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS must be defined as 1000'
+    );
+
+    const viewerController = await import('../src/controller/viewer_controller.js');
+    const origSetTimeout = global.setTimeout;
+    const origClearTimeout = global.clearTimeout;
+    const controllerDelays = [];
+    try {
+      global.setTimeout = (_fn, delay) => {
+        controllerDelays.push(delay);
+        return 123;
+      };
+      global.clearTimeout = () => {};
+      viewerController.scheduleQuickLauncherFallback(() => {});
+      assert.deepStrictEqual(
+        controllerDelays,
+        [CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS],
+        'scheduleQuickLauncherFallback default delay must match CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS'
+      );
+      viewerController.clearQuickLauncherTimer();
+    } finally {
+      global.setTimeout = origSetTimeout;
+      global.clearTimeout = origClearTimeout;
+    }
+
+    function runUserscriptNullDomCase({ hasDocumentElement }) {
+      const appendedStyles = [];
+      const fallbackDelays = [];
+      const docEl = hasDocumentElement
+        ? { appendChild: (el) => { appendedStyles.push(el); return el; } }
+        : null;
+      const docMock = {
+        readyState: 'complete',
+        head: null,
+        documentElement: docEl,
+        body: null,
+        createElement: (tag) => ({ tagName: tag.toUpperCase(), textContent: '', innerHTML: '', style: {}, addEventListener: () => {} }),
+        querySelector: () => ({ tagName: 'DIV' }),
+        getElementById: () => null,
+        addEventListener: () => {},
+      };
+      const winMock = {
+        location: { protocol: 'https:', origin: 'https://gall.dcinside.com', href: 'https://gall.dcinside.com/board/view/?id=test&no=1' },
+        addEventListener: () => {},
+      };
+      const sandbox = {
+        window: winMock,
+        document: docMock,
+        setTimeout: (_fn, delay) => {
+          fallbackDelays.push(delay);
+          return 1;
+        },
+        clearTimeout: () => {},
+        addEventListener: () => {},
+        console,
+      };
+      vm.createContext(sandbox);
+      assert.doesNotThrow(() => {
+        vm.runInContext(userscript, sandbox);
+      }, `Userscript startup must not throw when document.head=null, document.body=null, documentElement=${hasDocumentElement}`);
+      return { appendedStyles, fallbackDelays };
+    }
+
+    const withDocEl = runUserscriptNullDomCase({ hasDocumentElement: true });
+    assert.strictEqual(
+      withDocEl.appendedStyles.length,
+      1,
+      'Style element must fall back to document.documentElement when document.head is null'
+    );
+    assert(
+      withDocEl.fallbackDelays.includes(CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS),
+      'Userscript must schedule quick launcher fallback with CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS'
+    );
+
+    const withoutDocEl = runUserscriptNullDomCase({ hasDocumentElement: false });
+    assert.strictEqual(withoutDocEl.appendedStyles.length, 0);
+    console.log('✅ REFACTOR-02 package.json metadata, CONFIG constant & userscript DOM null guards verified');
+  }
+
   console.log('🎉 ALL MODULAR IMPORT TESTS PASSED SUCCESSFULLY! 🎉');
 }
 
