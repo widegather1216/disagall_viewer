@@ -1043,7 +1043,10 @@ async function run() {
       assert.strictEqual(overlay.classList.contains('active'), true);
       assert.strictEqual(dom.body.style.overflow, 'hidden');
 
-      // (a) Trigger debounced padding save so closeViewer() flushes into throwing chrome.storage.sync.set
+      // (a) Verify input handler falls back to slider.value when e.target is missing, then trigger debounced padding save
+      slider.value = '36';
+      assert.doesNotThrow(() => slider._listeners.input[0]({}));
+      assert.strictEqual(state.currentPadding, 36);
       slider.dispatchEvent({ type: 'input', target: { value: '48' } });
 
       // (b) Queue both resize rAF and zoom transform rAF before closing
@@ -1679,6 +1682,294 @@ async function run() {
       global.requestAnimationFrame = origRAF;
       global.cancelAnimationFrame = origCAF;
     }
+  }
+
+  // Test 12 (REFACTOR-04): image_parser.js 4 core branches (hasDcIconAttributes 7 cases,
+  // getAnchorImageUrl recovery vs unsafe/non-image ignore, img.dataset candidates, isNestedContainer single-scan)
+  {
+    const imageParser = await import('../src/parser/image_parser.js');
+
+    // Branch 1: hasDcIconAttributes 7 conditions + clean control image
+    {
+      const dom = createMockDom();
+      const writeDiv = dom.createElement('div', '', ['write_div']);
+      const baseUrl = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=';
+
+      const c1 = dom.createElement('img', '', ['written_dccon']);
+      c1.src = `${baseUrl}201`;
+      const c2 = dom.createElement('img', '', ['dccon']);
+      c2.src = `${baseUrl}202`;
+      const c3 = dom.createElement('img', '', ['kcaptcha']);
+      c3.src = `${baseUrl}203`;
+      const c4 = dom.createElement('img');
+      c4.setAttribute('conalt', '');
+      c4.src = `${baseUrl}204`;
+      const c5 = dom.createElement('img');
+      c5.setAttribute('detail', '1');
+      c5.src = `${baseUrl}205`;
+      const c6 = dom.createElement('img');
+      c6.dataset.dcconoverstatus = 'false';
+      c6.src = `${baseUrl}206`;
+      const c7 = dom.createElement('img');
+      c7.title = '작성자 갤로그로 이동';
+      c7.src = `${baseUrl}207`;
+      const cleanImg = dom.createElement('img');
+      cleanImg.src = `${baseUrl}208`;
+
+      for (const el of [c1, c2, c3, c4, c5, c6, c7, cleanImg]) {
+        writeDiv.appendChild(el);
+      }
+      dom.body.appendChild(writeDiv);
+
+      assert.strictEqual(imageParser.isDcIconOrUiAsset(null, `${baseUrl}200`), false);
+      for (const [label, el] of [
+        ['written_dccon', c1],
+        ['dccon', c2],
+        ['kcaptcha', c3],
+        ['conalt', c4],
+        ['detail', c5],
+        ['dataset.dcconoverstatus', c6],
+        ['title 갤로그', c7],
+      ]) {
+        assert.strictEqual(
+          imageParser.isDcIconOrUiAsset(el, el.src),
+          true,
+          `REFACTOR-04 Branch 1: hasDcIconAttributes(${label}) must mark element as DC icon/UI`
+        );
+        assert.strictEqual(
+          imageParser.isPostBodyImage(el),
+          false,
+          `REFACTOR-04 Branch 1: isPostBodyImage must exclude ${label}`
+        );
+      }
+
+      assert.strictEqual(imageParser.isDcIconOrUiAsset(cleanImg, cleanImg.src), false);
+      assert.strictEqual(imageParser.isPostBodyImage(cleanImg), true);
+      const extracted = imageParser.extractPostImages(dom.doc);
+      assert.strictEqual(extracted.length, 1);
+      assert.strictEqual(extracted[0].url, `${baseUrl}208`);
+    }
+
+    // Branch 2: getAnchorImageUrl recovery for placeholder img vs ignoring non-image / javascript: anchors
+    {
+      const dom = createMockDom();
+      const writeDiv = dom.createElement('div', '', ['write_div']);
+
+      const validAnchor = dom.createElement('a');
+      validAnchor.href = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=anchor&no=301&s=thumb&type=view';
+      const placeholderImgA = dom.createElement('img');
+      placeholderImgA.src = 'https://nstatic.dcinside.com/dc/w/images/gallview_loading.gif';
+      validAnchor.appendChild(placeholderImgA);
+
+      const relAnchor = dom.createElement('a');
+      relAnchor.href = '/upload/photo.webp';
+      const placeholderImgB = dom.createElement('img');
+      placeholderImgB.src = 'https://gall.dcinside.com/images/blank.gif';
+      relAnchor.appendChild(placeholderImgB);
+
+      const nonImgAnchor = dom.createElement('a');
+      nonImgAnchor.href = 'https://gall.dcinside.com/board/view/?id=test&no=999';
+      const placeholderImgC = dom.createElement('img');
+      placeholderImgC.src = 'https://nstatic.dcinside.com/dc/w/images/blank.gif';
+      nonImgAnchor.appendChild(placeholderImgC);
+
+      const jsAnchor = dom.createElement('a');
+      jsAnchor.href = 'javascript:alert(1)';
+      const placeholderImgD = dom.createElement('img');
+      placeholderImgD.src = 'https://nstatic.dcinside.com/dc/w/images/blank.gif';
+      jsAnchor.appendChild(placeholderImgD);
+
+      const emptyImgJsAnchorWrap = dom.createElement('a');
+      emptyImgJsAnchorWrap.href = 'javascript:void(0)';
+      const emptyImgE = dom.createElement('img');
+      emptyImgE.setAttribute('src', '');
+      emptyImgJsAnchorWrap.appendChild(emptyImgE);
+
+      const directAnchor = dom.createElement('a');
+      directAnchor.href = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=anchor&no=999';
+      const directImgF = dom.createElement('img');
+      directImgF.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=direct&no=302';
+      directAnchor.appendChild(directImgF);
+
+      for (const a of [validAnchor, relAnchor, nonImgAnchor, jsAnchor, emptyImgJsAnchorWrap, directAnchor]) {
+        writeDiv.appendChild(a);
+      }
+      dom.body.appendChild(writeDiv);
+
+      assert.strictEqual(
+        imageParser.getBestImgUrl(placeholderImgA),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=anchor&no=301',
+        'REFACTOR-04 Branch 2: placeholder img must recover cleaned image URL from parent <a>'
+      );
+      assert.strictEqual(
+        imageParser.getBestImgUrl(placeholderImgB),
+        'https://gall.dcinside.com/upload/photo.webp',
+        'REFACTOR-04 Branch 2: placeholder img must recover relative image URL from parent <a>'
+      );
+      assert.strictEqual(
+        imageParser.getBestImgUrl(placeholderImgC),
+        'https://nstatic.dcinside.com/dc/w/images/blank.gif',
+        'REFACTOR-04 Branch 2: non-image parent <a> href must be ignored'
+      );
+      assert.strictEqual(
+        imageParser.getBestImgUrl(placeholderImgD),
+        'https://nstatic.dcinside.com/dc/w/images/blank.gif',
+        'REFACTOR-04 Branch 2: unsafe javascript: parent <a> href must be ignored'
+      );
+      assert.strictEqual(
+        imageParser.getBestImgUrl(emptyImgE),
+        '',
+        'REFACTOR-04 Branch 2: empty img with unsafe javascript: parent <a> must resolve to ""'
+      );
+      assert.strictEqual(
+        imageParser.getBestImgUrl(directImgF),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=direct&no=302',
+        'REFACTOR-04 Branch 2: valid non-placeholder img URL must take precedence over parent <a>'
+      );
+
+      const extracted = imageParser.extractPostImages(dom.doc);
+      assert.deepStrictEqual(
+        extracted.map((item) => item.url),
+        [
+          'https://dcimg6.dcinside.co.kr/viewimage.php?id=anchor&no=301',
+          'https://gall.dcinside.com/upload/photo.webp',
+          'https://dcimg6.dcinside.co.kr/viewimage.php?id=direct&no=302',
+        ]
+      );
+    }
+
+    // Branch 3: img.dataset (original, src, url) candidate extraction & undefined dataset safety
+    {
+      const dom = createMockDom();
+
+      const imgOriginal = dom.createElement('img');
+      imgOriginal.dataset = { original: 'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=401&s=thumb' };
+      assert.strictEqual(
+        imageParser.getBestImgUrl(imgOriginal),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=401'
+      );
+
+      const imgSrc = dom.createElement('img');
+      imgSrc.dataset = { src: 'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=402&type=view' };
+      assert.strictEqual(
+        imageParser.getBestImgUrl(imgSrc),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=402'
+      );
+
+      const imgUrl = dom.createElement('img');
+      imgUrl.dataset = { url: 'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=403' };
+      assert.strictEqual(
+        imageParser.getBestImgUrl(imgUrl),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=403'
+      );
+
+      const imgMixed = dom.createElement('img');
+      imgMixed.dataset = {
+        original: 'https://gall.dcinside.com/images/blank.gif',
+        url: 'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=404',
+      };
+      assert.strictEqual(
+        imageParser.getBestImgUrl(imgMixed),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=404'
+      );
+
+      const imgNoDataset = dom.createElement('img');
+      imgNoDataset.dataset = undefined;
+      imgNoDataset.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=405';
+      assert.strictEqual(
+        imageParser.getBestImgUrl(imgNoDataset),
+        'https://dcimg6.dcinside.co.kr/viewimage.php?id=ds&no=405'
+      );
+    }
+
+    // Branch 4: isNestedContainer single-scan (nested .write_div & .view_content_wrap > .write_div / .gallview_contents)
+    {
+      // 4A: Nested .write_div inside outer .write_div
+      const domA = createMockDom();
+      const outerWriteDiv = domA.createElement('div', '', ['write_div']);
+      const innerWriteDiv = domA.createElement('div', '', ['write_div']);
+      const photo1 = domA.createElement('img');
+      photo1.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=501';
+      const photo2 = domA.createElement('img');
+      photo2.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=502';
+      innerWriteDiv.appendChild(photo2);
+      outerWriteDiv.appendChild(photo1);
+      outerWriteDiv.appendChild(innerWriteDiv);
+      domA.body.appendChild(outerWriteDiv);
+
+      let outerQueryCount = 0;
+      let innerQueryCount = 0;
+      const origOuterQsa = outerWriteDiv.querySelectorAll;
+      const origInnerQsa = innerWriteDiv.querySelectorAll;
+      outerWriteDiv.querySelectorAll = (sel) => { outerQueryCount++; return origOuterQsa(sel); };
+      innerWriteDiv.querySelectorAll = (sel) => { innerQueryCount++; return origInnerQsa(sel); };
+
+      const extractedA = imageParser.extractPostImages(domA.doc);
+      assert.deepStrictEqual(
+        extractedA.map((item) => item.url),
+        [
+          'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=501',
+          'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=502',
+        ]
+      );
+      assert.strictEqual(outerQueryCount, 1, 'REFACTOR-04 Branch 4A: outer .write_div must be scanned once');
+      assert.strictEqual(innerQueryCount, 0, 'REFACTOR-04 Branch 4A: nested .write_div must not be re-scanned');
+
+      // 4B: Outer .view_content_wrap containing .write_div scans only .write_div once
+      const domB = createMockDom();
+      const wrapB = domB.createElement('div', '', ['view_content_wrap']);
+      const outerWrapImg = domB.createElement('img');
+      outerWrapImg.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=599';
+      const writeDivB = domB.createElement('div', '', ['write_div']);
+      const bodyPhotoB = domB.createElement('img');
+      bodyPhotoB.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=503';
+      writeDivB.appendChild(bodyPhotoB);
+      wrapB.appendChild(outerWrapImg);
+      wrapB.appendChild(writeDivB);
+      domB.body.appendChild(wrapB);
+
+      let wrapBQueryCount = 0;
+      let writeDivBQueryCount = 0;
+      const origWrapBQsa = wrapB.querySelectorAll;
+      const origWriteDivBQsa = writeDivB.querySelectorAll;
+      wrapB.querySelectorAll = (sel) => { wrapBQueryCount++; return origWrapBQsa(sel); };
+      writeDivB.querySelectorAll = (sel) => { writeDivBQueryCount++; return origWriteDivBQsa(sel); };
+
+      const extractedB = imageParser.extractPostImages(domB.doc);
+      assert.deepStrictEqual(
+        extractedB.map((item) => item.url),
+        ['https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=503']
+      );
+      assert.strictEqual(writeDivBQueryCount, 1, 'REFACTOR-04 Branch 4B: .write_div inside .view_content_wrap must be scanned once');
+      assert.strictEqual(wrapBQueryCount, 0, 'REFACTOR-04 Branch 4B: outer .view_content_wrap must not be scanned when .write_div exists');
+
+      // 4C: Fallback nested containers (.view_content_wrap > .gallview_contents) without .write_div
+      const domC = createMockDom();
+      const wrapC = domC.createElement('div', '', ['view_content_wrap']);
+      const contentsC = domC.createElement('div', '', ['gallview_contents']);
+      const fallbackPhotoC = domC.createElement('img');
+      fallbackPhotoC.src = 'https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=504';
+      contentsC.appendChild(fallbackPhotoC);
+      wrapC.appendChild(contentsC);
+      domC.body.appendChild(wrapC);
+
+      let wrapCQueryCount = 0;
+      let contentsCQueryCount = 0;
+      const origWrapCQsa = wrapC.querySelectorAll;
+      const origContentsCQsa = contentsC.querySelectorAll;
+      wrapC.querySelectorAll = (sel) => { wrapCQueryCount++; return origWrapCQsa(sel); };
+      contentsC.querySelectorAll = (sel) => { contentsCQueryCount++; return origContentsCQsa(sel); };
+
+      const extractedC = imageParser.extractPostImages(domC.doc);
+      assert.deepStrictEqual(
+        extractedC.map((item) => item.url),
+        ['https://dcimg6.dcinside.co.kr/viewimage.php?id=nest&no=504']
+      );
+      assert.strictEqual(wrapCQueryCount, 1, 'REFACTOR-04 Branch 4C: outer fallback container must be scanned once');
+      assert.strictEqual(contentsCQueryCount, 0, 'REFACTOR-04 Branch 4C: nested fallback container must not be re-scanned');
+    }
+
+    console.log('✅ Test 12: REFACTOR-04 image_parser.js hasDcIconAttributes, getAnchorImageUrl, dataset & isNestedContainer verified');
   }
 
   console.log('\n🎉 ALL CORE VIEWER TESTS PASSED SUCCESSFULLY! 🎉');
