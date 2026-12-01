@@ -15,6 +15,61 @@ const DEFAULT_SETTINGS = {
 const PADDING_MIN = 0;
 const PADDING_MAX = 100;
 const PADDING_SAVE_DEBOUNCE_MS = 250;
+const SLIDER_DRAG_START_EVENTS = ['pointerdown', 'mousedown', 'touchstart'];
+const SLIDER_DRAG_END_EVENTS = ['mouseup', 'touchend', 'touchcancel', 'pointerup', 'pointercancel'];
+const WINDOW_DRAG_END_EVENTS = [...SLIDER_DRAG_END_EVENTS, 'blur'];
+
+/**
+ * Create per-popup interaction and sync-race tracking state.
+ * @returns {object} Popup sync state container
+ */
+function createPopupSyncState() {
+  return {
+    isSliderDragging: false,
+    pendingSliderValue: null,
+    dirty: {
+      [STORAGE_KEYS.PADDING]: false,
+      [STORAGE_KEYS.AUTO_HIDE_UI]: false,
+      [STORAGE_KEYS.AUTO_FULLSCREEN]: false,
+    },
+    onChangedApplied: {
+      [STORAGE_KEYS.PADDING]: false,
+      [STORAGE_KEYS.AUTO_HIDE_UI]: false,
+      [STORAGE_KEYS.AUTO_FULLSCREEN]: false,
+    },
+    hasPendingSliderSave() {
+      return this.pendingSliderValue !== null;
+    },
+  };
+}
+
+/**
+ * Return true when the slider is actively dragged or has an uncommitted debounced write.
+ * @param {object|null} syncState - Popup sync state
+ * @returns {boolean}
+ */
+function isSliderBusy(syncState) {
+  if (!syncState) return false;
+  if (syncState.isSliderDragging) return true;
+  if (typeof syncState.hasPendingSliderSave === 'function') {
+    return Boolean(syncState.hasPendingSliderSave());
+  }
+  return syncState.pendingSliderValue !== null && syncState.pendingSliderValue !== undefined;
+}
+
+/**
+ * Write a payload to Chrome storage without passing an undefined callback argument.
+ * @param {object} storage - chrome.storage.sync API instance
+ * @param {object} payload - Key/value map to persist
+ * @param {function} [callback] - Optional completion callback
+ */
+function writeStoragePayload(storage, payload, callback) {
+  if (typeof callback === 'function') {
+    storage.set(payload, callback);
+    return;
+  }
+  storage.set(payload);
+}
 
 /**
  * Normalize a raw padding value to a finite integer clamped within [0, 100], or null if invalid.
@@ -81,7 +136,7 @@ function loadSettings(storage, callbacks = {}) {
 
 function saveBooleanSetting(storage, key, enabled, callback) {
   if (!storage || typeof storage.set !== 'function') return;
-  storage.set({ [key]: Boolean(enabled) }, callback);
+  writeStoragePayload(storage, { [key]: Boolean(enabled) }, callback);
 }
 
 /**
@@ -114,23 +169,35 @@ function savePadding(storage, padding, callback) {
   if (!storage || typeof storage.set !== 'function') return;
   const normalized = normalizePaddingValue(padding);
   if (normalized === null) return;
-  storage.set({ [STORAGE_KEYS.PADDING]: normalized }, callback);
+  writeStoragePayload(storage, { [STORAGE_KEYS.PADDING]: normalized }, callback);
 }
 
 /**
- * Load initial storage values into popup DOM elements.
+ * Load initial storage values into popup DOM elements without overwriting newer local or onChanged state.
  * @param {object|null} storageRef - chrome.storage.sync reference
- * @param {object} elements - { slider, valDisplay, autoHideToggle }
+ * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
+ * @param {object|null} [syncState] - Optional popup sync state
  */
-function applyInitialSettings(storageRef, { slider, valDisplay, autoHideToggle, autoFullscreenToggle }) {
+function applyInitialSettings(storageRef, { slider, valDisplay, autoHideToggle, autoFullscreenToggle }, syncState = null) {
   if (!storageRef) return;
 
   loadSettings(storageRef, {
-    onPaddingLoaded: (padding) => applyPaddingUi(slider, valDisplay, padding),
+    onPaddingLoaded: (padding) => {
+      if (syncState && (syncState.dirty[STORAGE_KEYS.PADDING] || syncState.onChangedApplied[STORAGE_KEYS.PADDING] || isSliderBusy(syncState))) {
+        return;
+      }
+      applyPaddingUi(slider, valDisplay, padding);
+    },
     onAutoHideLoaded: (autoHide) => {
+      if (syncState && (syncState.dirty[STORAGE_KEYS.AUTO_HIDE_UI] || syncState.onChangedApplied[STORAGE_KEYS.AUTO_HIDE_UI])) {
+        return;
+      }
       if (autoHideToggle) autoHideToggle.checked = autoHide;
     },
     onAutoFullscreenLoaded: (autoFullscreen) => {
+      if (syncState && (syncState.dirty[STORAGE_KEYS.AUTO_FULLSCREEN] || syncState.onChangedApplied[STORAGE_KEYS.AUTO_FULLSCREEN])) {
+        return;
+      }
       if (autoFullscreenToggle) autoFullscreenToggle.checked = autoFullscreen;
     },
   });
@@ -151,50 +218,122 @@ function readAndPreviewPadding(event, slider, valDisplay) {
   return parsed;
 }
 
+function addEventListeners(target, events, handler) {
+  if (!target || typeof target.addEventListener !== 'function') return;
+  for (const eventName of events) {
+    target.addEventListener(eventName, handler);
+  }
+}
+
 /**
- * Bind debounced input and immediate change persistence for the padding slider.
+ * Bind debounced input, drag-state tracking, and immediate change persistence for the padding slider.
  * @param {object|null} slider - Range input element
  * @param {object|null} valDisplay - Value label element
  * @param {object|null} storageRef - chrome.storage.sync reference
  * @param {number} [debounceMs] - Debounce delay in milliseconds
+ * @param {object|null} [syncState] - Optional popup sync state
+ * @param {object|null} [windowRef] - Optional window reference for drag-end release
+ * @returns {function} Flush callback for pending debounced padding saves
  */
-function bindPopupSlider(slider, valDisplay, storageRef, debounceMs = PADDING_SAVE_DEBOUNCE_MS) {
-  if (!slider) return;
+function bindPopupSlider(slider, valDisplay, storageRef, debounceMs = PADDING_SAVE_DEBOUNCE_MS, syncState = null, windowRef = null) {
+  if (!slider) return () => {};
   let saveTimer = null;
+  let localPendingValue = null;
+  const targetWindow = windowRef || (typeof window !== 'undefined' ? window : null);
 
   const clearPendingSave = () => {
-    if (!saveTimer) return;
-    clearTimeout(saveTimer);
-    saveTimer = null;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    localPendingValue = null;
+    if (syncState) syncState.pendingSliderValue = null;
   };
+
+  const flushPendingSave = () => {
+    if (!saveTimer) return;
+    const valueToFlush = localPendingValue;
+    clearPendingSave();
+    if (valueToFlush !== null && storageRef) {
+      savePadding(storageRef, valueToFlush);
+    }
+  };
+
+  const endSliderDrag = () => {
+    if (syncState) syncState.isSliderDragging = false;
+  };
+
+  addEventListeners(slider, SLIDER_DRAG_START_EVENTS, () => {
+    if (syncState) syncState.isSliderDragging = true;
+  });
+  addEventListeners(slider, SLIDER_DRAG_END_EVENTS, endSliderDrag);
+  addEventListeners(targetWindow, WINDOW_DRAG_END_EVENTS, endSliderDrag);
 
   slider.addEventListener('input', (e) => {
     const parsed = readAndPreviewPadding(e, slider, valDisplay);
     if (parsed === null || !storageRef) return;
     clearPendingSave();
+    localPendingValue = parsed;
+    if (syncState) {
+      syncState.dirty[STORAGE_KEYS.PADDING] = true;
+      syncState.pendingSliderValue = parsed;
+    }
     saveTimer = setTimeout(() => {
       saveTimer = null;
-      savePadding(storageRef, parsed);
+      const valueToSave = localPendingValue;
+      localPendingValue = null;
+      if (syncState) syncState.pendingSliderValue = null;
+      savePadding(storageRef, valueToSave);
     }, debounceMs);
   });
 
   slider.addEventListener('change', (e) => {
+    endSliderDrag();
     const parsed = readAndPreviewPadding(e, slider, valDisplay);
     if (parsed === null) return;
+    if (syncState) syncState.dirty[STORAGE_KEYS.PADDING] = true;
     clearPendingSave();
     savePadding(storageRef, parsed);
   });
+
+  return flushPendingSave;
 }
 
 /**
- * Bind change persistence for the Auto-Hide UI toggle switch.
- * @param {object|null} autoHideToggle - Checkbox input element
- * @param {object|null} storageRef - chrome.storage.sync reference
+ * Flush unsaved debounced padding writes when the popup hides or unloads.
+ * @param {object|null} documentRef - DOM Document reference
+ * @param {object|null} windowRef - DOM Window reference
+ * @param {function} flushPendingSave - Flush callback returned by bindPopupSlider
  */
-function bindPopupToggle(toggleEl, storageRef, saveFn = saveAutoHideUi) {
+function bindPopupFlushLifecycle(documentRef, windowRef, flushPendingSave) {
+  if (typeof flushPendingSave !== 'function') return;
+  if (windowRef && typeof windowRef.addEventListener === 'function') {
+    windowRef.addEventListener('pagehide', flushPendingSave);
+  }
+  if (documentRef && typeof documentRef.addEventListener === 'function') {
+    documentRef.addEventListener('visibilitychange', () => {
+      if (documentRef.visibilityState === 'hidden') {
+        flushPendingSave();
+      }
+    });
+  }
+}
+
+/**
+ * Bind change persistence for a boolean toggle switch.
+ * @param {object|null} toggleEl - Checkbox input element
+ * @param {object|null} storageRef - chrome.storage.sync reference
+ * @param {function} [saveFn] - Storage save helper
+ * @param {string|null} [settingKey] - Storage key for dirty-state tracking
+ * @param {object|null} [syncState] - Optional popup sync state
+ */
+function bindPopupToggle(toggleEl, storageRef, saveFn = saveAutoHideUi, settingKey = null, syncState = null) {
   if (!toggleEl) return;
 
   toggleEl.addEventListener('change', (e) => {
+    if (syncState && settingKey) {
+      syncState.dirty[settingKey] = true;
+    }
     const checked = e && e.target ? e.target.checked : toggleEl.checked;
     saveFn(storageRef, Boolean(checked));
   });
@@ -205,25 +344,29 @@ function bindPopupToggle(toggleEl, storageRef, saveFn = saveAutoHideUi) {
  * @param {object} changes - Storage change map
  * @param {string} areaName - Storage area name
  * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
+ * @param {object|null} [syncState] - Optional popup sync state for drag/pending echo deferral
  */
-function handleStorageChange(changes, areaName, elements) {
+function handleStorageChange(changes, areaName, elements, syncState = null) {
   if (areaName !== 'sync' || !changes || !elements) return;
 
   const { slider, valDisplay, autoHideToggle, autoFullscreenToggle } = elements;
   const autoHideChange = changes[STORAGE_KEYS.AUTO_HIDE_UI];
   if (autoHideChange && autoHideToggle && typeof autoHideChange.newValue === 'boolean') {
+    if (syncState) syncState.onChangedApplied[STORAGE_KEYS.AUTO_HIDE_UI] = true;
     autoHideToggle.checked = autoHideChange.newValue;
   }
 
   const autoFullscreenChange = changes[STORAGE_KEYS.AUTO_FULLSCREEN];
   if (autoFullscreenChange && autoFullscreenToggle && typeof autoFullscreenChange.newValue === 'boolean') {
+    if (syncState) syncState.onChangedApplied[STORAGE_KEYS.AUTO_FULLSCREEN] = true;
     autoFullscreenToggle.checked = autoFullscreenChange.newValue;
   }
 
   const paddingChange = changes[STORAGE_KEYS.PADDING];
-  if (paddingChange && typeof paddingChange.newValue === 'number') {
+  if (paddingChange && typeof paddingChange.newValue === 'number' && !isSliderBusy(syncState)) {
     const normalized = normalizePaddingValue(paddingChange.newValue);
     if (normalized !== null) {
+      if (syncState) syncState.onChangedApplied[STORAGE_KEYS.PADDING] = true;
       applyPaddingUi(slider, valDisplay, normalized);
     }
   }
@@ -231,15 +374,16 @@ function handleStorageChange(changes, areaName, elements) {
 
 /**
  * Subscribe to chrome.storage.onChanged for external sync updates.
- * @param {object} elements - { slider, valDisplay, autoHideToggle }
+ * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
  * @param {object|null} [storageEvents] - Optional chrome.storage.onChanged instance
+ * @param {object|null} [syncState] - Optional popup sync state
  * @returns {function|null} Registered listener function or null
  */
-function bindStorageSync(elements, storageEvents = null) {
+function bindStorageSync(elements, storageEvents = null, syncState = null) {
   const target = storageEvents || (typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null);
   if (!target || typeof target.addListener !== 'function') return null;
 
-  const listener = (changes, areaName) => handleStorageChange(changes, areaName, elements);
+  const listener = (changes, areaName) => handleStorageChange(changes, areaName, elements, syncState);
   target.addListener(listener);
   return listener;
 }
@@ -259,12 +403,22 @@ function initPopup(documentRef = (typeof document !== 'undefined' ? document : n
     autoHideToggle: documentRef.getElementById('auto-hide-ui-toggle'),
     autoFullscreenToggle: documentRef.getElementById('auto-fullscreen-toggle'),
   };
+  const windowRef = documentRef.defaultView || (typeof window !== 'undefined' ? window : null);
+  const syncState = createPopupSyncState();
 
-  applyInitialSettings(storageRef, elements);
-  bindPopupSlider(elements.slider, elements.valDisplay, storageRef);
-  bindPopupToggle(elements.autoHideToggle, storageRef, saveAutoHideUi);
-  bindPopupToggle(elements.autoFullscreenToggle, storageRef, saveAutoFullscreen);
-  bindStorageSync(elements);
+  applyInitialSettings(storageRef, elements, syncState);
+  const flushPendingSave = bindPopupSlider(
+    elements.slider,
+    elements.valDisplay,
+    storageRef,
+    PADDING_SAVE_DEBOUNCE_MS,
+    syncState,
+    windowRef
+  );
+  bindPopupToggle(elements.autoHideToggle, storageRef, saveAutoHideUi, STORAGE_KEYS.AUTO_HIDE_UI, syncState);
+  bindPopupToggle(elements.autoFullscreenToggle, storageRef, saveAutoFullscreen, STORAGE_KEYS.AUTO_FULLSCREEN, syncState);
+  bindPopupFlushLifecycle(documentRef, windowRef, flushPendingSave);
+  bindStorageSync(elements, null, syncState);
 
   return elements;
 }
