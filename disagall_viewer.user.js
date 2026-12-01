@@ -1272,6 +1272,8 @@ ${buildOverlayFooterHtml()}
   var MAX_SELF_PADDING_WRITE_HISTORY = 8;
   var paddingWriteSeq = 0;
   var pendingSelfPaddingWrites = [];
+  var confirmedSyncPadding = null;
+  var hasExternalSyncWriteSinceSelfWrite = false;
   var boundStorageOnChanged = null;
   var initialSettingsLoadSeq = 0;
   var hasLocalPaddingEditSinceLoad = false;
@@ -1322,20 +1324,33 @@ ${buildOverlayFooterHtml()}
   function markLocalPaddingModified() {
     hasLocalPaddingEditSinceLoad = true;
   }
+  function shouldSkipDuplicateSelfPaddingRecord(normalized) {
+    if (confirmedSyncPadding === normalized && (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)) {
+      return true;
+    }
+    return !hasExternalSyncWriteSinceSelfWrite && pendingSelfPaddingWrites.length > 0 && pendingSelfPaddingWrites[pendingSelfPaddingWrites.length - 1].value === normalized;
+  }
   function recordSelfPaddingWrite(padding) {
     const normalized = normalizePaddingValue(padding);
-    if (normalized === null) return;
+    if (normalized === null) return null;
     paddingWriteSeq += 1;
-    pendingSelfPaddingWrites.push({ seq: paddingWriteSeq, value: normalized });
+    const entry = { seq: paddingWriteSeq, value: normalized };
+    pendingSelfPaddingWrites.push(entry);
     if (pendingSelfPaddingWrites.length > MAX_SELF_PADDING_WRITE_HISTORY) {
       pendingSelfPaddingWrites.shift();
     }
+    hasExternalSyncWriteSinceSelfWrite = false;
+    return entry;
   }
   function persistPaddingSetting() {
     const valueToSave = state.currentPadding;
-    recordSelfPaddingWrite(valueToSave);
+    const normalized = normalizePaddingValue(valueToSave);
+    let recordedEntry = null;
     try {
       if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync && typeof chrome.storage.sync.set === "function") {
+        if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
+          recordedEntry = recordSelfPaddingWrite(normalized);
+        }
         chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
         return;
       }
@@ -1343,6 +1358,9 @@ ${buildOverlayFooterHtml()}
         GM_setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
       }
     } catch (err) {
+      if (recordedEntry) {
+        pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
+      }
     }
   }
   function clearPaddingSaveTimer() {
@@ -1365,7 +1383,6 @@ ${buildOverlayFooterHtml()}
   }
   function resetStorageSyncGuards() {
     clearPaddingSaveTimer();
-    pendingSelfPaddingWrites = [];
   }
   function shouldApplyInitialPadding() {
     return !hasOnChangedSync.padding && !hasLocalPaddingEditSinceLoad && !syncCallbacks.isSliderInteracting() && !isPaddingSavePending();
@@ -1379,6 +1396,10 @@ ${buildOverlayFooterHtml()}
   }
   function applyInitialSettingsResult(result) {
     if (!result) return;
+    const initialNormalized = normalizePaddingValue(result[CONFIG.STORAGE_KEY_PADDING]);
+    if (initialNormalized !== null && !hasOnChangedSync.padding && !hasLocalPaddingEditSinceLoad && pendingSelfPaddingWrites.length === 0) {
+      confirmedSyncPadding = initialNormalized;
+    }
     if (shouldApplyInitialPadding()) {
       applyPaddingSetting(result[CONFIG.STORAGE_KEY_PADDING]);
     }
@@ -1395,6 +1416,9 @@ ${buildOverlayFooterHtml()}
     const seq = ++initialSettingsLoadSeq;
     hasLocalPaddingEditSinceLoad = false;
     hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+    pendingSelfPaddingWrites = [];
+    confirmedSyncPadding = null;
+    hasExternalSyncWriteSinceSelfWrite = false;
     if (hasChromeSyncGet()) {
       chrome.storage.sync.get(
         {
@@ -1417,19 +1441,24 @@ ${buildOverlayFooterHtml()}
       });
     }
   }
-  function consumeSupersededSelfPaddingEcho(normalizedValue) {
+  function consumeSelfPaddingEcho(normalizedValue) {
     const matchIdx = pendingSelfPaddingWrites.findIndex((entry) => entry.value === normalizedValue);
-    if (matchIdx === -1) return false;
+    if (matchIdx === -1) return { matched: false, superseded: false };
     const matched = pendingSelfPaddingWrites[matchIdx];
     pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry.seq > matched.seq);
-    return matched.seq < paddingWriteSeq;
+    return { matched: true, superseded: matched.seq < paddingWriteSeq };
   }
   function handleSyncPaddingChange(paddingChange) {
     if (!paddingChange) return;
     const normalized = normalizePaddingValue(paddingChange.newValue);
     if (normalized === null) return;
+    const { matched, superseded } = consumeSelfPaddingEcho(normalized);
+    if (!matched && confirmedSyncPadding !== normalized) {
+      hasExternalSyncWriteSinceSelfWrite = true;
+    }
+    confirmedSyncPadding = normalized;
     if (syncCallbacks.isSliderInteracting() || isPaddingSavePending()) return;
-    if (consumeSupersededSelfPaddingEcho(normalized)) return;
+    if (superseded) return;
     hasOnChangedSync.padding = true;
     applyPaddingSetting(normalized);
   }
@@ -1763,6 +1792,8 @@ ${buildOverlayFooterHtml()}
   // src/controller/immersion_controller.js
   var isHeaderHovered = false;
   var isSliderInteracting = false;
+  var boundSliderWin = null;
+  var boundSliderEls = /* @__PURE__ */ new WeakSet();
   var lastPointerScreenX = null;
   var lastPointerScreenY = null;
   var lastPointerClientX = null;
@@ -1902,24 +1933,31 @@ ${buildOverlayFooterHtml()}
       resetIdleTimer();
     });
   }
+  function startSliderInteraction() {
+    isSliderInteracting = true;
+    resetIdleTimer();
+  }
+  function endSliderInteraction() {
+    if (!isSliderInteracting) return;
+    isSliderInteracting = false;
+    resetIdleTimer();
+  }
   function bindSliderInteractionEvents(sliderEl) {
-    if (!sliderEl) return;
-    const startSliderInteraction = () => {
-      isSliderInteracting = true;
-      resetIdleTimer();
-    };
-    const endSliderInteraction = () => {
-      if (!isSliderInteracting) return;
-      isSliderInteracting = false;
-      resetIdleTimer();
-    };
-    sliderEl.addEventListener("mousedown", startSliderInteraction);
-    sliderEl.addEventListener("touchstart", startSliderInteraction, { passive: true });
-    sliderEl.addEventListener("change", endSliderInteraction);
-    sliderEl.addEventListener("mouseup", endSliderInteraction);
-    sliderEl.addEventListener("touchend", endSliderInteraction);
-    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    if (sliderEl && typeof sliderEl === "object" && !boundSliderEls.has(sliderEl)) {
+      boundSliderEls.add(sliderEl);
+      sliderEl.addEventListener("mousedown", startSliderInteraction);
+      sliderEl.addEventListener("touchstart", startSliderInteraction, { passive: true });
+      sliderEl.addEventListener("change", endSliderInteraction);
+      sliderEl.addEventListener("mouseup", endSliderInteraction);
+      sliderEl.addEventListener("touchend", endSliderInteraction);
+      sliderEl.addEventListener("touchcancel", endSliderInteraction);
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function" && boundSliderWin !== window) {
+      boundSliderWin = window;
       window.addEventListener("mouseup", endSliderInteraction);
+      window.addEventListener("touchend", endSliderInteraction);
+      window.addEventListener("touchcancel", endSliderInteraction);
+      window.addEventListener("blur", endSliderInteraction);
     }
   }
   function updateLastPointerCoords(e) {
