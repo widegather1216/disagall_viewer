@@ -12,7 +12,7 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `9/11 (82%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `11/11 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,19 +40,20 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `post-navigation` 합동 점검 및 티켓 발권 완료 (`DEFECT-05`, `REFACTOR-16`, `REFACTOR-17` 등록)
-- **점검·증빙 대상 핵심 파일**:
-  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js): 크로스 오리진·`//`·`\\` Open Redirect 허용, 모바일 숫자형 갤러리 ID `extractPostNo` 오추출, `SVGAnimatedString.baseVal` 소실 (`DEFECT-05`) 및 `typeof url !== 'string'`·`findTargetPostIndex` 3-depth (`REFACTOR-16`)
-  - [`src/ui/no_photo_notice.js`](../../../src/ui/no_photo_notice.js), [`spec.md`](./spec.md): `showNoPhotoNotice()` 39줄 분할 및 `AdjacentPostResult` `'invalid_direction'`·[`post_nav_controller.js`](../../../src/controller/post_nav_controller.js) 문서 동기화 (`REFACTOR-16`)
-  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js): 상단 `createPostNavMockDom()` 대비 Mock DOM/HTML 파서 헬퍼 4중 중복 통합 (`REFACTOR-17`)
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `post-navigation` `DEFECT-05`(🟠 P1 High) 해결 완료 — 크로스 오리진·`//`·`\\` Open Redirect 차단, 모바일 숫자형 갤러리 ID `extractPostNo()` 교정 및 `SVGAnimatedString.baseVal` 지원 적용 (`TC-BD-02`, `TC-NG-02` `PASS`, QA `11/11 (100%)`)
+- **변경·검증 대상 핵심 파일**:
+  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js): `getClassNameString()`(`SVGAnimatedString.baseVal`), `extractPostNo()`(말단 `/\/(\d+)\/?$/`), `isSafeNavigationHref(rawHref, baseUrl)`(동일 오리진/`*.dcinside.com`/조건부 `file:`/`//`·`\\` 차단), `isSafePostLink`/`getAdjacentPostUrl`/`buildFoundPostResult` `baseUrl` 연결
+  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js), [`tests/post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js): Test 12 및 `TC-BD-02`/`TC-NG-02` 회귀 케이스 추가
+  - [`src/ui/no_photo_notice.js`](../../../src/ui/no_photo_notice.js), [`spec.md`](./spec.md): 잔여 `REFACTOR-16` 대상
+  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js): 잔여 `REFACTOR-17` 대상 (Mock DOM/HTML 파서 헬퍼 4중 중복 통합)
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `DEFECT-05` 3건 실증 재현
+  - `npm run build && npm test && node --check src/parser/post_navigator.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, `post_navigation.test.js` 12/12, `post_navigation_e2e.test.js` 11/11)
 - **Recent Commits**:
   - `20c93ff` - `docs(post-navigation): register DEFECT-05 and REFACTOR-16..17 tickets`
   - `103f1e6` - `docs(post-navigation): mark REFACTOR-15 resolved and sign off post-navigation`
   - `abb2105` - `test(post-navigation): cover SVG className safety and notice callback guards`
   - `678e77a` - `refactor(post-navigation): harden post_navigator guards and extract notice and nav modules`
   - `116790b` - `test(post-navigation): replace local mock copies in Tests 1-7 with real post_navigator imports`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 🟡 Modified (`src/parser/post_navigator.js`, 빌드 산출물, `tests/`, `docs/` 미커밋 변경 대기)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 최우선 착수 대상: [`DEFECT-05`](./verification.md#defect-05-post_navigatorjs-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EC%98%A4%EB%A6%AC%EC%A7%84-open-redirect-%ED%97%88%EC%9A%A9-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%88%AB%EC%9E%90%ED%98%95-%EA%B0%A4%EB%9F%AC%EB%A6%AC-id-%EC%98%A4%EC%B6%94%EC%B6%9C-%EB%B0%8F-svganimatedstringbaseval-%EC%86%8C%EC%8B%A4) (`systematic-debugger` 위임).
+  - 잔여 리팩토링 티켓: [`REFACTOR-16`](./verification.md#refactor-16-shownophotonotice-39%EC%A4%84-%ED%95%A8%EC%88%98-%EB%B6%84%ED%95%A0-post_navigatorjs-%EB%B9%84%EB%AC%B8%EC%9E%90%EC%97%B43-depth-%EB%B3%B4%EA%B0%95-%EB%B0%8F-specmd-%EB%8F%99%EA%B8%B0%ED%99%94) ➔ [`REFACTOR-17`](./verification.md#refactor-17-testspost_navigationtestjs-%EB%82%B4-mock-domhtml-%ED%8C%8C%EC%84%9C-%ED%97%AC%ED%8D%BC-4%EC%A4%91-%EC%A4%91%EB%B3%B5-%ED%86%B5%ED%95%A9) (`systematic-debugger` 순차 위임).

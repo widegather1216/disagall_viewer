@@ -2,9 +2,9 @@
 
 # 🧪 [post-navigation] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 2건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
-- **인수 조건 통과율**: `9 / 11 Scenarios PASS (81.8%)` (`TC-BD-02`, `TC-NG-02` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 2건`
+- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 2건 OPEN REFACTOR` — `DEFECT-05` 해결 완료)
+- **인수 조건 통과율**: `11 / 11 Scenarios PASS (100.0%)`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건`
 
 ---
 
@@ -42,11 +42,11 @@
 | `TC-HP-03` | Happy | 실제 DC HTML(`dc_sample.html`) `crt_icon` 빈 번호 식별·설문/AD 스킵 및 텍스트 글 스킵(`preferPhotos=true`) | `AC-03` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`dc_sample` `1968506` ➔ `↑` `1968509` 니가타 / `S` `1968505` 베짱이 및 `3001`➔`2999` 텍스트 스킵 자동 오픈; [`tc-hp-03-dc-sample-nav.png`](./evidence/tc-hp-03-dc-sample-nav.png)) |
 | `TC-HP-04` | Happy | 사진 0장 글 진입 시 `#disagall-no-photo-notice` 마운트 및 버튼(`↓ 다음 글`)·단축키(`W`) 연속 감상 복구 | `AC-04` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (15회 폴링 종료 후 안내 바 마운트, `#disagall-notice-next` 클릭 ➔ `test_page_2` 자동 오픈 및 `W` ➔ `test_page` 복귀; [`tc-hp-04-no-photo-notice.png`](./evidence/tc-hp-04-no-photo-notice.png)) |
 | `TC-BD-01` | Boundary | 목록 최상단(`top`) / 최하단(`bottom`) 경계 도달 시 페이지 이동 없이 경계 토스트 출력 | `AC-05` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`test_page` `↑` `'목록의 가장 최신 글입니다.'`, `test_page_3` `↓`/`s` `'목록의 마지막 글입니다.'`, `disagall_auto_open=null`; [`tc-bd-01-bottom-boundary-toast.png`](./evidence/tc-bd-01-bottom-boundary-toast.png)) |
-| `TC-BD-02` | Boundary | 잔여 사진글 부재 시 인접 일반 글 폴백 및 모바일 목록(`.gall-detail-lst li`) 탐색 검증 | `AC-03` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-post_navigatorjs-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EC%98%A4%EB%A6%AC%EC%A7%84-open-redirect-%ED%97%88%EC%9A%A9-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%88%AB%EC%9E%90%ED%98%95-%EA%B0%A4%EB%9F%AC%EB%A6%AC-id-%EC%98%A4%EC%B6%94%EC%B6%9C-%EB%B0%8F-svganimatedstringbaseval-%EC%86%8C%EC%8B%A4) (모바일 숫자형 갤러리 ID `extractPostNo` 오추출 및 `svg.icon_img.icon_txt` `SVGAnimatedString.baseVal` 소실 오탐; 이전 QA 증적: [`tc-bd-02-mobile-list-auto-open.png`](./evidence/tc-bd-02-mobile-list-auto-open.png)) |
+| `TC-BD-02` | Boundary | 잔여 사진글 부재 시 인접 일반 글 폴백 및 모바일 목록(`.gall-detail-lst li`) 탐색 검증 | `AC-03` | `PASS (Fixed in DEFECT-05)` | [`post_navigation.test.js`](../../../tests/post_navigation.test.js) Test 12 + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (모바일 숫자형 갤러리 ID `/board/2024/1968506`·`/board/2024/5002` 및 `svg.icon_img.icon_txt` `SVGAnimatedString.baseVal` 검증; [`tc-bd-02-mobile-list-auto-open.png`](./evidence/tc-bd-02-mobile-list-auto-open.png)) |
 | `TC-BD-03` | Boundary | 한글 IME(`code='KeyW'`/`'KeyS'`) 및 레인지 슬라이더 포커스 상태에서 단축키 통과 | `AC-01`, `AC-04` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`#disagall-slider` 포커스 상태 `ㄴ`/`KeyS` 및 `ArrowUp` 통과, 안내 바 `ㅈ`/`KeyW` 이동 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
 | `TC-BD-04` | Boundary | `#disagall-no-photo-notice` 8초 자동 닫힘 및 `ESC`/닫기 버튼 클릭 후 리스너 완전 해제 | `AC-04` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (실제 8000ms 자동 닫힘/`ESC`/`#disagall-notice-close` 닫기 후 `keydown` 리스너 해제 및 후속 단축키 차단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
 | `TC-NG-01` | Negative | 비활성(`!active`), 입력창(`INPUT`/`TEXTAREA`/`SELECT`/`contentEditable`), 수정자 키, `repeat`, 외부 모달에서 `↑`/`↓`/`W`/`S` 차단 | `AC-05` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (뷰어 10종 + 안내 바 5종 입력창/수정자/`repeat`/`dialog[open]`/`aria-modal` 차단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
-| `TC-NG-02` | Negative | `공지`/`설문`/`AD` 위장 및 비안전 스킴(`javascript:`, `data:`, `#`) 이중 차단·`AdjacentPostResult`(`unavailable`) 처리 | `AC-05` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-post_navigatorjs-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EC%98%A4%EB%A6%AC%EC%A7%84-open-redirect-%ED%97%88%EC%9A%A9-%EB%AA%A8%EB%B0%94%EC%9D%BC-%EC%88%AB%EC%9E%90%ED%98%95-%EA%B0%A4%EB%9F%AC%EB%A6%AC-id-%EC%98%A4%EC%B6%94%EC%B6%9C-%EB%B0%8F-svganimatedstringbaseval-%EC%86%8C%EC%8B%A4) (`isSafeNavigationHref` 크로스 오리진·프로토콜 상대 `//evil.com`·백슬래시 `\\evil.com` Open Redirect 허용; 이전 QA 증적: [`tc-ng-02-unavailable-toast.png`](./evidence/tc-ng-02-unavailable-toast.png)) |
+| `TC-NG-02` | Negative | `공지`/`설문`/`AD` 위장 및 비안전 스킴(`javascript:`, `data:`, `#`)·크로스 오리진 Open Redirect 이중 차단·`AdjacentPostResult`(`unavailable`) 처리 | `AC-05` | `PASS (Fixed in DEFECT-05)` | [`post_navigation.test.js`](../../../tests/post_navigation.test.js) Test 12 + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`https://evil.com`·`//evil.com`·`\\\\evil.com`·`dcinside.com.evil.com`·`evil-dcinside.com`·`file:` 차단 및 동일 오리진/`*.dcinside.com` 허용; [`tc-ng-02-unavailable-toast.png`](./evidence/tc-ng-02-unavailable-toast.png)) |
 | `TC-NG-03` | Negative | 150ms 이동 지연 중 `closeViewer()`/`navigatePost()` 연타/`pagehide` 취소 및 폴링 vs 수동 `openViewer()` 경합 방어 | `AC-05` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (150ms 지연 중 닫기/역전 연타/`pagehide` 취소 및 `disagall_auto_open` 정리, 수동 `openViewer()` 폴링 중단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
 
 ---
@@ -75,7 +75,11 @@
   - ③ `getClassNameString()` `#L14`가 `el.className.baseVal`을 무시해 `<svg class="icon_img icon_txt">`가 `hasPhotoAttachment() === true`로 오탐됨.
 - **최소 수정 설계**:
   - `isSafeNavigationHref()`에 `new URL(rawHref, baseOrigin)` 기반 동일 출처/`*.dcinside.com` 호스트 검증 및 `//`·`\\` 차단 추가; `extractPostNo()` 경로 정규식을 말단 `/\/(\d+)\/?$/`로 교정; `getClassNameString()`에 `el?.className?.baseVal` 추출 추가.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`post_navigator.js`](../../../src/parser/post_navigator.js#L13-L250), [`post_navigation.test.js`](../../../tests/post_navigation.test.js#L1837-L2015), [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L790-L809)
+  - **원인 및 조치**: `getClassNameString()`에 `el?.className?.baseVal` 지원을 추가해 `<svg class="icon_img icon_txt">` 오탐을 해소하고, `extractPostNo()` 경로 매칭을 말단 `/\/(\d+)\/?$/`(`catch` 폴백 `/\/(\d+)(?:\/?(?:[?#].*)?)$/`)로 교정해 모바일 숫자형 갤러리 ID 오추출을 방지함. 또한 `isSafeNavigationHref(rawHref, baseUrl)`에 프로토콜 상대(`//`)·백슬래시(`\\`, `/\`) 차단 및 `resolveNavigationBaseUrl()` 기반 동일 출처·`*.dcinside.com`·조건부 `file:` 검증을 적용하고 `isSafePostLink`/`getAdjacentPostUrl`/`buildFoundPostResult`에 `currentUrl` 기준 `baseUrl` 전달을 연결함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/post_navigator.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, Test 12 및 E2E 11/11)
 
 ---
 

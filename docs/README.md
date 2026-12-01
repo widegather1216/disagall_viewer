@@ -1,6 +1,6 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-11-28 (by `interactive-feature-planner` — Living Wiki v2)
+> **최종 업데이트**: 2026-12-01 (by `systematic-debugger` — Living Wiki v2)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
@@ -9,10 +9,10 @@
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`post-navigation`](./features/post-navigation/README.md) ([Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md))
   - [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) ([Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md))
-- **현재 단계 (Stage)**: `🩹 Debugging` (`🟠 P1 High` 티켓 포함 `🚨 5` / `🧐 5` 대기 — `🔴 P0` 전량 해소)
-- **직전 완료 작업**: 2026-11-28 Living Wiki v2 구조 업그레이드(Frontmatter·`AUTO` 동기화·`gotchas.md`·`glossary.md`·이력 아카이빙) 및 선행 `core-viewer` `DEFECT-05`(🔴 P0) 해결(`npm test` 7개 스위트·`npm run build` PASS)
+- **현재 단계 (Stage)**: `🩹 Debugging` (`🟠 P1 High` 티켓 포함 `🚨 4` / `🧐 5` 대기 — `🔴 P0` 전량 해소)
+- **직전 완료 작업**: 2026-12-01 `post-navigation` `DEFECT-05`(🟠 P1) 해결 (`post_navigator.js` 크로스 오리진·`//`·`\\` Open Redirect 차단, 모바일 숫자형 갤러리 ID `extractPostNo` 교정, `SVGAnimatedString.baseVal` 지원; `npm run build`·`npm test` 7개 스위트·`node --check` PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"viewer-immersion 도메인의 DEFECT-05 티켓 해결해줘"` (또는 `"core-viewer 도메인의 DEFECT-06 티켓 해결해줘"`)
+  > `"viewer-immersion 도메인의 DEFECT-05 티켓 해결해줘"` (또는 `"post-navigation 도메인의 REFACTOR-16 티켓 해결해줘"`)
 
 ---
 
@@ -25,7 +25,7 @@
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
 | [`core-viewer`](./features/core-viewer/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `8/9 (89%)` | `1 / 1` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | - |
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `1 / 1` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-11-28 / deep-bug-hunter & clean-code-auditor / modular-bu... |
-| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `9/11 (82%)` | `1 / 2` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-11-28 / deep-bug-hunter & clean-code-auditor / post-navig... |
+| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 2` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation DEFECT-05(🟠... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
 | [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 8/8` | `14/16 (88%)` | `2 / 1` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-11-28 / systematic-debugger / viewer-immersion DEFECT-04... |
 <!-- AUTO:PROGRESS_TABLE:END -->
@@ -69,6 +69,7 @@ flowchart LR
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
 
+- **`[2026-12-01]` `[systematic-debugger]` [`post-navigation`]**: `DEFECT-05`(🟠 P1) 해결 — `post_navigator.js` `getClassNameString()` `SVGAnimatedString.baseVal` 지원, `extractPostNo()` 말단 `/\/(\d+)\/?$/` 교정(모바일 숫자형 갤러리 ID 대응), `isSafeNavigationHref(rawHref, baseUrl)` 동일 출처·`*.dcinside.com`·조건부 `file:` 및 `//`·`\\` 차단 적용, `baseUrl` 전달 연결 및 Test 12/`TC-BD-02`/`TC-NG-02` 회귀 테스트 추가 (`npm run build`·`npm test` 7개 스위트·`node --check` PASS).
 - **`[2026-11-28]` `[interactive-feature-planner]` [전 도메인]**: Living Wiki v2 표준 업그레이드 — 5개 도메인 Frontmatter·`AUTO:DOMAIN_HEADER`·Breadcrumb·3단계 상대 링크 적용, `00_core_foundation` [`gotchas.md`](./features/00_core_foundation/gotchas.md)/[`glossary.md`](./features/00_core_foundation/glossary.md) 신설, `docs/README.md` `AUTO:PROGRESS_TABLE`/`AUTO:DOMAIN_MAP` 연동 및 과거 타임라인 아카이빙.
 - **`[2026-11-28]` `[atomic-commit-crafter]` [P0 결함 수정 & 배포 번들]**: `8b12e89` (`fix(immersion)` `DEFECT-04`), `afcc1ec` (`test(immersion)` Test 33), `e0cb325` (`fix(core-viewer)` `DEFECT-05`), `cd0b643` (`test(core-viewer)` Test 10), `9a941fc` (`build(dist)` 번들/Safari/ZIP) 및 리빙 위키/관제탑 동기화 커밋 완료.
 - **`[2026-11-28]` `[systematic-debugger]` [`core-viewer`]**: `DEFECT-05`(🔴 P0) 해결 — `image_parser.js`(192줄) `EXCLUDED_CONTAINER_SELECTORS` 사이드바·캡차·첨부 8종 및 `kcaptcha` 필터 추가, `PRIMARY_POST_BODY_SELECTORS` 우선 선택(`selectTopPostBodyContainers`)·`containers.length === 0 && collected.length === 0` 폴백 제한·`collectImgUrlCandidates()` 빈 `src` 방어 적용, `tests/core_viewer.test.js` Test 10(Case A~D) 추가 (`npm run build`·`npm test` 7개 스위트·`core_viewer.test.js` 10/10·`dc_sample.html` 텍스트 전용 0건·`node --check` PASS).
