@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-04`·`DEFECT-05`·`DEFECT-06` 해결)
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-01`~`06` · `REFACTOR-01`~`05` 전건 해결)
 - **인수 조건 통과율**: `16 / 16 Scenarios PASS (100.0%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -109,14 +109,8 @@
 - **현재 상태**: 🟢 RESOLVED — `storage_sync.js`(249줄)·`fullscreen_controller.js`(268줄) 분리, `CONFIG` 상수·`state.paddingSaveTimer` 승격, `popup.js` 유한 정수 클램핑 및 `popup.html` `v1.1.0` 정합화 완료 (`immersion.test.js` 31/31 PASS).
 
 ### [REFACTOR-05] `ADR-08` `onChanged` `isLockedZero` 분기 테스트 보강, 위키-코드 정합성(`spec`/`architecture`/`GM_setValue` Drift) 및 `popup.js` JSDoc 정리
-- **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`src/controller/storage_sync.js#L53-L58`](../../../src/controller/storage_sync.js#L53-L58), [`tests/immersion.test.js#L1779-L1798`](../../../tests/immersion.test.js#L1779-L1798), [`./spec.md#L35-L50`](./spec.md#L35-L50), [`./architecture.md#L26-L36`](./architecture.md#L26-L36), [`popup.js#L56-L234`](../../../popup.js#L56-L234)
-- **위반 규칙**: 단위 테스트 커버리지(핵심 분기 누락) / 위키-코드 정합성(Spec Drift) / 코드 위생
-- **발견된 문제**:
-  - ① `tests/immersion.test.js` Test 29/32가 전체화면 중 외부 `onChanged({ defaultPadding })`의 `isLockedZero === true`(잠금 유지) vs `false`(오버라이드 해제 후 즉시 리피팅) 분기를 미검증.
-  - ② `spec.md#L42,L47,L50`과 `architecture.md#L26-L36`이 `ADR-08`(`!isLockedZero`/`syncPaddingSliderUi`) 및 `overlay_bindings.js`·`viewer_shortcuts.js`·`storage_sync.js` 분리를 미반영.
-  - ③ `spec.md#L39` `GM_setValue('autoHideUi', value)`는 실제 코드 미구현 상태(사용자 컨펌 필요: ① Userscript 메뉴 커맨드 저장 구현 vs ② 현행 읽기 전용 동작으로 `spec.md` 역갱신).
-  - ④ `popup.js#L56,L123,L191,L234` JSDoc `@param` 구버전 잔재.
-- **권장 개선안**:
-  - Test 29/32에 전체화면 `onChanged` 2분기 단언 추가, `spec.md`/`architecture.md` 최신화(사용자 컨펌에 따라 `GM_setValue` 결정 반영) 및 `popup.js` JSDoc 갱신.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`tests/immersion.test.js#L2867-L2987`](../../../tests/immersion.test.js#L2867-L2987), [`popup.js#L108-L410`](../../../popup.js#L108-L410), [`./spec.md#L39-L56`](../../../docs/features/viewer-immersion/spec.md#L39-L56), [`./architecture.md#L28-L45`](../../../docs/features/viewer-immersion/architecture.md#L28-L45)
+  - **원인 및 조치**: ① `tests/immersion.test.js` Test 36을 신설해 전체화면 중 외부 `onChanged({ defaultPadding })` 수신 시 분기 A(`isLockedZero === true`: `state.currentPadding` 갱신, 슬라이더 `0px` 잠금·임시 `0px` 피팅 유지, 해제 시 `48px` 복원)와 분기 B(`isLockedZero === false`: 슬라이더 `52px` 갱신 및 비확대 즉시 `applyFittingAndPadding()` 리피팅)를 모두 검증함. ② `popup.js` `loadSettings` JSDoc `@param`에 `onAutoFullscreenLoaded` 및 선택적 표기를 반영하고 `saveBooleanSetting`/`addEventListeners` JSDoc 보강 및 `initPopup` nullable 시그니처를 일치시킴. ③ 사용자 컨펌에 따라 `spec.md` Userscript 스토리지 계약을 현행 읽기 전용 동작(`GM_getValue`/`GM.getValue` 3키 읽기, `defaultPadding`만 `GM_setValue`/`GM.setValue` 저장)으로 역갱신하고 `§2`/`§3`에 `ADR-08`(`!isLockedZero`, `syncPaddingSliderUi()`)을 반영했으며, `architecture.md` 파일 트리에 `overlay_bindings.js`, `viewer_shortcuts.js`, `overlay_template.js`, `dom_guards.js` 분리 구조를 반영함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 36/36, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)

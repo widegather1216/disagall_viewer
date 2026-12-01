@@ -29,11 +29,15 @@ flowchart TD
   - `[기존]` [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `defaultPadding`/`autoHideUi`/`autoFullscreen` 3키 통합 로드(`loadInitialSettings`), `onChanged` 실시간 동기화(자기 에코/로컬 편집/비동기 레이스 방어), 패딩 저장 디바운스(`schedulePaddingSave`/`flushPaddingSave`/`persistPaddingSetting`) 및 유한 정수 클램핑(`normalizePaddingValue`/`applyPaddingSetting`) 전담
   - `[기존]` [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js): OS 전체화면(`requestFullscreen`/`exitFullscreenSafely`) 및 폴백 전체 채움 상태 머신, `fullscreenchange`/`fullscreenerror` 동기화, 전환 마우스 가드(`isFullscreenTransitionGuarded`) 및 자동 전체화면 진입(`enterAutoFullscreenOnOpen`) 전담
   - `[기존]` [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js): 마우스 유휴 타이머(`resetIdleTimer`/`clearIdleTimer`), 호버/드래그/슬라이더 가드레일, `H` 수동 토글(`toggleUiManual`), UI 숨김/복귀 시 `syncFittingIfUnzoomed()` 호출 및 `storage_sync.js`/`fullscreen_controller.js` 오케스트레이션·하위 호환 re-export
-  - `[기존]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 생명주기(`openViewer`/`closeViewer`), 이미지/게시글 탐색, 단축키/헤더 버튼 디스패치, 패딩 슬라이더 UI 바인딩(`storage_sync.js` 위임) 및 `immersion_controller.js` re-export
+  - `[기존]` [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`) 클릭 및 패딩 슬라이더(`#disagall-slider`) `input`/`change` 바인딩(`applySliderPaddingInput`으로 `ADR-08` `isFullscreenPaddingZero = false` 해제·리피팅 및 `storage_sync.js` 저장 위임)
+  - `[기존]` [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js): `KEY_ACTIONS`/`CODE_ACTIONS` 기반 `H`(`toggleUiManual`), `F`(`toggleFullscreen`), `Escape`(`exitFullscreenSafely` 우선 해제) 단축키 디스패치 및 한글 IME/입력 가드 처리
+  - `[기존]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 생명주기(`openViewer`/`closeViewer`), `overlay_bindings.js`/`viewer_shortcuts.js` 연결 및 `immersion_controller.js` 하위 호환 re-export
   - `[기존]` [`popup.html`](../../../popup.html): 몰입 모드(자동 숨김) 및 뷰어 열 때 자동 전체화면(`#auto-fullscreen-toggle`) 스위치 UI 마크업, 2.5초/H/F 단축키 안내 및 `v1.1.0` 버전 푸터
-  - `[기존]` [`popup.js`](../../../popup.js): 스토리지 조회, `normalizePaddingValue`(0~100 유한 정수 클램핑), `bindPopupSlider`(250ms 디바운스/`change` 저장), `bindPopupToggle`(자동 숨김/자동 전체화면 공용) 및 `bindStorageSync`(`onChanged` 타입 가드) 동기화 처리
+  - `[기존]` [`popup.js`](../../../popup.js): 스토리지 조회, `normalizePaddingValue`(0~100 유한 정수 클램핑), `bindPopupSlider`(250ms 디바운스/`change`/닫힘 flush 및 드래그 에코 유예), `bindPopupToggle`(자동 숨김/자동 전체화면 공용) 및 `bindStorageSync`(`onChanged` 타입 가드) 동기화 처리
 - **UI 및 프레젠테이션 레이어**:
-  - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`), 하단 키힌트 바(`H UI숨김`, `F 전체화면`), `getEffectivePadding()`/`syncPaddingSliderUi()` 임시 `0px` 표시 동기화 및 UI 숨김/전체화면 연동 동적 피팅(`applyFittingAndPadding`, `.disagall-stage` 안전 패딩 동기화)
+  - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`), `getEffectivePadding()`/`syncPaddingSliderUi()` 임시 `0px` 표시 동기화 및 UI 숨김/전체화면 연동 동적 피팅(`applyFittingAndPadding`, `.disagall-stage` 안전 패딩 동기화)
+  - `[기존]` [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): 오버레이 HTML 템플릿(`#disagall-slider`, `#disagall-btn-fullscreen`, 하단 키힌트 바 `H UI숨김`, `F 전체화면`)
+  - `[기존]` [`src/ui/dom_guards.js`](../../../src/ui/dom_guards.js): `isEditableTarget` 및 `isExternalModalOpen` 단축키 보호 가드
   - `[기존]` [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js): 줌/팬 제어 및 `1.0x` 복귀 시 현재 UI 상태에 맞춘 `applyFittingAndPadding()` 재동기화
   - `[기존]` [`content.css`](../../../content.css): `.disagall-header`/`.disagall-footer` 절대 위치 오버레이, `.disagall-stage` 상하 패딩 트랜지션, `.disagall-idle`/`.disagall-ui-hidden` 페이드아웃·커서 숨김(드래그 커서 유지 포함) 정의
 - **테스트 레이어**:
