@@ -10,9 +10,9 @@
   - [`post-navigation`](./features/post-navigation/README.md) ([Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md))
   - [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) ([Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md))
 - **현재 단계 (Stage)**: `🟢 Sign-Off` (`🚨 0` / `🧐 0` — 전 5개 도메인 100% `🟢 Sign-Off` 달성)
-- **직전 완료 작업**: 2026-12-01 `modular-bundler-migration` `REFACTOR-02`(🟢 Nitpick) 해결 & `🟢 Sign-Off` 확정 — `src/config.js` `QUICK_LAUNCHER_FALLBACK_DELAY_MS: 1000` 추가 및 `src/userscript.js`·`src/controller/viewer_controller.js` 연동, `userscript.js` `document.head || document.documentElement`·`!document.body` null 방어 적용, `package.json` `description`·`license: "MIT"` 정합화 및 `tests/module_import.test.js` Test 8 추가(`npm run build`·`npm test` 7개 스위트·`node --check` PASS)
+- **직전 완료 작업**: 2026-12-01 웹스토어 배포 `v1.2.0` 버전 상향(`manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js`) 및 `npm run pack` 패키징(`disagall_viewer.zip`·Safari 리소스·유저스크립트, `tests/immersion.test.js` Test 31 동적 버전 검증 포함 `npm test` 7개 스위트 PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"변경사항을 원자적 커밋으로 정리해줘"` (`atomic-commit-crafter`)
+  > `"Chrome 웹스토어에 disagall_viewer.zip 업로드 및 git push 진행"`
 
 ---
 
@@ -69,6 +69,7 @@ flowchart LR
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
 
+- **`[2026-12-01]` `[release-packaging]` [웹스토어 배포 v1.2.0]**: `manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js` 버전 `1.2.0` 일괄 상향 및 `npm run pack`으로 웹스토어 업로드용 `disagall_viewer.zip`·Safari 리소스·유저스크립트 패키징 완료(`tests/immersion.test.js` Test 31 동적 버전 정합 검증 포함 `npm test` 7개 스위트 PASS).
 - **`[2026-12-01]` `[systematic-debugger]` [`modular-bundler-migration`]**: `REFACTOR-02`(🟢 Nitpick) 해결 & `🟢 Sign-Off` 확정 — `src/config.js` `QUICK_LAUNCHER_FALLBACK_DELAY_MS: 1000` 추가 및 `src/userscript.js`·`src/controller/viewer_controller.js` 기본값/호출 일원화, `userscript.js` `document.head || document.documentElement`·`!document.body` null 방어 추가, `package.json` `description`·`license: "MIT"` 정리 및 `tests/module_import.test.js` Test 8 추가(전 5개 도메인 100% Sign-Off 달성, `npm run build`·`npm test` 7개 스위트·`node --check` PASS).
 - **`[2026-12-01]` `[systematic-debugger]` [`post-navigation`]**: `REFACTOR-17`(🟡 Should Fix) 해결 & `🟢 Sign-Off` 확정 — `tests/post_navigation.test.js` 상단 공용 팩토리(`createPostNavMockDom`·`parseHtmlRowsToMockDom`) 확장 및 `runDefect03Tests`·`runDefect04Tests`·`runRefactor05Tests` 4중 중복 `makeClassList`/`makeRow`/`makeMobileItem`/`dc_sample.html` 정규식 파서 통합(2,042줄 → 1,905줄, Test 1~12 전건 유지·`npm test` 7개 스위트·`node --check` PASS).
 - **`[2026-12-01]` `[systematic-debugger]` [`post-navigation`]**: `REFACTOR-16`(🟡 Should Fix) 해결 — `no_photo_notice.js` `showNoPhotoNotice()` ≤25줄 헬퍼(`canMountNoPhotoNotice`·`mountNoPhotoNoticeElement`·`createNoticeDismissHandler`) 분할(멱등 정리·이벤트·8초 타이머 유지), `post_navigator.js` `extractPostNo()` 문자열 가드 확인·`findTargetPostIndex()` Early Return 2-depth 평탄화 및 `spec.md` `'invalid_direction'`·`post_nav_controller.js` (`viewer_controller.js` re-export) 동기화 (`npm run build`·`npm test` 7개 스위트·`node --check` PASS).

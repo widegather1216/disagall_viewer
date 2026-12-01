@@ -32,7 +32,7 @@ flowchart TD
   - `[기존]` [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`) 클릭 및 패딩 슬라이더(`#disagall-slider`) `input`/`change` 바인딩(`applySliderPaddingInput`으로 `ADR-08` `isFullscreenPaddingZero = false` 해제·리피팅 및 `storage_sync.js` 저장 위임)
   - `[기존]` [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js): `KEY_ACTIONS`/`CODE_ACTIONS` 기반 `H`(`toggleUiManual`), `F`(`toggleFullscreen`), `Escape`(`exitFullscreenSafely` 우선 해제) 단축키 디스패치 및 한글 IME/입력 가드 처리
   - `[기존]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 생명주기(`openViewer`/`closeViewer`), `overlay_bindings.js`/`viewer_shortcuts.js` 연결 및 `immersion_controller.js` 하위 호환 re-export
-  - `[기존]` [`popup.html`](../../../popup.html): 몰입 모드(자동 숨김) 및 뷰어 열 때 자동 전체화면(`#auto-fullscreen-toggle`) 스위치 UI 마크업, 2.5초/H/F 단축키 안내 및 `v1.1.0` 버전 푸터
+  - `[기존]` [`popup.html`](../../../popup.html): 몰입 모드(자동 숨김) 및 뷰어 열 때 자동 전체화면(`#auto-fullscreen-toggle`) 스위치 UI 마크업, 2.5초/H/F 단축키 안내 및 `v1.2.0` 버전 푸터
   - `[기존]` [`popup.js`](../../../popup.js): 스토리지 조회, `normalizePaddingValue`(0~100 유한 정수 클램핑), `bindPopupSlider`(250ms 디바운스/`change`/닫힘 flush 및 드래그 에코 유예), `bindPopupToggle`(자동 숨김/자동 전체화면 공용) 및 `bindStorageSync`(`onChanged` 타입 가드) 동기화 처리
 - **UI 및 프레젠테이션 레이어**:
   - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`), `getEffectivePadding()`/`syncPaddingSliderUi()` 임시 `0px` 표시 동기화 및 UI 숨김/전체화면 연동 동적 피팅(`applyFittingAndPadding`, `.disagall-stage` 안전 패딩 동기화)
