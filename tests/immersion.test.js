@@ -2864,6 +2864,128 @@ async function run() {
   });
   console.log('✅ Test 35: DEFECT-06 orphan self-echo suppression, closeViewer() echo preservation & touchcancel/window release verified');
 
+  // 36. REFACTOR-05: ADR-08 fullscreen external onChanged({ defaultPadding }) for isLockedZero === true and false branches
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      overlayNode,
+      mainImgNode,
+      sliderNode,
+      sliderValNode,
+      mockDocument,
+    }) => {
+      const origQuerySelectorAll = mockDocument.querySelectorAll;
+      const origImage = global.Image;
+      const sampleBodyImg = createMockDomNode('refactor05-body-img');
+      sampleBodyImg.tagName = 'IMG';
+      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=707';
+      sampleBodyImg.currentSrc = sampleBodyImg.src;
+      sampleBodyImg.alt = 'refactor05';
+      sampleBodyImg.naturalWidth = 1000;
+      sampleBodyImg.naturalHeight = 2000;
+      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
+      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      sampleBodyImg.getAttribute = () => null;
+      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
+      global.Image = class {
+        set src(val) {
+          this._src = val;
+          if (typeof this.onload === 'function') this.onload();
+        }
+        get src() { return this._src; }
+      };
+
+      try {
+        mainImgNode.naturalWidth = 1000;
+        mainImgNode.naturalHeight = 2000;
+        let onChangedListener = null;
+        global.chrome = {
+          storage: {
+            sync: {
+              get(defaults, cb) {
+                cb({ ...defaults, defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+              },
+              set() {},
+            },
+            onChanged: {
+              addListener(fn) {
+                onChangedListener = fn;
+              },
+            },
+          },
+        };
+
+        controller.initImmersionSettings();
+        controller.openViewer();
+        assert.strictEqual(typeof onChangedListener, 'function');
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px');
+
+        // Branch A (isLockedZero === true): Enter fullscreen without touching slider -> external onChanged(48)
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+        assert.strictEqual(Number(sliderNode.value), 0);
+        assert.strictEqual(sliderValNode.textContent, '0px');
+        assert.strictEqual(mainImgNode.style.maxHeight, '800px');
+
+        onChangedListener({ defaultPadding: { oldValue: 24, newValue: 48 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 48, 'Branch A: external onChanged must update state.currentPadding to 48');
+        assert.strictEqual(state.isFullscreenPaddingZero, true, 'Branch A: external onChanged must keep isFullscreenPaddingZero=true');
+        assert.strictEqual(Number(sliderNode.value), 0, 'Branch A: slider UI must remain locked at 0 while isLockedZero=true');
+        assert.strictEqual(sliderValNode.textContent, '0px', 'Branch A: slider label must remain locked at "0px"');
+        assert.strictEqual(mainImgNode.style.maxHeight, '800px', 'Branch A: temporary 0px fitting must NOT be overwritten');
+
+        // Even waking UI inside locked fullscreen must keep 0px fitting (710px), not 48px
+        controller.showUi();
+        assert.strictEqual(mainImgNode.style.maxHeight, '710px', 'Branch A: waking UI still uses temporary 0px fitting');
+        assert.strictEqual(sliderValNode.textContent, '0px');
+
+        // Exit fullscreen -> restores delayed 48px padding (800 - 52 - 38 - 96 = 614px) and slider UI
+        controller.handleKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, false);
+        assert.strictEqual(state.isFullscreenPaddingZero, false);
+        assert.strictEqual(Number(sliderNode.value), 48, 'Branch A: exiting fullscreen must restore slider to 48');
+        assert.strictEqual(sliderValNode.textContent, '48px', 'Branch A: exiting fullscreen must restore label to "48px"');
+        assert.strictEqual(mainImgNode.style.maxHeight, '614px', 'Branch A: exiting fullscreen must refit image with 48px');
+
+        // Branch B (isLockedZero === false): Unlock override via slider drag in fullscreen -> external onChanged(52)
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+
+        controller.showUi();
+        sliderNode.dispatchEvent('mousedown');
+        sliderNode.value = '30';
+        sliderNode.dispatchEvent('input', { target: { value: '30' } });
+        sliderNode.dispatchEvent('change', { target: { value: '30' } });
+        sliderNode.dispatchEvent('mouseup');
+        assert.strictEqual(state.isFullscreenPaddingZero, false, 'Branch B: slider edit in fullscreen unlocks override');
+        assert.strictEqual(state.currentPadding, 30);
+        assert.strictEqual(mainImgNode.style.maxHeight, '650px', 'Branch B: UI-visible 30px fits 800-52-38-60=650px');
+
+        // External onChanged(52) arrives while unzoomed & unlocked in fullscreen -> updates UI & refits immediately
+        onChangedListener({ defaultPadding: { oldValue: 30, newValue: 52 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 52, 'Branch B: external onChanged must update state.currentPadding to 52');
+        assert.strictEqual(Number(sliderNode.value), 52, 'Branch B: slider UI must update to 52 when isLockedZero=false');
+        assert.strictEqual(sliderValNode.textContent, '52px', 'Branch B: slider label must update to "52px" when isLockedZero=false');
+        assert.strictEqual(mainImgNode.style.maxHeight, '606px', 'Branch B: unzoomed fullscreen must refit immediately to 800-52-38-104=606px');
+
+        controller.closeViewer();
+        timers.clearAll();
+      } finally {
+        mockDocument.querySelectorAll = origQuerySelectorAll;
+        global.Image = origImage;
+      }
+    });
+  });
+  console.log('✅ Test 36: REFACTOR-05 ADR-08 fullscreen external onChanged isLockedZero true/false branches verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
