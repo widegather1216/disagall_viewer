@@ -2673,6 +2673,197 @@ async function run() {
   });
   console.log('✅ Test 34: DEFECT-05 popup drag-echo, slow initial get, pagehide/visibilitychange flush & strict storage.set arity verified');
 
+  // 35. DEFECT-06: Orphan self-echo suppression, closeViewer() echo queue preservation, and touchcancel/window release guards
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      overlayNode,
+      sliderNode,
+      sliderValNode,
+      mockDocument,
+      mockWindow,
+    }) => {
+      const immersionCtrl = await import('../src/controller/immersion_controller.js');
+      const origQuerySelectorAll = mockDocument.querySelectorAll;
+      const origImage = global.Image;
+      const sampleBodyImg = createMockDomNode('defect06-body-img');
+      sampleBodyImg.tagName = 'IMG';
+      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=606';
+      sampleBodyImg.currentSrc = sampleBodyImg.src;
+      sampleBodyImg.alt = 'defect06';
+      sampleBodyImg.naturalWidth = 1000;
+      sampleBodyImg.naturalHeight = 2000;
+      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
+      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      sampleBodyImg.getAttribute = () => null;
+      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
+      global.Image = class {
+        set src(val) {
+          this._src = val;
+          if (typeof this.onload === 'function') this.onload();
+        }
+        get src() { return this._src; }
+      };
+
+      const runDebounceTask = () => {
+        const task = timers.getAll().find((t) => t.delay === CONFIG.PADDING_SAVE_DEBOUNCE_MS);
+        assert(task, 'Expected a pending 250ms padding debounce timer');
+        clearTimeout(task.id);
+        task.cb();
+      };
+
+      try {
+        let onChangedListener = null;
+        const syncWrites = [];
+        global.chrome = {
+          storage: {
+            sync: {
+              get(defaults, cb) {
+                cb({ ...defaults, defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+              },
+              set(payload) {
+                syncWrites.push(payload);
+              },
+            },
+            onChanged: {
+              addListener(fn) {
+                onChangedListener = fn;
+              },
+            },
+          },
+        };
+
+        // Case 1a: Debounce(30) echo arrives during slider drag, then change(30) re-writes same value (no 2nd Chrome onChanged),
+        // then popup switches 80 -> 30 -> orphan {seq, value:30} must NOT drop popup's 30
+        controller.initImmersionSettings();
+        controller.openViewer();
+        assert.strictEqual(typeof onChangedListener, 'function');
+
+        sliderNode.dispatchEvent('mousedown');
+        sliderNode.value = '30';
+        sliderNode.dispatchEvent('input', { target: { value: '30' } });
+        runDebounceTask();
+        assert.strictEqual(syncWrites[syncWrites.length - 1].defaultPadding, 30);
+
+        // Self-echo for debounce(30) arrives while still dragging
+        onChangedListener({ defaultPadding: { oldValue: 24, newValue: 30 } }, 'sync');
+
+        // Release at 30 -> change(30) fires; real Chrome does NOT emit a second onChanged for unchanged 30
+        sliderNode.dispatchEvent('change', { target: { value: '30' } });
+        sliderNode.dispatchEvent('mouseup');
+        assert.strictEqual(state.currentPadding, 30);
+
+        // Popup changes to 80, then back to 30
+        onChangedListener({ defaultPadding: { oldValue: 30, newValue: 80 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 80, 'Case 1a: popup 80 must apply');
+        onChangedListener({ defaultPadding: { oldValue: 80, newValue: 30 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 30, 'Case 1a: popup 80 -> 30 must NOT be dropped by orphan self-echo');
+        assert.strictEqual(sliderValNode.textContent, '30px');
+
+        // Case 1b: Debounce(42) -> change(42) BEFORE onChanged(42) arrives -> single onChanged(42) -> change(80) -> onChanged(80) -> popup 80 -> 42
+        sliderNode.dispatchEvent('mousedown');
+        sliderNode.value = '42';
+        sliderNode.dispatchEvent('input', { target: { value: '42' } });
+        runDebounceTask();
+        sliderNode.dispatchEvent('change', { target: { value: '42' } });
+        sliderNode.dispatchEvent('mouseup');
+        onChangedListener({ defaultPadding: { oldValue: 30, newValue: 42 } }, 'sync');
+        sliderNode.value = '80';
+        sliderNode.dispatchEvent('change', { target: { value: '80' } });
+        onChangedListener({ defaultPadding: { oldValue: 42, newValue: 80 } }, 'sync');
+        onChangedListener({ defaultPadding: { oldValue: 80, newValue: 42 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 42, 'Case 1b: popup 80 -> 42 must NOT be dropped after duplicate change(42)');
+        controller.closeViewer();
+        timers.clearAll();
+
+        // Case 2: closeViewer() (flushPaddingSave -> resetStorageSyncGuards) must preserve pendingSelfPaddingWrites for delayed echo defense
+        controller.initImmersionSettings();
+        controller.openViewer();
+        sliderNode.value = '60';
+        sliderNode.dispatchEvent('change', { target: { value: '60' } });
+        sliderNode.value = '80';
+        sliderNode.dispatchEvent('input', { target: { value: '80' } });
+        controller.closeViewer();
+        assert.strictEqual(state.currentPadding, 80, 'Case 2: closeViewer() must flush pending 80');
+
+        // Delayed superseded echo for 60 arrives after closeViewer()
+        onChangedListener({ defaultPadding: { oldValue: 24, newValue: 60 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 80, 'Case 2: delayed self-echo 60 after closeViewer() must NOT roll back 80');
+        onChangedListener({ defaultPadding: { oldValue: 60, newValue: 80 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 80);
+        onChangedListener({ defaultPadding: { oldValue: 80, newValue: 35 } }, 'sync');
+        assert.strictEqual(state.currentPadding, 35, 'Case 2: subsequent external change 35 after echo consumption must apply');
+        timers.clearAll();
+
+        // Case 3: touchcancel on slider & window touchend/touchcancel/blur release isSliderInteracting + no duplicate window listeners
+        controller.initImmersionSettings();
+        controller.openViewer();
+        assert.strictEqual(state.currentPadding, 24);
+        assert.strictEqual(state.autoHideUi, true);
+
+        const releaseEvents = [
+          { label: 'slider touchcancel', fire: () => sliderNode.dispatchEvent('touchcancel'), expectedPadding: 40 },
+          { label: 'window touchend', fire: () => mockWindow.dispatchEvent('touchend'), expectedPadding: 44 },
+          { label: 'window touchcancel', fire: () => mockWindow.dispatchEvent('touchcancel'), expectedPadding: 48 },
+          { label: 'window blur', fire: () => mockWindow.dispatchEvent('blur'), expectedPadding: 52 },
+        ];
+
+        for (const step of releaseEvents) {
+          overlayNode.dispatchEvent('mousemove', { screenX: 100, screenY: 100, movementX: 5, movementY: 5 });
+          assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false);
+
+          sliderNode.dispatchEvent('touchstart');
+          // While interacting, idle hide is deferred and onChanged is blocked
+          const idleWhileDragging = timers.getAll().find((t) => t.delay === CONFIG.UI_IDLE_TIMEOUT);
+          assert(idleWhileDragging);
+          clearTimeout(idleWhileDragging.id);
+          idleWhileDragging.cb();
+          assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false, `${step.label}: idle hide must defer during touchstart`);
+
+          const beforePad = state.currentPadding;
+          onChangedListener({ defaultPadding: { oldValue: beforePad, newValue: step.expectedPadding } }, 'sync');
+          assert.strictEqual(state.currentPadding, beforePad, `${step.label}: onChanged must defer during touchstart`);
+
+          // Release via touchcancel / window touchend / window touchcancel / window blur
+          step.fire();
+          const idleAfterRelease = timers.getAll().find((t) => t.delay === CONFIG.UI_IDLE_TIMEOUT);
+          assert(idleAfterRelease, `${step.label}: releasing must reschedule idle timer`);
+          clearTimeout(idleAfterRelease.id);
+          idleAfterRelease.cb();
+          assert.strictEqual(
+            overlayNode.classList.contains('disagall-idle'),
+            true,
+            `${step.label}: idle auto-hide must resume after release`
+          );
+
+          onChangedListener({ defaultPadding: { oldValue: beforePad, newValue: step.expectedPadding } }, 'sync');
+          assert.strictEqual(
+            state.currentPadding,
+            step.expectedPadding,
+            `${step.label}: external onChanged must resume after release`
+          );
+          timers.clearAll();
+        }
+
+        // Repeated bindImmersionEvents must not accumulate duplicate window listeners
+        let winAddCount = 0;
+        const origWinAdd = mockWindow.addEventListener;
+        mockWindow.addEventListener = (ev, fn) => {
+          winAddCount += 1;
+          origWinAdd(ev, fn);
+        };
+        immersionCtrl.bindImmersionEvents(overlayNode, sliderNode);
+        immersionCtrl.bindImmersionEvents(overlayNode, sliderNode);
+        mockWindow.addEventListener = origWinAdd;
+        assert.strictEqual(winAddCount, 0, 'Case 3: repeated bindImmersionEvents must not add duplicate window listeners');
+      } finally {
+        mockDocument.querySelectorAll = origQuerySelectorAll;
+        global.Image = origImage;
+      }
+    });
+  });
+  console.log('✅ Test 35: DEFECT-06 orphan self-echo suppression, closeViewer() echo preservation & touchcancel/window release verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
