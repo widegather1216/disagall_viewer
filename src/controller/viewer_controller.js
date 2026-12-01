@@ -144,7 +144,6 @@ export function closeViewer() {
   showUi();
   resetZoom();
   cancelZoomRaf();
-  cancelResizeRaf();
   exitFullscreenSafely();
 }
 

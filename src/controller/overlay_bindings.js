@@ -48,7 +48,7 @@ function applySliderPaddingInput(rawValue, sliderValEl) {
 function bindPaddingSlider(sliderEl, sliderValEl) {
   if (!sliderEl) return;
   sliderEl.addEventListener('input', (e) => {
-    if (applySliderPaddingInput(e.target.value, sliderValEl) === null) return;
+    if (applySliderPaddingInput(e?.target?.value ?? sliderEl.value, sliderValEl) === null) return;
     resetIdleTimer();
     schedulePaddingSave();
   });

@@ -73,10 +73,9 @@ function collectImgUrlCandidates(img) {
     const val = img.getAttribute?.(attr);
     if (val) candidates.push(val);
   }
-  if (img.dataset) {
-    for (const key of LAZY_DATASET_KEYS) {
-      if (img.dataset[key]) candidates.push(img.dataset[key]);
-    }
+  for (const key of LAZY_DATASET_KEYS) {
+    const val = img.dataset?.[key];
+    if (val) candidates.push(val);
   }
   const rawSrcAttr = img.getAttribute?.('src');
   const hasEmptySrcAttr = typeof rawSrcAttr === 'string' && rawSrcAttr.trim() === '';
