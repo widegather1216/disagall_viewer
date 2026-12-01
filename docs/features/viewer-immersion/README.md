@@ -12,7 +12,7 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, sto
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 8/8` Steps
-- **QA 통과율**: `14/16 (88%)` | **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `15/16 (94%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -58,9 +58,8 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, sto
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-28 / `systematic-debugger` / `viewer-immersion` `DEFECT-04` (`🔴 P0 Critical`) 해결 — `state.fullscreenFallbackTimer` 추가 및 `fullscreen_controller.js`(296줄)의 `hasObservedOsFullscreen` 조기 리셋 제거·non-Thenable `pendingEventRequest`/300ms 타임아웃 폴백·`webkitfullscreenchange`/`webkitfullscreenerror`/실패 후 ESC 복원 적용 및 `tests/immersion.test.js` Test 33(Case A~D) 추가
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `viewer-immersion` `DEFECT-05` (`🟠 P1 High`) 해결 — [`popup.js`](../../../popup.js) `writeStoragePayload()` 1인자 호출 분기, `createPopupSyncState()`(`isSliderDragging`·`pendingSliderValue`·키별 `dirty`/`onChangedApplied`) 기반 지연 `get`·드래그 중 `onChanged` 에코 방어, `window` `pagehide`/`document` `visibilitychange` 중복 방지 flush 적용 및 `tests/immersion.test.js` Test 34(Case 1~4) 추가
 - **남은 점검·수정 대상 핵심 파일**:
-  - [`popup.js`](../../../popup.js): 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set(payload, undefined)` 시그니처 불일치 (`DEFECT-05`)
   - [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer()` 에코 큐 파기, `touchcancel` 미바인딩 고착 (`DEFECT-06`)
   - [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`spec.md`](./spec.md), [`architecture.md`](./architecture.md): `ADR-08` `onChanged` `isLockedZero` 분기 테스트 및 문서 동기화 (`REFACTOR-05`)
 - **Recent Commits**:
@@ -70,11 +69,11 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, sto
   - `71ed177` - `docs(immersion): record ADR-08 fullscreen slider policy and handoff`
   - `e9d6215` - `test(immersion): verify fullscreen 0px slider sync and live unlock`
   - `68d93f0` - `feat(immersion): allow live padding slider override in fullscreen mode`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 🟡 Modified (Uncommitted changes — `popup.js`, `tests/immersion.test.js`, Living Wiki sync)
 - **실행 검증 명령 및 결과**:
-  - `npm run build && npm test && node --check src/controller/fullscreen_controller.js src/state.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 33/33·`immersion_e2e.test.js` 17/17·7개 스위트 전수 통과)
-  - 미해결 티켓 (`2 / 1` — `🚨 DEFECT: 2건`, `🧐 REFACTOR: 1건`)
+  - `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 34/34·`immersion_e2e.test.js` 17/17·7개 스위트 전수 통과)
+  - 미해결 티켓 (`1 / 1` — `🚨 DEFECT: 1건`, `🧐 REFACTOR: 1건`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 최우선 착수 대상: `viewer-immersion` [`DEFECT-05`](./verification.md#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) · [`DEFECT-06`](./verification.md#defect-06-storage_syncjs-%EA%B3%A0%EC%95%84-%EC%9E%90%EA%B8%B0-%EC%97%90%EC%BD%94%EB%A1%9C-%ED%96%A5%ED%9B%84-%ED%8C%9D%EC%97%85-%EB%B3%80%EA%B2%BD-%EC%98%81%EA%B5%AC-%EB%AC%B5%EC%82%B4-closeviewer-%EC%A7%81%ED%9B%84-%EC%97%90%EC%BD%94-%ED%81%90-%ED%8C%8C%EA%B8%B0-%EB%B0%8F-touchcancel-%EB%AF%B8%EB%B0%94%EC%9D%B8%EB%94%A9-%EA%B3%A0%EC%B0%A9) (`systematic-debugger` 위임).
+  - 최우선 착수 대상: `viewer-immersion` [`DEFECT-06`](./verification.md#defect-06-storage_syncjs-%EA%B3%A0%EC%95%84-%EC%9E%90%EA%B8%B0-%EC%97%90%EC%BD%94%EB%A1%9C-%ED%96%A5%ED%9B%84-%ED%8C%9D%EC%97%85-%EB%B3%80%EA%B2%BD-%EC%98%81%EA%B5%AC-%EB%AC%B5%EC%82%B4-closeviewer-%EC%A7%81%ED%9B%84-%EC%97%90%EC%BD%94-%ED%81%90-%ED%8C%8C%EA%B8%B0-%EB%B0%8F-touchcancel-%EB%AF%B8%EB%B0%94%EC%9D%B8%EB%94%A9-%EA%B3%A0%EC%B0%A9) (`systematic-debugger` 위임).
   - 사용자 컨펌 필요(`REFACTOR-05`): `spec.md#L39` `GM_setValue('autoHideUi', value)` Spec-Code Drift (① Userscript 메뉴 커맨드 저장 구현 vs ② 현행 읽기 전용 동작으로 `spec.md` 역갱신).
   - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 `src/ui/overlay_template.js#L31`)임.

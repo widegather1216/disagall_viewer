@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`2건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-04` 해결)
-- **인수 조건 통과율**: `14 / 16 Scenarios PASS (87.5%)` (`TC-HP-04`, `TC-BD-01` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 1건`
+- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-04`·`DEFECT-05` 해결)
+- **인수 조건 통과율**: `15 / 16 Scenarios PASS (93.8%)` (`TC-BD-01` `FAIL`)
+- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -44,7 +44,7 @@
 | `TC-HP-01` | Happy | 마우스 2.5초 미조작 시 UI 및 커서 자동 페이드아웃 후 마우스 이동 시 즉시 복원 | `AC-01` | `✅ PASS` | Chrome 157 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2500ms` 후 `.disagall-idle`, `opacity:0`/`cursor:none`, `mousemove` 즉시 복귀; [`tc-hp-01-active-visible.png`](./evidence/tc-hp-01-active-visible.png), [`tc-hp-01-idle-hidden.png`](./evidence/tc-hp-01-idle-hidden.png), [`happy-path-qa.log`](./evidence/happy-path-qa.log)) |
 | `TC-HP-02` | Happy | 단축키 `H`를 누를 때마다 UI 즉시 숨김/표시 토글 | `AC-02` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-pointer-events-none-%EC%A0%84%ED%99%98-%EC%8B%9C-disagall-header-mouseleave%EA%B0%80-ui-%EC%88%A8%EA%B9%80%EC%9D%84-%EC%A6%89%EC%8B%9C-%EC%B7%A8%EC%86%8C) (헤더 위 `H` 입력·합성 `mouseleave` 방어 확인; [`tc-hp-02-manual-hidden.png`](./evidence/tc-hp-02-manual-hidden.png)) |
 | `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-safari-webkit-%EB%B9%84-promise-fullscreen-api-%EB%B0%8F-exitfullscreen-%EC%8B%A4%ED%8C%A8-%EC%8B%9C-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B40px-%EC%97%AC%EB%B0%B1-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9-%EB%B0%8F-%ED%8F%B4%EB%B0%B1-%ED%83%88%EC%B6%9C-%EB%B6%88%EA%B0%80) (Safari 비-Promise `webkitRequestFullscreen`/`webkitExitFullscreen`, `exitFullscreen` 실패+ESC, 300ms 타임아웃 폴백 및 재차 `F` 탈출 검증) |
-| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `FAIL (DEFECT-05)` | [`DEFECT-05`](#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) (`popup.js` 드래그 중 지연 `onChanged`·초기 `get` 덮어쓰기, 닫힘 시 디바운스 유실, `storage.set` 2인자 `undefined` 시그니처; 이전 QA 증적: [`tc-hp-04-popup-toggle.png`](./evidence/tc-hp-04-popup-toggle.png)) |
+| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-popupjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%A7%80%EC%97%B0-onchanged%EC%B4%88%EA%B8%B0-storageget-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%8B%AB%ED%9E%98-%EC%8B%9C-%EB%94%94%EB%B0%94%EC%9A%B4%EC%8A%A4-%EC%9C%A0%EC%8B%A4-%EB%B0%8F-storageset-undefined-%EC%8B%9C%EA%B7%B8%EB%8B%88%EC%B2%98-%EB%B6%88%EC%9D%BC%EC%B9%98) (드래그 중 지연 `onChanged` 유예, 느린 초기 `get` 덮어쓰기 방지, `pagehide`/`visibilitychange` flush 및 `storage.set` 1인자 호출 검증; 이전 QA 증적: [`tc-hp-04-popup-toggle.png`](./evidence/tc-hp-04-popup-toggle.png)) |
 | `TC-BD-01` | Boundary | 패딩 슬라이더 드래그 중이거나 헤더 호버 중 2.5초 경과 시 숨김 유예 | `AC-01` | `FAIL (DEFECT-06)` | [`DEFECT-06`](#defect-06-storage_syncjs-%EA%B3%A0%EC%95%84-%EC%9E%90%EA%B8%B0-%EC%97%90%EC%BD%94%EB%A1%9C-%ED%96%A5%ED%9B%84-%ED%8C%9D%EC%97%85-%EB%B3%80%EA%B2%BD-%EC%98%81%EA%B5%AC-%EB%AC%B5%EC%82%B4-closeviewer-%EC%A7%81%ED%9B%84-%EC%97%90%EC%BD%94-%ED%81%90-%ED%8C%8C%EA%B8%B0-%EB%B0%8F-touchcancel-%EB%AF%B8%EB%B0%94%EC%9D%B8%EB%94%A9-%EA%B3%A0%EC%B0%A9) (`storage_sync.js` 고아 자기-에코로 향후 팝업 변경 묵살, `closeViewer` 에코 큐 조기 파기, `touchcancel` 미바인딩 고착; 이전 QA 증적: [`tc-bd-01-slider-deferred.png`](./evidence/tc-bd-01-slider-deferred.png)) |
 | `TC-BD-02` | Boundary | 사진 확대(Zoom > 1.0) 후 드래그 팬(Pan) 조작 중 마우스 커서 정상 유지 | `AC-01` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (200% 팬 드래그 중 2.7s 숨김 유예 및 `.disagall-ui-hidden` 상태 `:not([style*="grabbing"])` `grabbing` 커서 보존 확인; [`tc-bd-02-zoom-pan-dragging.png`](./evidence/tc-bd-02-zoom-pan-dragging.png)) |
 | `TC-NG-01` | Negative | 뷰어 비활성(`!active`) 상태에서 마우스 이동 또는 H/F 키 입력 시 오동작 방지 | `AC-02` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`!active` `mousemove`/H/F 무시, `INPUT`/`TEXTAREA`/`contentEditable`/조합키/외부 `dialog[open]` 차단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
@@ -79,14 +79,11 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/fullscreen_controller.js src/state.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 33/33 Test 33 Case A~D, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
 
 ### [DEFECT-05] `popup.js` 드래그 중 지연 `onChanged`·초기 `storage.get` 덮어쓰기, 닫힘 시 디바운스 유실 및 `storage.set(..., undefined)` 시그니처 불일치
-- **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Data Loss`
-- **발생 위치**: [`popup.js#L82-L85`](../../../popup.js#L82-L85), [`#L113-L137`](../../../popup.js#L113-L137), [`#L161-L187`](../../../popup.js#L161-L187), [`#L209-L230`](../../../popup.js#L209-L230)
-- **실증 여부**: `✅ Empirical Probe Reproduced`
-- **원인 및 타임라인**:
-  - ① 슬라이더 드래그 중 이전 250ms 디바운스(`40`)의 `onChanged` 에코가 드래그 중(`80`) `slider.value`를 `40`으로 되돌리고 이어지는 `change`가 `40`을 영구 저장. ② 느린 초기 `storage.sync.get`이 선행 사용자 조작을 구값으로 덮어씀. ③ `pagehide`/`visibilitychange` flush 부재로 250ms 이내 팝업 닫힘 시 변경값 유실. ④ `saveBooleanSetting`/`savePadding`이 콜백 생략 시에도 `storage.set(payload, undefined)`(`argc === 2`)를 호출해 엄격한 `optional function callback` 런타임에서 `TypeError` 발생.
-- **최소 수정 설계**:
-  - 로컬 수정 플래그·드래그/대기 타이머 중 `onChanged` 유예·`pagehide`/`visibilitychange` flush 추가 및 `typeof callback === 'function'`일 때만 2번째 인자 전달.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`popup.js`](../../../popup.js#L26-L424), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L2407-L2673)
+  - **원인 및 조치**: ① `writeStoragePayload()`로 `typeof callback === 'function'`일 때만 2번째 인자를 전달하고 생략 시 `storage.set(payload)` 1인자로 호출하도록 수정. ② `createPopupSyncState()`(`isSliderDragging`, `pendingSliderValue`/`hasPendingSliderSave()`, 키별 `dirty`·`onChangedApplied`)를 도입해 `applyInitialSettings()`가 로컬 수정·선행 `onChanged`·드래그/대기 중인 키의 지연 `storage.get` 덮어쓰기를 건너뛰고, `bindPopupSlider()`(`pointerdown`/`mousedown`/`touchstart` ↔ `change`/`mouseup`/`touchend`/`touchcancel`/`pointerup`/`pointercancel` 및 `window` 해제/`blur`)가 드래그 상태를 추적하며 `handleStorageChange()`가 `isSliderBusy(syncState)` 중 `defaultPadding` `onChanged` 에코를 유예하도록 수정. ③ `bindPopupFlushLifecycle()`으로 `window` `pagehide` 및 `document` `visibilitychange`(`hidden`)에서 미저장 디바운스 패딩을 1회만 즉시 flush하도록 수정.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 34/34 Test 34 Case 1~4, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
 
 ### [DEFECT-06] `storage_sync.js` 고아 자기-에코로 향후 팝업 변경 영구 묵살, `closeViewer()` 직후 에코 큐 파기 및 `touchcancel` 미바인딩 고착
 - **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Silent State Desync`
