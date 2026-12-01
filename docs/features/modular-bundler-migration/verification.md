@@ -2,9 +2,9 @@
 
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
-- **인수 조건 통과율**: `2 / 3 (66.7%)` · 테스트 매트릭스 `4 / 5 PASS` (`TC-HP-01` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건`
+- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-12-01 `DEFECT-02` 해결 완료)
+- **인수 조건 통과율**: `3 / 3 (100.0%)` · 테스트 매트릭스 `5 / 5 PASS` (`TC-HP-01` `PASS (Fixed in DEFECT-02)`)
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -29,7 +29,7 @@
 
 | ID | 구분 | 시나리오 요약 | 관련 AC | 검증 결과 (`⏳` / `PASS` / `FAIL`) | 비고 (티켓 링크) |
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
-| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `FAIL (DEFECT-02)` | [`DEFECT-02`](#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`background.js` Safari `sendMessage().catch` 크래시·중복 ID, `userscript.js` 클릭 이탈, Safari `Userscripts` `GM.*` 비동기 미지원) |
+| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`background.js` Safari 콜백/removeAll/`tab.id >= 0`, `userscript.js` 클릭 이탈 차단, Safari `Userscripts` `GM.*` 비동기 폴백 완료) |
 | `TC-HP-02` | Happy | `npm test` 실행 시 7개 단위·E2E 테스트 스위트 전원 통과 | `AC-02` | `PASS` | - |
 | `TC-HP-03` | Happy | `npm run pack` 실행 시 무결한 배포 ZIP 생성 | `AC-03` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-safari-%ED%99%95%EC%9E%A5-%EB%B2%88%EB%93%A4-v100-%EC%9E%A5%EA%B8%B0-%EB%AF%B8%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-userscript-%EB%9F%B0%EC%B2%98-css-%EB%88%84%EB%9D%BD) (`disagall_viewer.zip` 재생성 및 Safari 리소스 동기화 완료) |
 | `TC-BD-01` | Boundary | `content.css` 비어있거나 특수문자 포함 시 인라인 JSON 문자열 처리 | `AC-01` | `PASS` | - |
@@ -49,16 +49,14 @@
   - **회귀 테스트 결과**: `node tests/module_import.test.js` (`4/4 PASS`), `npm test` (5개 스위트 전량 `PASS`), `node tests/immersion_e2e.test.js` (`15/15 PASS`), `npm run build` (`PASS`), `npm run pack` (`PASS`), `node --check` (`PASS`)
 
 ### [DEFECT-02] 크로스 브라우저 확장/유저스크립트 접합부 결함 (`background.js` Safari 크래시·`userscript.js` 클릭 이탈·`GM.*` 미지원)
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
 - **심각도 & 유형**: 🟠 P1 High | `Crash / Cross-Browser Runtime Seam`
-- **발생 위치**: [`background.js#L2-L20`](../../../background.js#L2-L20), [`src/userscript.js#L47-L50`](../../../src/userscript.js#L47-L50), [`build.js#L15-L18`](../../../build.js#L15-L18), [`src/controller/storage_sync.js#L80-L86`](../../../src/controller/storage_sync.js#L80-L86), [`#L182-L188`](../../../src/controller/storage_sync.js#L182-L188)
-- **실증 여부**: `✅ Empirical Probe Reproduced`
-- **원인 및 메커니즘**:
-  - ① `background.js#L14-L17`이 `chrome.tabs.sendMessage(...)` 반환값 검증 없이 `.catch(...)`를 체이닝해 Safari Web Extension(`chrome.*` 콜백 기반 `undefined` 반환)에서 `TypeError` 크래시 및 `onInstalled` 업데이트 시 중복 ID `lastError`·`TAB_ID_NONE(-1)` 미방어.
-  - ② `src/userscript.js#L48-L50`이 `openViewerForImageTarget()` 반환값을 무시하고 `preventDefault()`/`stopPropagation()` 및 좌클릭·수정키 가드를 누락해 `<a>` 래핑 본문 이미지 클릭 시 페이지 이탈.
-  - ③ `SAFARI_GUIDE.md` 1순위 권장 앱 `quoid/userscripts`는 비동기 `GM.getValue`/`GM.setValue`만 지원하지만 `build.js` `@grant`와 `storage_sync.js`가 동기 `GM_*`만 지원해 설정 로드·저장이 무음 실패.
-- **최소 수정 설계**:
-  - `background.js` 콜백(`chrome.runtime.lastError` 처리)·`contextMenus.removeAll`·`tab.id >= 0` 가드 적용; `userscript.js` 좌클릭·무수정키 가드 및 `true` 반환 시 `preventDefault()`/`stopPropagation()`; `build.js` `@grant GM.getValue`/`GM.setValue` 및 `storage_sync.js` 비동기 `GM.*` 폴백 추가.
+- **발생 위치**: [`background.js#L2-L51`](../../../background.js#L2-L51), [`src/userscript.js#L47-L56`](../../../src/userscript.js#L47-L56), [`build.js#L15-L20`](../../../build.js#L15-L20), [`src/controller/storage_sync.js#L103-L120`](../../../src/controller/storage_sync.js#L103-L120), [`#L225-L234`](../../../src/controller/storage_sync.js#L225-L234)
+- **실증 여부**: `✅ Empirical Probe & Red-to-Green Reproduced`
+- **해결 내역**:
+  - **수정 파일**: [`background.js`](../../../background.js#L2-L51), [`src/userscript.js`](../../../src/userscript.js#L47-L56), [`build.js`](../../../build.js#L15-L20), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js#L103-L234), [`tests/module_import.test.js`](../../../tests/module_import.test.js#L75-L534) (+ 빌드 산출물 `content.js`, `disagall_viewer.user.js`, `safari_extension/.../Resources/` 동기화)
+  - **원인 및 조치**: ① `background.js` `onInstalled`에 `chrome.contextMenus.removeAll` 선행 제거 및 콜백 `chrome.runtime?.lastError` 확인을 적용하고, `onClicked`에 `tab && typeof tab.id === 'number' && tab.id >= 0` 가드와 콜백 기반 `sendMessage(..., cb)` + Thenable 확인 후 `.catch()` 체이닝을 적용함. ② `src/userscript.js` 캡처 `click` 리스너에 `defaultPrevented`·`button !== 0`·수정키(`metaKey`/`ctrlKey`/`shiftKey`/`altKey`) 무시 가드를 추가하고 `openViewerForImageTarget(e.target)`가 `true`일 때만 `preventDefault()`/`stopPropagation()`을 호출해 `<a>` 래핑 이미지 클릭 이탈을 차단함. ③ `build.js` `USERSCRIPT_BANNER`(및 `spec.md`)에 `@grant GM.getValue`·`@grant GM.setValue`를 추가하고 `src/controller/storage_sync.js`에 `Promise.all` 기반 `GM.getValue`(`seq === initialSettingsLoadSeq` 가드·`.catch` 무음 처리) 및 `GM.setValue`(Thenable `.catch` 방어) 폴백을 구현함(`DEFAULT_SETTINGS` 통합으로 292줄 유지).
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check background.js src/userscript.js build.js src/controller/storage_sync.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, `tests/module_import.test.js` Test 5~7 포함)
 
 ---
 

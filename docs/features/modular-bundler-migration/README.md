@@ -12,7 +12,7 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `4/5 (80%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `5/5 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,18 +40,19 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-28 / `deep-bug-hunter` & `clean-code-auditor` / `modular-bundler-migration` 합동 점검 및 티켓 발권 완료 (`DEFECT-02`, `REFACTOR-02` 등록)
-- **점검·증빙 대상 핵심 파일**:
-  - [`background.js`](../../../background.js): Safari Web Extension `chrome.tabs.sendMessage(...).catch` `TypeError` 크래시, `onInstalled` 중복 ID `lastError`, `TAB_ID_NONE` 미방어 (`DEFECT-02`)
-  - [`src/userscript.js`](../../../src/userscript.js), [`build.js`](../../../build.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `<a>` 래핑 이미지 클릭 이탈(`preventDefault`/`stopPropagation`·수정키 가드 누락), Safari `Userscripts` 비동기 `GM.getValue`/`GM.setValue` 미지원 (`DEFECT-02`) 및 매직 넘버 `1000`·DOM null 방어 (`REFACTOR-02`)
-  - [`package.json`](../../../package.json): `description` 배지 문자열 정리 및 `"license": "MIT"` 일치화 (`REFACTOR-02`)
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `modular-bundler-migration` `DEFECT-02`(🟠 P1) 해결 완료 (`background.js`, `src/userscript.js`, `build.js`, `src/controller/storage_sync.js`, `tests/module_import.test.js`)
+- **수정 및 검증 완료된 핵심 파일**:
+  - [`background.js`](../../../background.js): `onInstalled` `removeAll` 후 `create` 및 `lastError` 확인, `onClicked` `tab.id >= 0` 가드, 콜백 기반 `chrome.tabs.sendMessage(..., cb)` + Thenable `.catch` 분기 적용
+  - [`src/userscript.js`](../../../src/userscript.js): 캡처 `click` 리스너 `defaultPrevented`·`button !== 0`·수정키 가드 및 `openViewerForImageTarget()` `true` 반환 시 `preventDefault()`/`stopPropagation()` 적용
+  - [`build.js`](../../../build.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `@grant GM.getValue`/`GM.setValue` 선언 추가 및 `Promise.all` 비동기 `GM.getValue`(`initialSettingsLoadSeq` 가드·`.catch` 무음 처리)/`GM.setValue` 폴백 구현
+  - [`tests/module_import.test.js`](../../../tests/module_import.test.js): `DEFECT-02` 재현·회귀 검증(Test 5~7) 추가 및 `npm run build` 산출물(`content.js`, `disagall_viewer.user.js`, Safari Resources) 동기화
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm test` (7개 스위트 `PASS` — 기존 Mock 기준), `node -e` 프로브로 `background.js`/`userscript.js`/`GM.*` 실증 재현
+  - `npm run build && npm test && node --check background.js src/userscript.js build.js src/controller/storage_sync.js tests/module_import.test.js` (7개 스위트 전량 `PASS`)
 - **Recent Commits**:
   - `30d9caa` - `docs(bundler): register DEFECT-02 and REFACTOR-02 audit tickets`
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 🟡 Modified (`DEFECT-02` 수정 및 테스트·빌드 산출물 반영 — 커밋 대기)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 최우선 착수 대상: [`DEFECT-02`](./verification.md#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90) (`systematic-debugger` 위임).
+  - 남은 위생 티켓: [`REFACTOR-02`](./verification.md#refactor-02-userscriptjs-%EB%A7%A4%EC%A7%81-%EB%84%98%EB%B2%84dom-%EB%B0%A9%EC%96%B4-%EA%B0%80%EB%93%9C-%EB%B0%8F-packagejson-%EB%A9%94%ED%83%80%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A0%95%ED%95%A9%ED%99%94) (`systematic-debugger` 위임).
