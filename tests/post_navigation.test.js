@@ -5,25 +5,43 @@ const path = require('path');
 
 const DC_SAMPLE_PATH = path.join(__dirname, '..', 'dc_sample.html');
 
-function createPostNavMockDom() {
-  function makeClassList(classNameStr = '') {
-    const tokens = new Set(String(classNameStr).split(/\s+/).filter(Boolean));
+function createPostNavMockDom({
+  defaultSubjectText = '',
+  defaultHasPicIcon = false,
+} = {}) {
+  function makeClassList(initial = '') {
+    const raw = Array.isArray(initial) ? initial : String(initial).split(/\s+/);
+    const tokens = new Set(raw.filter(Boolean));
     return {
       contains: (c) => tokens.has(c),
       add: (...cs) => cs.forEach((c) => tokens.add(c)),
       remove: (...cs) => cs.forEach((c) => tokens.delete(c)),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (tokens.has(c)) {
+            tokens.delete(c);
+            return false;
+          }
+          tokens.add(c);
+          return true;
+        }
+        if (force) tokens.add(c);
+        else tokens.delete(c);
+        return Boolean(force);
+      },
     };
   }
 
   function makeDesktopRow({
-    className = 'ub-content',
+    isCurrent = false,
+    className = isCurrent ? 'ub-content crt>' : 'ub-content',
     numText = '',
-    subjectText = '',
+    subjectText = defaultSubjectText,
     href = '/mgallery/board/view/?id=digitalpicture&no=100',
     rawHref = href,
     title = '게시글',
-    hasCrtIcon = false,
-    hasPicIcon = false,
+    hasCrtIcon = isCurrent,
+    hasPicIcon = defaultHasPicIcon,
     extraSelectorMatches = [],
     innerHTML = '',
     dataset = {},
@@ -104,6 +122,7 @@ function createPostNavMockDom() {
 
   function createRoot({ desktopRows = [], mobileItems = [] } = {}) {
     return {
+      getElementById: () => null,
       querySelectorAll(sel) {
         if (sel.includes('table.gall_list')) return desktopRows;
         if (sel.includes('.gall-detail-lst')) return mobileItems;
@@ -732,84 +751,12 @@ async function runDefect03Tests() {
   const { navigatePost } = await import('../src/controller/viewer_controller.js');
   const { CONFIG } = await import('../src/config.js');
 
-  function makeClassList(classNameStr = '') {
-    const tokens = new Set(classNameStr.split(/\s+/).filter(Boolean));
-    return {
-      contains: (c) => tokens.has(c),
-      add: (c) => tokens.add(c),
-      remove: (c) => tokens.delete(c),
-    };
-  }
-
-  function makeDesktopRow({
-    className = 'ub-content',
-    numText = '',
-    subjectText = '사진',
-    href = '/mgallery/board/view/?id=digitalpicture&no=100',
-    rawHref = href,
-    title = '게시글',
-    hasCrtIcon = false,
-    hasPicIcon = true,
-    extraSelectorMatches = [],
-    innerHTML = '',
-    dataset = {},
-  }) {
-    const titLink = {
-      href,
-      textContent: title,
-      getAttribute: (name) => (name === 'href' ? rawHref : null),
-    };
-    const numEl = { textContent: numText };
-    const subjectEl = { textContent: subjectText };
-    const selectorSet = new Set(extraSelectorMatches);
-    if (hasCrtIcon) selectorSet.add('.crt_icon');
-    if (hasPicIcon) selectorSet.add('.icon_pic');
-
-    return {
-      className,
-      classList: makeClassList(className),
-      innerHTML,
-      dataset,
-      querySelector(sel) {
-        if (sel.includes('.gall_tit a')) return titLink;
-        if (sel === 'a') return titLink;
-        if (sel === '.gall_num') return numEl;
-        if (sel === '.gall_subject') return subjectEl;
-        for (const token of selectorSet) {
-          if (sel.includes(token)) return { className: token.replace(/^\./, '') };
-        }
-        return null;
-      },
-    };
-  }
-
-  function makeMobileItem({
-    className = '',
-    href = 'https://m.dcinside.com/board/digitalpicture/100',
-    rawHref = href,
-    title = '모바일 글',
-    subjectText = '',
-    extraSelectorMatches = [],
-  }) {
-    const link = {
-      href,
-      textContent: title,
-      getAttribute: (name) => (name === 'href' ? rawHref : null),
-    };
-    const selectorSet = new Set(extraSelectorMatches);
-    return {
-      className,
-      classList: makeClassList(className),
-      querySelector(sel) {
-        if (sel === 'a' || sel.includes('a:not')) return link;
-        if (subjectText && sel.includes('.gall_subject')) return { textContent: subjectText };
-        for (const token of selectorSet) {
-          if (sel.includes(token)) return { className: token.replace(/^\./, '') };
-        }
-        return null;
-      },
-    };
-  }
+  const {
+    makeDesktopRow,
+    makeMobileItem,
+    createRoot,
+    parseHtmlRowsToMockDom,
+  } = createPostNavMockDom({ defaultSubjectText: '사진', defaultHasPicIcon: true });
 
   const origWindow = global.window;
   const origDocument = global.document;
@@ -1004,34 +951,7 @@ async function runDefect03Tests() {
     // 9.4 Real src/parser/post_navigator.js integration against dc_sample.html
     if (fs.existsSync(DC_SAMPLE_PATH)) {
       const sampleHtml = fs.readFileSync(DC_SAMPLE_PATH, 'utf-8');
-      const trMatches = [...sampleHtml.matchAll(/<tr\s+class="ub-content\s*([^"]*)"[\s\S]*?<\/tr>/g)];
-      const sampleDomRows = trMatches.map((m) => {
-        const trHtml = m[0];
-        const trClass = `ub-content ${m[1]}`.trim();
-        const numMatch = trHtml.match(/<td\s+class="gall_num"[^>]*>([\s\S]*?)<\/td>/);
-        const numText = numMatch ? numMatch[1].replace(/<[^>]+>/g, '').trim() : '';
-        const subMatch = trHtml.match(/<td\s+class="gall_subject"[^>]*>([\s\S]*?)<\/td>/);
-        const subjectText = subMatch ? subMatch[1].replace(/<[^>]+>/g, '').trim() : '';
-        const linkMatch = trHtml.match(/<td\s+class="gall_tit[^"]*"[^>]*>[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-        const rawHref = linkMatch ? linkMatch[1] : '';
-        const title = linkMatch ? linkMatch[2].replace(/<[^>]+>/g, '').trim() : '';
-        const hasCrtIcon = trHtml.includes('crt_icon');
-        const hasPic = trHtml.includes('icon_pic') || trHtml.includes('icon_recomimg') || subjectText.includes('사진');
-        const hasAdIcon = trHtml.includes('icon_ad');
-
-        return makeDesktopRow({
-          className: trClass,
-          numText,
-          subjectText,
-          href: rawHref,
-          rawHref,
-          title,
-          hasCrtIcon,
-          hasPicIcon: hasPic,
-          extraSelectorMatches: hasAdIcon ? ['.icon_ad'] : [],
-          innerHTML: trHtml,
-        });
-      });
+      const { rows: sampleDomRows } = parseHtmlRowsToMockDom(sampleHtml);
 
       const sampleUrl = 'https://gall.dcinside.com/mgallery/board/view/?id=digitalpicture&no=1968506';
       global.document.querySelectorAll = (sel) => (sel.includes('table.gall_list') ? sampleDomRows : []);
@@ -1119,22 +1039,10 @@ async function runDefect04Tests() {
     elements: { ...state.elements },
   };
 
-  function makeClassList(initial = []) {
-    const set = new Set(initial);
-    return {
-      add: (...c) => c.forEach((n) => set.add(n)),
-      remove: (...c) => c.forEach((n) => set.delete(n)),
-      toggle: (n, force) => {
-        if (force === undefined) {
-          if (set.has(n)) { set.delete(n); return false; }
-          set.add(n); return true;
-        }
-        if (force) set.add(n); else set.delete(n);
-        return Boolean(force);
-      },
-      contains: (n) => set.has(n),
-    };
-  }
+  const {
+    makeClassList,
+    makeDesktopRow,
+  } = createPostNavMockDom({ defaultSubjectText: '사진', defaultHasPicIcon: true });
 
   function createDefect04Env() {
     const timeouts = new Map();
@@ -1361,27 +1269,6 @@ async function runDefect04Tests() {
       return img;
     }
 
-    function makeBoardRow({ numText, href, title, isCurrent = false }) {
-      const link = {
-        href,
-        textContent: title,
-        getAttribute: (n) => (n === 'href' ? href : null),
-      };
-      return {
-        className: isCurrent ? 'ub-content crt>' : 'ub-content',
-        classList: makeClassList(isCurrent ? ['ub-content', 'crt>'] : ['ub-content']),
-        dataset: {},
-        querySelector(sel) {
-          if (sel.includes('.gall_tit a')) return link;
-          if (sel === '.gall_num') return { textContent: numText };
-          if (sel === '.gall_subject') return { textContent: '사진' };
-          if (sel.includes('.crt_icon') && isCurrent) return { className: 'crt_icon' };
-          if (sel.includes('.icon_pic')) return { className: 'icon_pic' };
-          return null;
-        },
-      };
-    }
-
     return {
       doc,
       win,
@@ -1391,7 +1278,7 @@ async function runDefect04Tests() {
       navHistory,
       alertMessages,
       setBodyImages: (urls) => { bodyImages = urls.map(makeBodyImage); },
-      setBoardRows: (rows) => { boardRows = rows.map(makeBoardRow); },
+      setBoardRows: (rows) => { boardRows = rows.map((row) => makeDesktopRow(row)); },
       fakeSetTimeout: (fn, delay) => {
         const id = nextTimerId++;
         timeouts.set(id, { fn, delay });
@@ -1625,35 +1512,11 @@ async function runRefactor05Tests() {
   const prevElements = { ...state.elements };
   const prevToastTimer = state.toastTimer;
 
-  function makeClassList(classNameStr = '') {
-    const tokens = new Set(classNameStr.split(/\s+/).filter(Boolean));
-    return {
-      contains: (c) => tokens.has(c),
-      add: (c) => tokens.add(c),
-      remove: (c) => tokens.delete(c),
-    };
-  }
-
-  function makeRow({ numText = '', href, title = '게시글', isCurrent = false, hasPic = true }) {
-    const link = {
-      href,
-      textContent: title,
-      getAttribute: (name) => (name === 'href' ? href : null),
-    };
-    return {
-      className: isCurrent ? 'ub-content crt>' : 'ub-content',
-      classList: makeClassList(isCurrent ? 'ub-content crt>' : 'ub-content'),
-      dataset: {},
-      querySelector(sel) {
-        if (sel.includes('.gall_tit a') || sel === 'a') return link;
-        if (sel === '.gall_num') return { textContent: numText };
-        if (sel === '.gall_subject') return { textContent: '일반' };
-        if (sel.includes('.crt_icon') && isCurrent) return { className: 'crt_icon' };
-        if (sel.includes('.icon_pic') && hasPic) return { className: 'icon_pic' };
-        return null;
-      },
-    };
-  }
+  const {
+    makeClassList,
+    makeDesktopRow,
+    createRoot,
+  } = createPostNavMockDom({ defaultSubjectText: '일반', defaultHasPicIcon: true });
 
   let toastMessages = [];
   let assignedHref = null;
@@ -1679,7 +1542,7 @@ async function runRefactor05Tests() {
     global.clearTimeout = () => {};
 
     // 11.1 unavailable: no_list (empty board / null root)
-    global.document = { querySelectorAll: () => [] };
+    global.document = createRoot();
     global.window = {
       location: {
         origin: 'https://gall.dcinside.com',
@@ -1718,10 +1581,10 @@ async function runRefactor05Tests() {
 
     // 11.2 unavailable: current_not_found
     const rowsWithoutCurrent = [
-      makeRow({ numText: '200', href: '/mgallery/board/view/?id=pic&no=200', title: '다른 글 1' }),
-      makeRow({ numText: '199', href: '/mgallery/board/view/?id=pic&no=199', title: '다른 글 2' }),
+      makeDesktopRow({ numText: '200', href: '/mgallery/board/view/?id=pic&no=200', title: '다른 글 1' }),
+      makeDesktopRow({ numText: '199', href: '/mgallery/board/view/?id=pic&no=199', title: '다른 글 2' }),
     ];
-    global.document = { querySelectorAll: (sel) => (sel.includes('table.gall_list') ? rowsWithoutCurrent : []) };
+    global.document = createRoot({ desktopRows: rowsWithoutCurrent });
     const notFoundResult = getAdjacentPostUrl('down', true);
     assert.deepStrictEqual(notFoundResult, {
       ok: false,
@@ -1746,7 +1609,7 @@ async function runRefactor05Tests() {
       getAttribute: (name) => (name === 'href' ? (readCount <= 3 ? '/mgallery/board/view/?id=pic&no=99' : 'javascript:alert(1)') : null),
     };
     const mutatingRows = [
-      makeRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '현재 글', isCurrent: true }),
+      makeDesktopRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '현재 글', isCurrent: true }),
       {
         className: 'ub-content',
         classList: makeClassList('ub-content'),
@@ -1760,7 +1623,7 @@ async function runRefactor05Tests() {
         },
       },
     ];
-    global.document = { querySelectorAll: (sel) => (sel.includes('table.gall_list') ? mutatingRows : []) };
+    global.document = createRoot({ desktopRows: mutatingRows });
     const unsafeResult = getAdjacentPostUrl('down', true);
     assert.deepStrictEqual(unsafeResult, {
       ok: false,
@@ -1778,9 +1641,9 @@ async function runRefactor05Tests() {
 
     // 11.4 boundary: top & bottom
     const singleRows = [
-      makeRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '단일 현재 글', isCurrent: true }),
+      makeDesktopRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '단일 현재 글', isCurrent: true }),
     ];
-    global.document = { querySelectorAll: (sel) => (sel.includes('table.gall_list') ? singleRows : []) };
+    global.document = createRoot({ desktopRows: singleRows });
     assert.deepStrictEqual(getAdjacentPostUrl('up', true), {
       ok: false,
       status: 'boundary',
@@ -1796,11 +1659,11 @@ async function runRefactor05Tests() {
 
     // 11.5 found: normal target result
     const normalRows = [
-      makeRow({ numText: '101', href: '/mgallery/board/view/?id=pic&no=101', title: '  최신   글  ', hasPic: true }),
-      makeRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '현재 글', isCurrent: true }),
-      makeRow({ numText: '99', href: '/mgallery/board/view/?id=pic&no=99', title: '이전 일반 글', hasPic: false }),
+      makeDesktopRow({ numText: '101', href: '/mgallery/board/view/?id=pic&no=101', title: '  최신   글  ', hasPicIcon: true }),
+      makeDesktopRow({ numText: '', href: '/mgallery/board/view/?id=pic&no=100', title: '현재 글', isCurrent: true }),
+      makeDesktopRow({ numText: '99', href: '/mgallery/board/view/?id=pic&no=99', title: '이전 일반 글', hasPicIcon: false }),
     ];
-    global.document = { querySelectorAll: (sel) => (sel.includes('table.gall_list') ? normalRows : []) };
+    global.document = createRoot({ desktopRows: normalRows });
     assert.deepStrictEqual(getAdjacentPostUrl('up', true), {
       ok: true,
       status: 'found',
