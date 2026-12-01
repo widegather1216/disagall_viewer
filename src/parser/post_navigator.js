@@ -11,7 +11,9 @@ const NON_PHOTO_ICON_TOKENS = ['icon_txt', 'survey', 'notice', 'ad'];
 const NAV_UNAVAILABLE_MESSAGE = '이동할 수 있는 게시글 목록을 찾을 수 없습니다.';
 
 function getClassNameString(el) {
-  return typeof el?.className === 'string' ? el.className : '';
+  if (typeof el?.className === 'string') return el.className;
+  if (typeof el?.className?.baseVal === 'string') return el.className.baseVal;
+  return '';
 }
 
 function getTrimmedText(el) {
@@ -22,41 +24,89 @@ function queryPostTitleLink(row) {
   return row?.querySelector?.('.gall_tit a:not(.reply_numbox)') || row?.querySelector?.('a') || null;
 }
 
-export function extractPostNo(url, origin = (typeof window !== 'undefined' ? window.location?.origin : 'https://gall.dcinside.com')) {
-  if (!url) return null;
+function getDefaultOrigin() {
+  if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+    return window.location.origin;
+  }
+  return 'https://gall.dcinside.com';
+}
+
+function resolveNavigationBaseUrl(baseUrl) {
+  const candidates = [
+    baseUrl,
+    typeof window !== 'undefined' ? window.location?.href : null,
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : null,
+    'https://gall.dcinside.com/',
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'file:' || (parsed.origin && parsed.origin !== 'null')) {
+        return parsed.href;
+      }
+    } catch (e) {
+      // Ignore invalid candidate and continue to next fallback
+    }
+  }
+  return 'https://gall.dcinside.com/';
+}
+
+export function extractPostNo(url, origin = getDefaultOrigin()) {
+  if (typeof url !== 'string' || !url) return null;
+  const baseOrigin = origin && origin !== 'null' ? origin : 'https://gall.dcinside.com';
   try {
-    const parsed = new URL(url, origin);
+    const parsed = new URL(url, baseOrigin);
     const no = parsed.searchParams.get('no');
     if (no) return no;
-    const match = parsed.pathname.match(/\/(\d+)(?:\/|\?|$)/);
+    const match = parsed.pathname.match(/\/(\d+)\/?$/);
     if (match) return match[1];
   } catch (e) {
-    const match = url.match(/[?&]no=(\d+)/) || url.match(/\/(\d+)(?:\/|\?|$)/);
+    const match = url.match(/[?&]no=(\d+)/) || url.match(/\/(\d+)(?:\/?(?:[?#].*)?)$/);
     if (match) return match[1];
   }
   return null;
 }
 
-export function isSafeNavigationHref(rawHref) {
+export function isSafeNavigationHref(rawHref, baseUrl) {
   if (typeof rawHref !== 'string') return false;
   const trimmed = rawHref.trim();
   if (!trimmed || trimmed === '#') return false;
   // Strip ASCII control characters and whitespace to defeat scheme obfuscation (e.g. " JavaScript:", "java\tscript:")
   const normalized = trimmed.replace(/[\u0000-\u0020]+/g, '');
+  if (!normalized || normalized === '#') return false;
+  if (/^(?:\/\/|\\|\/\\)/.test(normalized)) return false;
   const schemeMatch = normalized.match(/^([a-z][a-z0-9+.-]*):/i);
-  if (schemeMatch) {
-    return ALLOWED_NAV_SCHEMES.has(schemeMatch[1].toLowerCase());
-  }
-  return true;
-}
-
-function isSafePostLink(link) {
-  if (!link || !link.href) return false;
-  const rawAttr = typeof link.getAttribute === 'function' ? link.getAttribute('href') : null;
-  if (rawAttr !== null && rawAttr !== undefined && !isSafeNavigationHref(rawAttr)) {
+  if (schemeMatch && !ALLOWED_NAV_SCHEMES.has(schemeMatch[1].toLowerCase())) {
     return false;
   }
-  return isSafeNavigationHref(link.href);
+
+  const resolvedBase = resolveNavigationBaseUrl(baseUrl);
+  try {
+    const baseParsed = new URL(resolvedBase);
+    const parsed = new URL(trimmed, baseParsed);
+    const scheme = parsed.protocol.replace(/:$/, '').toLowerCase();
+    if (!ALLOWED_NAV_SCHEMES.has(scheme)) return false;
+    if (scheme === 'file') {
+      return baseParsed.protocol === 'file:';
+    }
+    if (parsed.origin === baseParsed.origin) return true;
+    const hostname = parsed.hostname.toLowerCase();
+    return hostname === 'dcinside.com' || hostname.endsWith('.dcinside.com');
+  } catch (e) {
+    return false;
+  }
+}
+
+function isSafePostLink(link, baseUrl) {
+  if (!link || !link.href) return false;
+  const rawAttr = typeof link.getAttribute === 'function' ? link.getAttribute('href') : null;
+  if (rawAttr !== null && rawAttr !== undefined && !isSafeNavigationHref(rawAttr, baseUrl)) {
+    return false;
+  }
+  return isSafeNavigationHref(link.href, baseUrl);
 }
 
 function hasClassToken(el, token) {
@@ -76,46 +126,48 @@ function isExcludedPostElement(el, numText = '', subjectText = '') {
   return EXCLUDED_NUM_TEXTS.has(numText) || EXCLUDED_SUBJECT_TEXTS.has(subjectText);
 }
 
-export function isDesktopPostRowValid(tr, currentPostNo) {
+export function isDesktopPostRowValid(tr, currentPostNo, baseUrl) {
   if (!tr) return false;
   const titLink = queryPostTitleLink(tr);
-  if (!isSafePostLink(titLink)) return false;
+  if (!isSafePostLink(titLink, baseUrl)) return false;
 
   const numText = getTrimmedText(tr.querySelector?.('.gall_num'));
   const subjectText = getTrimmedText(tr.querySelector?.('.gall_subject'));
   if (isExcludedPostElement(tr, numText, subjectText)) return false;
 
+  const postNoOrigin = baseUrl ? resolveNavigationBaseUrl(baseUrl) : getDefaultOrigin();
   const isCurrentPost =
     hasClassToken(tr, 'crt') ||
     getClassNameString(tr).includes('crt') ||
     Boolean(tr.querySelector?.('.crt_icon')) ||
-    Boolean(currentPostNo && (tr.dataset?.no === currentPostNo || extractPostNo(titLink.href) === currentPostNo));
+    Boolean(currentPostNo && (tr.dataset?.no === currentPostNo || extractPostNo(titLink.href, postNoOrigin) === currentPostNo));
 
   if (isCurrentPost) return true;
   return Boolean(numText) && !isNaN(Number(numText));
 }
 
-export function isMobilePostItemValid(li) {
+export function isMobilePostItemValid(li, baseUrl) {
   if (!li) return false;
   const link = li.querySelector?.('a');
-  if (!isSafePostLink(link)) return false;
+  if (!isSafePostLink(link, baseUrl)) return false;
 
   const numText = getTrimmedText(li.querySelector?.('.gall_num'));
   const subjectText = getTrimmedText(li.querySelector?.('.gall_subject, .subject-txt'));
   return !isExcludedPostElement(li, numText, subjectText);
 }
 
-export function getValidPostRows(currentPostNo, root = (typeof document !== 'undefined' ? document : null)) {
+export function getValidPostRows(currentPostNo, root = (typeof document !== 'undefined' ? document : null), baseUrl) {
   if (!root || !root.querySelectorAll) return [];
   const tableRows = Array.from(root.querySelectorAll('table.gall_list tbody tr.ub-content, .gall_listwrap table tbody tr.ub-content'));
   if (tableRows.length > 0) {
-    return tableRows.filter((tr) => isDesktopPostRowValid(tr, currentPostNo));
+    return tableRows.filter((tr) => isDesktopPostRowValid(tr, currentPostNo, baseUrl));
   }
   const mobileItems = Array.from(root.querySelectorAll('.gall-detail-lst li, .gall-thum-btm li'));
-  return mobileItems.filter(isMobilePostItemValid);
+  return mobileItems.filter((li) => isMobilePostItemValid(li, baseUrl));
 }
 
-export function findCurrentPostRowIndex(validRows, currentPostNo) {
+export function findCurrentPostRowIndex(validRows, currentPostNo, baseUrl) {
+  const postNoOrigin = baseUrl ? resolveNavigationBaseUrl(baseUrl) : getDefaultOrigin();
   return validRows.findIndex((row) => {
     if (hasClassToken(row, 'crt') || getClassNameString(row).includes('crt') || row.querySelector?.('.crt_icon')) {
       return true;
@@ -124,7 +176,7 @@ export function findCurrentPostRowIndex(validRows, currentPostNo) {
     if (row.dataset?.no === currentPostNo) return true;
     if (getTrimmedText(row.querySelector?.('.gall_num')) === currentPostNo) return true;
     const titLink = queryPostTitleLink(row);
-    return Boolean(titLink && extractPostNo(titLink.href) === currentPostNo);
+    return Boolean(titLink && extractPostNo(titLink.href, postNoOrigin) === currentPostNo);
   });
 }
 
@@ -167,9 +219,9 @@ function findTargetPostIndex(validRows, currentIdx, step, preferPhotos) {
   return { targetIdx: nextIdx, hasPhoto: hasPhotoAttachment(validRows[nextIdx]) };
 }
 
-function buildFoundPostResult(targetRow, hasPhoto = hasPhotoAttachment(targetRow)) {
+function buildFoundPostResult(targetRow, hasPhoto = hasPhotoAttachment(targetRow), baseUrl) {
   const targetLink = queryPostTitleLink(targetRow);
-  if (!targetLink || !isSafePostLink(targetLink)) {
+  if (!targetLink || !isSafePostLink(targetLink, baseUrl)) {
     return createUnavailableResult('unsafe_url');
   }
   const targetTitle = getTrimmedText(targetLink).replace(/\s+/g, ' ');
@@ -191,11 +243,12 @@ export function getAdjacentPostUrl(
   if (direction !== 'up' && direction !== 'down') {
     return createUnavailableResult('invalid_direction');
   }
-  const currentPostNo = extractPostNo(currentUrl);
-  const validRows = getValidPostRows(currentPostNo, root);
+  const baseUrl = typeof currentUrl === 'string' && currentUrl.trim() ? currentUrl : undefined;
+  const currentPostNo = extractPostNo(currentUrl, baseUrl ? resolveNavigationBaseUrl(baseUrl) : getDefaultOrigin());
+  const validRows = getValidPostRows(currentPostNo, root, baseUrl);
   if (validRows.length === 0) return createUnavailableResult('no_list');
 
-  const currentIdx = findCurrentPostRowIndex(validRows, currentPostNo);
+  const currentIdx = findCurrentPostRowIndex(validRows, currentPostNo, baseUrl);
   if (currentIdx === -1) return createUnavailableResult('current_not_found');
 
   const step = direction === 'up' ? -1 : 1;
@@ -206,5 +259,5 @@ export function getAdjacentPostUrl(
       : { ok: false, status: 'boundary', error: 'bottom', message: '목록의 마지막 글입니다.' };
   }
 
-  return buildFoundPostResult(validRows[targetIdx], hasPhoto);
+  return buildFoundPostResult(validRows[targetIdx], hasPhoto, baseUrl);
 }
