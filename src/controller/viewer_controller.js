@@ -1,4 +1,5 @@
 // Main Viewer Controller and Lifecycle for Disagall Viewer
+import { CONFIG } from '../config.js';
 import { state } from '../state.js';
 import { getBestImgUrl, POST_BODY_CONTAINER_SELECTORS, isPostBodyImage } from '../parser/image_parser.js';
 import {
@@ -181,7 +182,7 @@ export function clearQuickLauncherTimer() {
   state.quickLauncherTimer = null;
 }
 
-export function scheduleQuickLauncherFallback(fn, delayMs = 1000) {
+export function scheduleQuickLauncherFallback(fn, delayMs = CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS) {
   if (typeof fn !== 'function') return;
   clearQuickLauncherTimer();
   let fired = false;

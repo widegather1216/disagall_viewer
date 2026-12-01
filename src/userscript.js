@@ -1,4 +1,5 @@
 // Disagall Viewer - Safari / Tampermonkey Userscript Entry
+import { CONFIG } from './config.js';
 import {
   openViewer,
   initViewerBase,
@@ -18,12 +19,14 @@ import {
     } else {
       const style = document.createElement('style');
       style.textContent = __INJECTED_CSS__;
-      document.head.appendChild(style);
+      const styleTarget = document.head || document.documentElement;
+      if (styleTarget) styleTarget.appendChild(style);
     }
   }
 
   // Floating Quick Launcher Button
   function initQuickLauncher() {
+    if (!document.body) return;
     if (!hasPostBodyContainer()) return;
     if (document.getElementById('disagall-quick-launcher')) return;
 
@@ -65,7 +68,7 @@ import {
   } else {
     initQuickLauncher();
   }
-  scheduleQuickLauncherFallback(initQuickLauncher, 1000);
+  scheduleQuickLauncherFallback(initQuickLauncher, CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS);
 
   // Initialize base listeners and auto-open
   initViewerBase();
