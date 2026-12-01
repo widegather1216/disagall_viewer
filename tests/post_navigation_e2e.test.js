@@ -786,6 +786,27 @@ async function run() {
     envMob.win.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
     timersMob.advanceBy(150);
     assert.deepStrictEqual(envMob.navigatedUrls, ['/m/5000'], 'TC-BD-02: Mobile .gall-detail-lst must skip AD/text and target 5000');
+
+    // Mobile numeric gallery ID (/board/2024/5002)
+    const numericMobileItems = [
+      { href: 'https://m.dcinside.com/board/2024/5003', title: '숫자갤 위 글', hasPhotoIcon: true },
+      { href: 'https://m.dcinside.com/board/2024/5002', title: '숫자갤 현재 글', hasPhotoIcon: true },
+      { href: 'https://m.dcinside.com/board/2024/5000', title: '숫자갤 아래 글', hasPhotoIcon: true },
+    ];
+    const timersNumMob = createFakeTimerEnv();
+    const envNumMob = createPostNavDomEnvironment({
+      currentUrl: 'https://m.dcinside.com/board/2024/5002',
+      mobileItems: numericMobileItems,
+    });
+    loadContentBundle(envNumMob, timersNumMob);
+    envNumMob.win.postMessage({ action: 'disagall_test_open' }, '*');
+    envNumMob.win.dispatchEvent({ type: 'keydown', key: 'ArrowUp' });
+    timersNumMob.advanceBy(150);
+    assert.deepStrictEqual(
+      envNumMob.navigatedUrls,
+      ['https://m.dcinside.com/board/2024/5003'],
+      'TC-BD-02: Numeric gallery ID mobile URL must match current post 5002 and navigate to 5003'
+    );
     console.log('✅ TC-BD-02 PASS: Adjacent non-photo fallback & mobile .gall-detail-lst navigation verified');
   }
 
@@ -956,6 +977,8 @@ async function run() {
   // --- TC-NG-02: Disguised notice/AD/survey & unsafe schemes + Unavailable result ---
   {
     const maliciousRows = [
+      { numText: '8007', subjectText: '일반', href: 'https://evil.com/phish', title: '외부 피싱' },
+      { numText: '8006', subjectText: '일반', href: '//evil.com/phish', title: '프로토콜 상대 리다이렉트' },
       { numText: '8005', subjectText: '일반', href: '/safe?no=8005', title: '위장 공지', className: 'notice_custom' },
       { numText: '8004', subjectText: '일반', href: 'javascript:alert(1)', title: 'JS XSS' },
       { numText: '8003', subjectText: '일반', href: 'java\tscript:alert(2)', title: 'Tab JS XSS' },
@@ -963,6 +986,9 @@ async function run() {
       { numText: '8001', subjectText: '일반', href: '/safe?no=8001', title: '마커 광고', markerClass: 'sp-ad' },
       { numText: '8000', subjectText: '일반', href: 'data:text/html,<script>alert(3)</script>', title: 'Data URI' },
       { numText: '7999', subjectText: '일반', href: '#', title: 'Hash' },
+      { numText: '7998', subjectText: '일반', href: '\\\\evil.com/phish', title: '백슬래시 리다이렉트' },
+      { numText: '7997', subjectText: '일반', href: 'https://dcinside.com.evil.com/board', title: '도메인 사칭 1' },
+      { numText: '7996', subjectText: '일반', href: 'https://evil-dcinside.com/board', title: '도메인 사칭 2' },
     ];
     const timersMal = createFakeTimerEnv();
     const envMal = createPostNavDomEnvironment({

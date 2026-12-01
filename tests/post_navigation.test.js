@@ -1833,12 +1833,206 @@ async function runRefactor05Tests() {
   }
 }
 
+// Test 12: DEFECT-05 cross-origin Open Redirect, mobile numeric gallery ID extractPostNo & SVGAnimatedString.baseVal
+async function runDefect05Tests() {
+  const {
+    extractPostNo,
+    isSafeNavigationHref,
+    isDesktopPostRowValid,
+    isMobilePostItemValid,
+    hasPhotoAttachment,
+    getAdjacentPostUrl,
+  } = await import('../src/parser/post_navigator.js');
+
+  const {
+    makeDesktopRow,
+    makeMobileItem,
+    createRoot,
+  } = createPostNavMockDom();
+
+  const origWindow = global.window;
+
+  try {
+    // Ensure unit tests pass without mutating global.window.location
+    delete global.window;
+
+    // 12.1 Cross-origin Open Redirect & obfuscated redirect blocking
+    const dcBase = 'https://gall.dcinside.com/mgallery/board/view/?id=digitalpicture&no=1968506';
+    const blockedUrls = [
+      'https://evil.com',
+      'https://evil.com/phish',
+      'http://evil.com/phish',
+      '//evil.com',
+      '//evil.com/phish',
+      '\\\\evil.com',
+      '\\\\evil.com/phish',
+      '/\\evil.com',
+      'https://dcinside.com.evil.com/board/view/?id=pic&no=1',
+      'https://evil-dcinside.com/board/view/?id=pic&no=1',
+      'https://gall.dcinside.com@evil.com/phish',
+      'file:///etc/passwd',
+    ];
+    for (const url of blockedUrls) {
+      assert.strictEqual(
+        isSafeNavigationHref(url, dcBase),
+        false,
+        `DEFECT-05: must block Open Redirect / cross-origin / file URL: ${url}`
+      );
+      assert.strictEqual(
+        isDesktopPostRowValid(makeDesktopRow({ numText: '100', href: url, rawHref: url }), '99'),
+        false,
+        `DEFECT-05: desktop row must block unsafe href: ${url}`
+      );
+      assert.strictEqual(
+        isMobilePostItemValid(makeMobileItem({ href: url, rawHref: url })),
+        false,
+        `DEFECT-05: mobile item must block unsafe href: ${url}`
+      );
+    }
+
+    // 12.2 Allowed same-origin (127.0.0.1), *.dcinside.com, and file: only when base is file:
+    assert.strictEqual(
+      isSafeNavigationHref('http://127.0.0.1/test_page_2.html?no=1002', 'http://127.0.0.1/test_page.html?no=1003'),
+      true,
+      'DEFECT-05: same-origin http://127.0.0.1 must be allowed when base is http://127.0.0.1'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('http://127.0.0.1:18080/test_page_2.html?no=1002', 'http://127.0.0.1:18080/test_page.html?no=1003'),
+      true,
+      'DEFECT-05: same-origin http://127.0.0.1:18080 must be allowed'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('http://127.0.0.1/test_page_2.html?no=1002', dcBase),
+      false,
+      'DEFECT-05: http://127.0.0.1 must be blocked when base is dcinside.com'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('https://m.dcinside.com/board/2024/1968506', dcBase),
+      true,
+      'DEFECT-05: *.dcinside.com subdomain must be allowed'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('https://dcinside.com/board/view/?id=pic&no=1', dcBase),
+      true,
+      'DEFECT-05: apex dcinside.com must be allowed'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('file:///Users/test/post2.html', 'file:///Users/test/post1.html'),
+      true,
+      'DEFECT-05: file: URL must be allowed when base is file:'
+    );
+    assert.strictEqual(
+      isSafeNavigationHref('file:///Users/test/post2.html', 'http://127.0.0.1/test_page.html'),
+      false,
+      'DEFECT-05: file: URL must be blocked when base is http:'
+    );
+
+    // Same-origin getAdjacentPostUrl without mutating window.location
+    const localSameOriginRoot = createRoot({
+      desktopRows: [
+        makeDesktopRow({ className: 'ub-content crt>', numText: '', href: 'http://127.0.0.1:18080/test_page.html?no=1003', hasCrtIcon: true, hasPicIcon: true }),
+        makeDesktopRow({ numText: '1002', href: 'http://127.0.0.1:18080/test_page_2.html?no=1002', title: '로컬 다음 글', hasPicIcon: true }),
+        makeDesktopRow({ numText: '1001', href: 'https://evil.com/phish', title: '외부 피싱 글', hasPicIcon: true }),
+      ],
+    });
+    const localNavRes = getAdjacentPostUrl('down', true, 'http://127.0.0.1:18080/test_page.html?no=1003', localSameOriginRoot);
+    assert.strictEqual(localNavRes.ok, true, 'DEFECT-05: getAdjacentPostUrl must pass currentUrl as baseUrl for same-origin');
+    assert.strictEqual(localNavRes.url, 'http://127.0.0.1:18080/test_page_2.html?no=1002');
+
+    const localBlockedRoot = createRoot({
+      desktopRows: [
+        makeDesktopRow({ className: 'ub-content crt>', numText: '', href: 'http://127.0.0.1:18080/test_page.html?no=1003', hasCrtIcon: true, hasPicIcon: true }),
+        makeDesktopRow({ numText: '1002', href: 'https://evil.com/phish', title: '피싱 글', hasPicIcon: true }),
+      ],
+    });
+    const localBlockedRes = getAdjacentPostUrl('down', true, 'http://127.0.0.1:18080/test_page.html?no=1003', localBlockedRoot);
+    assert.deepStrictEqual(localBlockedRes, {
+      ok: false,
+      status: 'boundary',
+      error: 'bottom',
+      message: '목록의 마지막 글입니다.',
+    }, 'DEFECT-05: cross-origin row must be excluded using currentUrl base without window.location');
+
+    // 12.3 Mobile numeric gallery ID extractPostNo
+    assert.strictEqual(
+      extractPostNo('https://m.dcinside.com/board/2024/1968506'),
+      '1968506',
+      'DEFECT-05: mobile numeric gallery ID must extract post number 1968506'
+    );
+    assert.strictEqual(
+      extractPostNo('https://m.dcinside.com/board/2024/1968506/'),
+      '1968506',
+      'DEFECT-05: trailing slash mobile numeric gallery ID must extract 1968506'
+    );
+    assert.strictEqual(
+      extractPostNo('https://m.dcinside.com/board/2024/1968506?recommend=1'),
+      '1968506',
+      'DEFECT-05: mobile numeric gallery ID with query must extract 1968506'
+    );
+    const mobileNumericRoot = createRoot({
+      mobileItems: [
+        makeMobileItem({ href: 'https://m.dcinside.com/board/2024/1968507', title: '최신 글', extraSelectorMatches: ['.sp-lst-img'] }),
+        makeMobileItem({ href: 'https://m.dcinside.com/board/2024/1968506', title: '현재 글' }),
+        makeMobileItem({ href: 'https://m.dcinside.com/board/2024/1968505', title: '이전 글', extraSelectorMatches: ['.sp-lst-img'] }),
+      ],
+    });
+    const mobileNumericUp = getAdjacentPostUrl('up', true, 'https://m.dcinside.com/board/2024/1968506', mobileNumericRoot);
+    assert.strictEqual(mobileNumericUp.ok, true);
+    assert.strictEqual(mobileNumericUp.url, 'https://m.dcinside.com/board/2024/1968507');
+
+    // 12.4 SVGAnimatedString.baseVal in hasPhotoAttachment()
+    const svgTextRow = makeDesktopRow({
+      numText: '101',
+      href: '/mgallery/board/view/?id=pic&no=101',
+      title: 'SVG 텍스트 글',
+      extraSelectorMatches: [{ selector: '.icon_img', el: { className: { baseVal: 'icon_img icon_txt', animVal: 'icon_img icon_txt' } } }],
+    });
+    assert.strictEqual(
+      hasPhotoAttachment(svgTextRow),
+      false,
+      'DEFECT-05: <svg class="icon_img icon_txt"> (SVGAnimatedString.baseVal) must return false'
+    );
+
+    const svgPhotoRow = makeDesktopRow({
+      numText: '100',
+      href: '/mgallery/board/view/?id=pic&no=100',
+      title: 'SVG 사진 글',
+      extraSelectorMatches: [{ selector: '.icon_img', el: { className: { baseVal: 'icon_img', animVal: 'icon_img' } } }],
+    });
+    assert.strictEqual(
+      hasPhotoAttachment(svgPhotoRow),
+      true,
+      'DEFECT-05: <svg class="icon_img"> (SVGAnimatedString.baseVal) must return true'
+    );
+
+    const svgSkipRoot = createRoot({
+      desktopRows: [
+        makeDesktopRow({ className: 'ub-content crt>', numText: '', href: '/mgallery/board/view/?id=pic&no=102', hasCrtIcon: true, hasPicIcon: true }),
+        svgTextRow,
+        svgPhotoRow,
+      ],
+    });
+    const svgSkipRes = getAdjacentPostUrl('down', true, 'https://gall.dcinside.com/mgallery/board/view/?id=pic&no=102', svgSkipRoot);
+    assert.strictEqual(svgSkipRes.ok, true);
+    assert.strictEqual(svgSkipRes.url, '/mgallery/board/view/?id=pic&no=100', 'DEFECT-05: preferPhotos must skip <svg class="icon_img icon_txt"> row');
+
+    console.log('✅ Test 12: DEFECT-05 Open Redirect, mobile numeric gallery ID & SVGAnimatedString.baseVal passed');
+  } finally {
+    if (origWindow === undefined) {
+      delete global.window;
+    } else {
+      global.window = origWindow;
+    }
+  }
+}
+
 Promise.resolve()
   .then(() => runParserUnitTests())
   .then(() => runDefect02Tests())
   .then(() => runDefect03Tests())
   .then(() => runDefect04Tests())
   .then(() => runRefactor05Tests())
+  .then(() => runDefect05Tests())
   .then(() => {
     console.log('\n🎉 ALL UNIT & INTEGRATION TESTS PASSED SUCCESSFULLY! 🎉');
   })
