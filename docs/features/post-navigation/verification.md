@@ -2,9 +2,9 @@
 
 # 🧪 [post-navigation] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-05`·`REFACTOR-16` 해결 완료)
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 전체 티켓 해결 완료)
 - **인수 조건 통과율**: `11 / 11 Scenarios PASS (100.0%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -142,8 +142,10 @@
 
 ### [REFACTOR-17] `tests/post_navigation.test.js` 내 Mock DOM·HTML 파서 헬퍼 4중 중복 통합
 - **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`tests/post_navigation.test.js#L9-L151`](../../../tests/post_navigation.test.js#L9-L151), [`#L735-L812`](../../../tests/post_navigation.test.js#L735-L812), [`#L1005-L1034`](../../../tests/post_navigation.test.js#L1005-L1034), [`#L1122-L1137`](../../../tests/post_navigation.test.js#L1122-L1137), [`#L1364-L1383`](../../../tests/post_navigation.test.js#L1364-L1383), [`#L1628-L1656`](../../../tests/post_navigation.test.js#L1628-L1656)
-- **위반 규칙**: 중복 로직 (테스트 파일 1,848줄 비대화)
-- **발견된 문제**: 상단 통합 팩토리 `createPostNavMockDom()`이 존재함에도 `runDefect03Tests`/`runDefect04Tests`/`runRefactor05Tests`에 `makeClassList`/`makeRow`/`makeMobileItem`/`dc_sample.html` 정규식 파서가 2~4회 중복 구현됨.
-- **권장 개선안**: 상단 공용 팩토리를 확장·재사용하도록 중복 헬퍼 통합 정리.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **위치**: [`tests/post_navigation.test.js#L8-L170`](../../../tests/post_navigation.test.js#L8-L170), [`#L741-L1004`](../../../tests/post_navigation.test.js#L741-L1004), [`#L1006-L1499`](../../../tests/post_navigation.test.js#L1006-L1499), [`#L1501-L1698`](../../../tests/post_navigation.test.js#L1501-L1698)
+- **위반 규칙**: 중복 로직 (테스트 파일 2,042줄 비대화)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`post_navigation.test.js`](../../../tests/post_navigation.test.js#L8-L170)
+  - **원인 및 조치**: 상단 공용 팩토리 `createPostNavMockDom({ defaultSubjectText, defaultHasPicIcon })`의 `makeClassList()`(문자열·배열 및 `toggle()` 통합), `makeDesktopRow()`(`isCurrent` 지원), `createRoot()`(`getElementById` 포함)를 확장하고, `runDefect03Tests`·`runDefect04Tests`·`runRefactor05Tests`에 중복 구현되어 있던 로컬 `makeClassList`/`makeDesktopRow`/`makeBoardRow`/`makeRow`/`makeMobileItem` 및 `dc_sample.html` 인라인 정규식 파서를 상단 공용 팩토리·`parseHtmlRowsToMockDom()` 호출로 통합함(2,042줄 → 1,905줄, Test 1~12 단언 100% 보존).
+  - **회귀 테스트 결과**: `npm test && node --check tests/post_navigation.test.js` (`PASS` — 7개 스위트 전체, `post_navigation.test.js` 12/12, `post_navigation_e2e.test.js` 11/11)
