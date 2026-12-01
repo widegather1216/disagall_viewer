@@ -108,7 +108,7 @@ function applyPaddingUi(slider, valDisplay, padding) {
 /**
  * Load settings from Chrome sync storage with fallback defaults.
  * @param {object} storage - chrome.storage.sync API instance
- * @param {object} callbacks - { onPaddingLoaded, onAutoHideLoaded }
+ * @param {object} [callbacks] - { onPaddingLoaded, onAutoHideLoaded, onAutoFullscreenLoaded }
  */
 function loadSettings(storage, callbacks = {}) {
   if (!storage || typeof storage.get !== 'function') return;
@@ -134,6 +134,13 @@ function loadSettings(storage, callbacks = {}) {
   });
 }
 
+/**
+ * Persist a boolean setting key to Chrome sync storage.
+ * @param {object} storage - chrome.storage.sync API instance
+ * @param {string} key - Storage key name
+ * @param {boolean} enabled - Boolean value to save
+ * @param {function} [callback] - Optional completion callback
+ */
 function saveBooleanSetting(storage, key, enabled, callback) {
   if (!storage || typeof storage.set !== 'function') return;
   writeStoragePayload(storage, { [key]: Boolean(enabled) }, callback);
@@ -218,6 +225,12 @@ function readAndPreviewPadding(event, slider, valDisplay) {
   return parsed;
 }
 
+/**
+ * Attach one listener across multiple DOM event names.
+ * @param {object|null} target - Event target supporting addEventListener
+ * @param {string[]} events - Event names to bind
+ * @param {function} handler - Event handler function
+ */
 function addEventListeners(target, events, handler) {
   if (!target || typeof target.addEventListener !== 'function') return;
   for (const eventName of events) {
@@ -390,8 +403,8 @@ function bindStorageSync(elements, storageEvents = null, syncState = null) {
 
 /**
  * Initialize popup DOM bindings and storage synchronization.
- * @param {Document} [documentRef] - DOM Document reference
- * @param {object} [storageRef] - chrome.storage.sync reference
+ * @param {Document|null} [documentRef] - DOM Document reference
+ * @param {object|null} [storageRef] - chrome.storage.sync reference
  * @returns {object|null} Initialized element references
  */
 function initPopup(documentRef = (typeof document !== 'undefined' ? document : null), storageRef = (typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.sync : null)) {
