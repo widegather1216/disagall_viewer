@@ -2,9 +2,9 @@
 
 # 🧪 [post-navigation] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 2건 OPEN REFACTOR` — `DEFECT-05` 해결 완료)
+- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — `DEFECT-05`·`REFACTOR-16` 해결 완료)
 - **인수 조건 통과율**: `11 / 11 Scenarios PASS (100.0%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -132,12 +132,13 @@
 
 ### [REFACTOR-16] `showNoPhotoNotice()` 39줄 함수 분할, `post_navigator.js` 비문자열·3-depth 보강 및 `spec.md` 동기화
 - **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`src/ui/no_photo_notice.js#L98-L136`](../../../src/ui/no_photo_notice.js#L98-L136), [`src/parser/post_navigator.js#L25-L38`](../../../src/parser/post_navigator.js#L25-L38), [`#L154-L168`](../../../src/parser/post_navigator.js#L154-L168), [`./spec.md#L12`](./spec.md#L12), [`#L36-L40`](./spec.md#L36-L40)
+- **위치**: [`src/ui/no_photo_notice.js#L98-L146`](../../../src/ui/no_photo_notice.js#L98-L146), [`src/parser/post_navigator.js#L57-L71`](../../../src/parser/post_navigator.js#L57-L71), [`#L206-L220`](../../../src/parser/post_navigator.js#L206-L220), [`./spec.md#L14`](./spec.md#L14), [`#L38-L42`](./spec.md#L38-L42)
 - **위반 규칙**: 함수 길이(30줄 초과)·중첩 깊이(3-depth) / 방어 코드 / 위키-코드 정합성
-- **발견된 문제**:
-  - ① `showNoPhotoNotice()` 39줄 초과(요소 마운트·dismiss 클로저·이벤트 연결 혼재). ② `extractPostNo()`에 `typeof url !== 'string'` 가드 누락 및 `findTargetPostIndex()` 3-depth 중첩. ③ `post-navigation/spec.md#L12,L36,L40`에 `AdjacentPostResult`의 `'invalid_direction'` 에러 코드 및 `post_nav_controller.js` 분리 경로 미반영.
-- **권장 개선안**: `showNoPhotoNotice()` 헬퍼 분리(≤25줄), `extractPostNo()` 문자열 타입 가드·`findTargetPostIndex()` Early Return(2-depth) 적용 및 `spec.md` 역갱신.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`no_photo_notice.js`](../../../src/ui/no_photo_notice.js#L98-L146), [`post_navigator.js`](../../../src/parser/post_navigator.js#L57-L71), [`spec.md`](./spec.md#L14)
+  - **원인 및 조치**: `showNoPhotoNotice()`(39줄)를 `canMountNoPhotoNotice()`(8줄)·`mountNoPhotoNoticeElement()`(8줄)·`createNoticeDismissHandler()`(14줄)·`showNoPhotoNotice()`(15줄)로 분할하고 `activeNoticeCleanup`/`isDismissed` 멱등 정리·버튼/키보드 이벤트·8초 타이머 수명주기를 100% 동일하게 유지함. `post_navigator.js` `extractPostNo()`의 `typeof url !== 'string'` 선행 가드를 확인하고 `findTargetPostIndex()`에 `if (!preferPhotos)` Early Return을 적용해 2-depth로 평탄화했으며, `spec.md`에 `'invalid_direction'` 에러 코드 및 `§3` `post_nav_controller.js` (`viewer_controller.js` re-export) 분리 경로를 반영함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/ui/no_photo_notice.js src/parser/post_navigator.js` (`PASS` — 7개 스위트 전체, `post_navigation.test.js` 12/12, `post_navigation_e2e.test.js` 11/11)
 
 ### [REFACTOR-17] `tests/post_navigation.test.js` 내 Mock DOM·HTML 파서 헬퍼 4중 중복 통합
 - **심각도**: 🟡 Should Fix (권장 조치)

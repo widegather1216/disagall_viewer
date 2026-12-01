@@ -11,7 +11,7 @@
 - `AdjacentPostResult` (Discriminated Result Union — `REFACTOR-05` / `ADR-005`):
   - **Found**: `{ ok: true, status: 'found', url: string, title: string, hasPhoto: boolean }`
   - **Boundary**: `{ ok: false, status: 'boundary', error: 'top' | 'bottom', message: string }`
-  - **Unavailable**: `{ ok: false, status: 'unavailable', error: 'no_list' | 'current_not_found' | 'unsafe_url', message: '이동할 수 있는 게시글 목록을 찾을 수 없습니다.' }`
+  - **Unavailable**: `{ ok: false, status: 'unavailable', error: 'no_list' | 'current_not_found' | 'unsafe_url' | 'invalid_direction', message: '이동할 수 있는 게시글 목록을 찾을 수 없습니다.' }`
 
 ## 2. DOM 탐색 및 게시글 필터링 계약 (`post_navigator.js`)
 
@@ -35,11 +35,11 @@
 
 ### 2.4 반환 계약 (`getAdjacentPostUrl` — `AdjacentPostResult`)
 - `getAdjacentPostUrl(direction, preferPhotos = true, currentUrl, root)`는 `null`을 반환하지 않고 항상 `ok`/`status` 판별자를 포함한 `AdjacentPostResult` 객체를 반환한다:
-  1. **목록 없음 / 현재 글 미발견 / 안전하지 않은 URL**: `{ ok: false, status: 'unavailable', error: 'no_list' | 'current_not_found' | 'unsafe_url', message: '이동할 수 있는 게시글 목록을 찾을 수 없습니다.' }`
+  1. **목록 없음 / 현재 글 미발견 / 안전하지 않은 URL / 잘못된 방향**: `{ ok: false, status: 'unavailable', error: 'no_list' | 'current_not_found' | 'unsafe_url' | 'invalid_direction', message: '이동할 수 있는 게시글 목록을 찾을 수 없습니다.' }`
   2. **목록 상·하단 경계 도달**: `{ ok: false, status: 'boundary', error: 'top' | 'bottom', message: '목록의 가장 최신 글입니다.' | '목록의 마지막 글입니다.' }`
   3. **유효 인접 글 탐색 성공**: `{ ok: true, status: 'found', url: string, title: string, hasPhoto: boolean }`
 
-## 3. 세션 및 페이지 전환 계약 (`viewer_controller.js`)
+## 3. 세션 및 페이지 전환 계약 (`post_nav_controller.js`, `viewer_controller.js` re-export)
 
 ### 3.1 `navigatePost(direction)`
 - `direction`: `'up'` (이전/최신 글, 목록 상 위쪽) | `'down'` (다음/과거 글, 목록 상 아래쪽)
