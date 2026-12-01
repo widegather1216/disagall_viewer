@@ -191,10 +191,9 @@
       const val = img.getAttribute?.(attr);
       if (val) candidates.push(val);
     }
-    if (img.dataset) {
-      for (const key of LAZY_DATASET_KEYS) {
-        if (img.dataset[key]) candidates.push(img.dataset[key]);
-      }
+    for (const key of LAZY_DATASET_KEYS) {
+      const val = img.dataset?.[key];
+      if (val) candidates.push(val);
     }
     const rawSrcAttr = img.getAttribute?.("src");
     const hasEmptySrcAttr = typeof rawSrcAttr === "string" && rawSrcAttr.trim() === "";
@@ -2296,7 +2295,7 @@ ${buildOverlayFooterHtml()}
   function bindPaddingSlider(sliderEl, sliderValEl) {
     if (!sliderEl) return;
     sliderEl.addEventListener("input", (e) => {
-      if (applySliderPaddingInput(e.target.value, sliderValEl) === null) return;
+      if (applySliderPaddingInput(e?.target?.value ?? sliderEl.value, sliderValEl) === null) return;
       resetIdleTimer();
       schedulePaddingSave();
     });
@@ -2469,7 +2468,6 @@ ${buildOverlayFooterHtml()}
     showUi();
     resetZoom();
     cancelZoomRaf();
-    cancelResizeRaf();
     exitFullscreenSafely();
   }
   setPostNavCallbacks({
