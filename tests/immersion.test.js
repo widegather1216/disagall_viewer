@@ -2039,7 +2039,15 @@ async function run() {
   assert.strictEqual(clampSlider.value, 13, 'handleStorageChange must ignore Infinity and NaN');
   assert.strictEqual(clampValDisplay.textContent, '13px');
 
-  assert(popupHtml.includes('Disagall Viewer v1.1.0'), 'popup.html footer must match manifest.json v1.1.0');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+  const userscriptBanner = fs.readFileSync(path.join(__dirname, '../disagall_viewer.user.js'), 'utf8');
+  assert.strictEqual(pkg.version, manifest.version, 'package.json version must match manifest.json');
+  assert(popupHtml.includes(`Disagall Viewer v${manifest.version}`), `popup.html footer must match manifest.json v${manifest.version}`);
+  assert(
+    new RegExp(`^// @version\\s+${manifest.version.replace(/\./g, '\\.')}$`, 'm').test(userscriptBanner),
+    `disagall_viewer.user.js @version must match manifest.json ${manifest.version}`
+  );
 
   for (const relPath of [
     '../src/controller/immersion_controller.js',
@@ -2049,7 +2057,7 @@ async function run() {
     const lineCount = fs.readFileSync(path.join(__dirname, relPath), 'utf8').trimEnd().split('\n').length;
     assert(lineCount <= 300, `${relPath} must stay <= 300 lines (actual: ${lineCount})`);
   }
-  console.log('✅ Test 31: REFACTOR-04 popup finite clamping, popup.html v1.1.0 & controller line caps verified');
+  console.log(`✅ Test 31: REFACTOR-04 popup finite clamping, popup.html v${manifest.version} & controller line caps verified`);
 
   // 32. ADR-08: Fullscreen temporary 0px override display & live slider unlock with storage persistence
   await withFakeTimers(async (timers) => {
