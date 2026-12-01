@@ -208,15 +208,15 @@ function findTargetPostIndex(validRows, currentIdx, step, preferPhotos) {
   if (nextIdx < 0 || nextIdx >= validRows.length) {
     return { targetIdx: -1, hasPhoto: false };
   }
-  if (preferPhotos) {
-    for (let idx = nextIdx; idx >= 0 && idx < validRows.length; idx += step) {
-      if (hasPhotoAttachment(validRows[idx])) {
-        return { targetIdx: idx, hasPhoto: true };
-      }
-    }
-    return { targetIdx: nextIdx, hasPhoto: false };
+  if (!preferPhotos) {
+    return { targetIdx: nextIdx, hasPhoto: hasPhotoAttachment(validRows[nextIdx]) };
   }
-  return { targetIdx: nextIdx, hasPhoto: hasPhotoAttachment(validRows[nextIdx]) };
+  for (let idx = nextIdx; idx >= 0 && idx < validRows.length; idx += step) {
+    if (hasPhotoAttachment(validRows[idx])) {
+      return { targetIdx: idx, hasPhoto: true };
+    }
+  }
+  return { targetIdx: nextIdx, hasPhoto: false };
 }
 
 function buildFoundPostResult(targetRow, hasPhoto = hasPhotoAttachment(targetRow), baseUrl) {
