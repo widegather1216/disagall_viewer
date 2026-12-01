@@ -12,7 +12,7 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `8/9 (89%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `9/9 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,15 +40,14 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-11-28 / `systematic-debugger` / `core-viewer` `DEFECT-05`(🔴 P0 실제 DC DOM 사이드바·캡차·빈 `<img src="">` 오수집) 해결 및 회귀 검증 완료
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `core-viewer` `DEFECT-06`(🟠 P1 `zoom_pan.js` 연속 키보드 이동 오닫힘 및 창 밖 릴리스/`blur` `isDragging` 영구 고착) 해결 및 회귀 검증 완료
 - **점검·증빙 대상 핵심 파일**:
-  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (192줄): `EXCLUDED_CONTAINER_SELECTORS` 사이드바/캡차/첨부 8종·`kcaptcha` 필터 추가, `PRIMARY_POST_BODY_SELECTORS` 우선 선택(`selectTopPostBodyContainers`), `containers.length === 0 && collected.length === 0` 폴백 제한, `collectImgUrlCandidates()` 빈 `src` 속성 방어 적용 (`DEFECT-05` 🟢 RESOLVED)
-  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 10 (Case A~D) 추가 및 `[attr*="val"]` Mock 매처 보강 (`10/10 PASS`)
-  - [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js): 드래그 중 연속 키보드 이동 시 `pendingDragRelease` 소실 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착 (`DEFECT-06` 🟠 P1 OPEN)
+  - [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js) (176줄): `clearDragState(preservePendingRelease)`의 `state.zoom.pendingDragRelease` 연속 보존, `onWindowMouseMove(e)` `(e.buttons & 1) === 0` 스테일 드래그 즉시 종료(`e.buttons === undefined` 호환 유지), `onWindowBlur` 등록/해제 및 `resetDragFlagsAndListeners()` 공용 정리 적용 (`DEFECT-06` 🟢 RESOLVED)
+  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 11 (Case 1~3: 연속 `ArrowRight`→`ArrowLeft` 드래그 릴리스 억제, `e.buttons === 0` vs `undefined`, `window` `blur` 정리) 및 `createMockDom().win.hasListener` 추가 (`11/11 PASS`)
+  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (192줄): 사이드바/캡차/빈 `src` 방어 및 본문 우선 탐색 (`DEFECT-05` 🟢 RESOLVED)
   - [`spec.md`](./spec.md), [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): `state.zoom` 스키마·`getEffectivePadding()` 문서 동기화 및 가드/중복 정리 (`REFACTOR-04` OPEN)
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm run build && npm test && node --check src/parser/image_parser.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` 10/10 `PASS`)
-  - `dc_sample.html` 실DOM `node -e` 프로브 (원본 3건 추출, `.write_div` 비운 텍스트 전용 시뮬레이션 `0`건 확인)
+  - `npm run build && npm test && node --check src/ui/zoom_pan.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` Test 6·Test 9·Test 11 포함 `11/11 PASS`)
 - **Recent Commits**:
   - `cd0b643` - `test(core-viewer): add Test 10 for DC sidebar, kcaptcha, and empty src`
   - `e0cb325` - `fix(core-viewer): exclude DC sidebar, kcaptcha, and empty img src`
@@ -57,6 +56,6 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
   - `db8ed4b` - `refactor(core-viewer): modularize overlay and viewer_controller and enforce entry and URL guards`
   - `1e4dd24` - `test(core-viewer): add regression tests for REFACTOR-01 closeViewer and zoom rAF guards`
   - `f09ddb9` - `refactor(core-viewer): guard closeViewer storage errors and cancel pending rAFs`
-- **Working Tree State**: 🟢 Clean (No uncommitted changes)
+- **Working Tree State**: 🟡 Modified (Uncommitted: `src/ui/zoom_pan.js`, `tests/core_viewer.test.js`, `content.js`, `disagall_viewer.user.js`, Safari resources, `docs/`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 잔여 `🟠 P1 High` 티켓 착수: [`DEFECT-06`](./verification.md#defect-06-zoom_panjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%97%B0%EC%86%8D-%ED%82%A4%EB%B3%B4%EB%93%9C-%EC%9D%B4%EB%8F%99-%EC%8B%9C-%EC%98%A4%EB%8B%AB%ED%9E%98-%EB%B0%8F-%EC%B0%BD-%EB%B0%96-%EB%A6%B4%EB%A6%AC%EC%8A%A4blur-%EC%8B%9C-isdragging-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9) (`systematic-debugger` 위임).
+  - 모든 `DEFECT` 해소됨 — 잔여 `🧐 Should Fix` 티켓 착수: [`REFACTOR-04`](./verification.md#refactor-04-image_parserjs-%ED%95%B5%EC%8B%AC-%EB%B6%84%EA%B8%B0-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%B3%B4%EA%B0%95-core-viewerspecmd-%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-%EB%B0%A9%EC%96%B4%EC%A4%91%EB%B3%B5-%EC%A0%95%EB%A6%AC) (`systematic-debugger` 위임).

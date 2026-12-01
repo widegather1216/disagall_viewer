@@ -2,9 +2,9 @@
 
 # 🧪 [core-viewer] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-11-28 Deep Bug Hunter & Clean Code Auditor 합동 점검)
-- **인수 조건 통과율**: `8 / 9 Scenarios PASS (88.9%)` (`TC-HP-03` `FAIL`)
-- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 1건`
+- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-12-01 `DEFECT-06` 해결 완료)
+- **인수 조건 통과율**: `9 / 9 Scenarios PASS (100.0%)`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -39,7 +39,7 @@
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
 | `TC-HP-01` | Happy | 우클릭 메뉴로 정확한 클릭 위치 사진 뷰어 즉시 활성화 | `AC-01` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-bindcontextmenutracker-%EC%A7%80%EC%97%B0-%EB%A1%9C%EB%94%A9-%EC%9D%B4%EB%AF%B8%EC%A7%80-url-%EC%A0%80%EC%9E%A5%EC%9C%BC%EB%A1%9C-%EC%9A%B0%ED%81%B4%EB%A6%AD-%EB%8C%80%EC%83%81-%EC%9D%B8%EB%8D%B1%EC%8A%A4-%EB%A7%A4%EC%B9%AD-%EC%8B%A4%ED%8C%A8) |
 | `TC-HP-02` | Happy | 가로/세로 사진 화면 맞춤 렌더링 및 패딩 슬라이더 0~100px 실시간 반영 | `AC-02` | `PASS` | - |
-| `TC-HP-03` | Happy | 마우스 휠 1.0x~5.0x 확대, 더블클릭 2.0x 토글, 드래그 팬 동작 | `AC-03` | `FAIL (DEFECT-06)` | [`DEFECT-06`](#defect-06-zoom_panjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%97%B0%EC%86%8D-%ED%82%A4%EB%B3%B4%EB%93%9C-%EC%9D%B4%EB%8F%99-%EC%8B%9C-%EC%98%A4%EB%8B%AB%ED%9E%98-%EB%B0%8F-%EC%B0%BD-%EB%B0%96-%EB%A6%B4%EB%A6%AC%EC%8A%A4blur-%EC%8B%9C-isdragging-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9) (`zoom_pan.js` 드래그 중 연속 키보드 이동 시 `pendingDragRelease` 소실·창 밖 릴리스/`blur` 시 `isDragging` 영구 고착) |
+| `TC-HP-03` | Happy | 마우스 휠 1.0x~5.0x 확대, 더블클릭 2.0x 토글, 드래그 팬 동작 | `AC-03` | `PASS (Fixed in DEFECT-06)` | [`DEFECT-06`](#defect-06-zoom_panjs-%EB%93%9C%EB%9E%98%EA%B7%B8-%EC%A4%91-%EC%97%B0%EC%86%8D-%ED%82%A4%EB%B3%B4%EB%93%9C-%EC%9D%B4%EB%8F%99-%EC%8B%9C-%EC%98%A4%EB%8B%AB%ED%9E%98-%EB%B0%8F-%EC%B0%BD-%EB%B0%96-%EB%A6%B4%EB%A6%AC%EC%8A%A4blur-%EC%8B%9C-isdragging-%EC%98%81%EA%B5%AC-%EA%B3%A0%EC%B0%A9) |
 | `TC-HP-04` | Happy | 방향키 `←`/`→` 사진 이동 및 카운터 동기화 | `AC-04` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-showimage-%EB%B9%84%EB%8F%99%EA%B8%B0-tempimg-%EC%8A%A4%ED%85%8C%EC%9D%BC-%EC%BD%9C%EB%B0%B1-%EB%8D%AE%EC%96%B4%EC%93%B0%EA%B8%B0-%EB%B0%8F-onerror-%ED%8F%B4%EB%B0%B1-%ED%94%BC%ED%8C%85-%EB%88%84%EB%9D%BD) |
 | `TC-HP-05` | Happy | `ESC` 및 배경 클릭 시 뷰어 닫힘 및 바디 스크롤 복원 | `AC-05` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-userscript-%EC%BA%A1%EC%B2%98-click-%EC%9E%90%EA%B0%80-%EC%9E%AC%EC%A7%84%EC%9E%85-%EB%B0%8F-openviewer-%EC%A4%91%EB%B3%B5-%ED%98%B8%EC%B6%9C-%EC%8B%9C-%EC%8A%A4%ED%81%AC%EB%A1%A4-%EC%98%81%EA%B5%AC-%EC%9E%A0%EA%B8%88) |
 | `TC-BD-01` | Boundary | 본문 사진 1장 이하일 때 좌우 내비게이션 버튼 `.disabled` 비활성화 | `AC-04` | `PASS` | - |
@@ -71,15 +71,11 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/image_parser.js tests/core_viewer.test.js` (`core_viewer` 10/10 포함 7개 스위트 `PASS`, `dc_sample.html` 실HTML 3건·텍스트 전용 `.write_div` 0건 프로브 검증).
 
 ### [DEFECT-06] `zoom_pan.js` 드래그 중 연속 키보드 이동 시 오닫힘 및 창 밖 릴리스/`blur` 시 `isDragging` 영구 고착
-- **심각도 & 유형**: 🟠 P1 High | `Event Lifecycle / State Lock`
-- **발생 위치**: [`src/ui/zoom_pan.js#L53-L69`](../../../src/ui/zoom_pan.js#L53-L69), [`#L101-L107`](../../../src/ui/zoom_pan.js#L101-L107)
-- **실증 여부**: `✅ Empirical Probe Reproduced`
-- **원인 및 메커니즘**:
-  - ① 확대 드래그 중 `→`/`←` 2회 연속 입력 시 `clearDragState(true)`(`#L103`)의 `preservePendingRelease && state.zoom.isDragging`이 `false`가 되어 `pendingDragRelease`와 `onWindowMouseUp`을 해제 → 버튼 릴리스 시 백드롭 클릭 오인으로 뷰어가 닫힘.
-  - ② 창 밖에서 마우스 버튼을 떼거나 Alt-Tab `blur` 시 `window` `mouseup` 미전달 + `onWindowMouseMove`의 `e.buttons & 1` 미검사 → 패닝 영구 고착 및 2.5초 자동 숨김 마비.
-- **최소 수정 설계**:
-  - `#L103`을 `preservePendingRelease && (state.zoom.isDragging || state.zoom.pendingDragRelease)`로 보완; `onWindowMouseMove`에서 `e.buttons` 체크 및 `window` `blur` 드래그 종료 리스너 추가.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js#L42-L85), [`#L117-L160`](../../../src/ui/zoom_pan.js#L117-L160), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js#L1462-L1682)
+  - **원인 및 조치**: `clearDragState(preservePendingRelease)`의 `keepPending` 조건을 `Boolean(preservePendingRelease && (state.zoom.isDragging || state.zoom.pendingDragRelease))`로 보완해 드래그 중 연속 키보드 이동 시 `pendingDragRelease`와 `onWindowMouseUp`/`onWindowBlur`를 보존함. `onWindowMouseMove(e)`에 `typeof e?.buttons === 'number' && (e.buttons & 1) === 0` 가드를 추가해 창 밖 릴리스 복귀 시 스테일 드래그를 종료(`resetDragFlagsAndListeners()`)하되 `e.buttons === undefined` 합성 이벤트는 그대로 통과시킴. `handleZoomMouseDown()`에 `window` `blur` 리스너(`onWindowBlur`)를 등록하고 `clearWindowDragListeners(true)`에서 함께 해제해 `blur` 시 `isDragging`·`pendingDragRelease`·리스너·커서를 정리하도록 보완하며 Test 11(Case 1~3) 추가.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/ui/zoom_pan.js tests/core_viewer.test.js` (`core_viewer` Test 6·Test 9·Test 11 포함 11/11 및 7개 전체 스위트 `PASS`)
 
 ---
 
