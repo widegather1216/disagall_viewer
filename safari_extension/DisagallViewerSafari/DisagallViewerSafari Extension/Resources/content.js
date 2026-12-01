@@ -1009,7 +1009,17 @@ ${buildOverlayFooterHtml()}
   }
   function clearWindowDragListeners(includeMouseUp = true) {
     window.removeEventListener("mousemove", onWindowMouseMove);
-    if (includeMouseUp) window.removeEventListener("mouseup", onWindowMouseUp);
+    if (includeMouseUp) {
+      window.removeEventListener("mouseup", onWindowMouseUp);
+      window.removeEventListener("blur", onWindowBlur);
+    }
+  }
+  function resetDragFlagsAndListeners() {
+    const wasDragging = state.zoom.isDragging;
+    state.zoom.isDragging = false;
+    state.zoom.pendingDragRelease = false;
+    clearWindowDragListeners(true);
+    if (wasDragging) updateImgTransform();
   }
   function resetMainImgStyle(mainImgEl) {
     if (!mainImgEl) return;
@@ -1018,6 +1028,10 @@ ${buildOverlayFooterHtml()}
   }
   function onWindowMouseMove(e) {
     if (!state.zoom.isDragging) return;
+    if (typeof e?.buttons === "number" && (e.buttons & 1) === 0) {
+      resetDragFlagsAndListeners();
+      return;
+    }
     state.zoom.panX = e.clientX - state.zoom.startX;
     state.zoom.panY = e.clientY - state.zoom.startY;
     updateImgTransform();
@@ -1025,12 +1039,12 @@ ${buildOverlayFooterHtml()}
   function onWindowMouseUp(e) {
     if (e && typeof e.button === "number" && e.button !== 0) return;
     if (!state.zoom.isDragging && !state.zoom.pendingDragRelease) return;
-    const wasDragging = state.zoom.isDragging;
-    state.zoom.isDragging = false;
-    state.zoom.pendingDragRelease = false;
     armSuppressBackdropClick();
-    clearWindowDragListeners(true);
-    if (wasDragging) updateImgTransform();
+    resetDragFlagsAndListeners();
+  }
+  function onWindowBlur() {
+    if (!state.zoom.isDragging && !state.zoom.pendingDragRelease) return;
+    resetDragFlagsAndListeners();
   }
   function applyZoomBadgeAndStyle(mainImgEl, infoBadgeEl) {
     if (state.zoom.scale <= CONFIG.ZOOM_EPSILON) {
@@ -1062,7 +1076,7 @@ ${buildOverlayFooterHtml()}
   }
   function clearDragState(preservePendingRelease) {
     if (!state.zoom.isDragging && !state.zoom.pendingDragRelease) return;
-    const keepPending = preservePendingRelease && state.zoom.isDragging;
+    const keepPending = Boolean(preservePendingRelease && (state.zoom.isDragging || state.zoom.pendingDragRelease));
     state.zoom.isDragging = false;
     state.zoom.pendingDragRelease = keepPending;
     clearWindowDragListeners(!keepPending);
@@ -1098,6 +1112,7 @@ ${buildOverlayFooterHtml()}
     clearWindowDragListeners(true);
     window.addEventListener("mousemove", onWindowMouseMove);
     window.addEventListener("mouseup", onWindowMouseUp);
+    window.addEventListener("blur", onWindowBlur);
     updateImgTransform();
   }
   function handleZoomDblClick(e) {
