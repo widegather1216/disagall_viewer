@@ -391,33 +391,42 @@
       }
     }
   }
-  function showNoPhotoNotice(onNavigatePost) {
-    dismissNoPhotoNotice();
-    if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body || typeof document.body.appendChild !== "function") {
-      return;
-    }
+  function canMountNoPhotoNotice() {
+    return typeof document !== "undefined" && typeof document.createElement === "function" && Boolean(document.body) && typeof document.body.appendChild === "function";
+  }
+  function mountNoPhotoNoticeElement() {
     const noticeEl = document.createElement("div");
     noticeEl.id = "disagall-no-photo-notice";
     noticeEl.className = "disagall-no-photo-notice";
     noticeEl.innerHTML = buildNoPhotoNoticeHtml();
     document.body.appendChild(noticeEl);
+    return noticeEl;
+  }
+  function createNoticeDismissHandler(noticeEl, keyHandlerRef) {
     let isDismissed = false;
-    let handleNoticeKey = null;
-    const dismissNotice = () => {
+    return function dismissNotice() {
       if (isDismissed) return;
       isDismissed = true;
       if (activeNoticeCleanup === dismissNotice) activeNoticeCleanup = null;
       clearNoPhotoNoticeTimer();
+      const handleNoticeKey = keyHandlerRef?.current;
       if (handleNoticeKey && typeof window !== "undefined" && typeof window.removeEventListener === "function") {
         window.removeEventListener("keydown", handleNoticeKey);
       }
       if (noticeEl && typeof noticeEl.remove === "function") noticeEl.remove();
     };
-    handleNoticeKey = createNoticeKeyHandler(dismissNotice, onNavigatePost);
+  }
+  function showNoPhotoNotice(onNavigatePost) {
+    dismissNoPhotoNotice();
+    if (!canMountNoPhotoNotice()) return;
+    const noticeEl = mountNoPhotoNoticeElement();
+    const keyHandlerRef = { current: null };
+    const dismissNotice = createNoticeDismissHandler(noticeEl, keyHandlerRef);
+    keyHandlerRef.current = createNoticeKeyHandler(dismissNotice, onNavigatePost);
     activeNoticeCleanup = dismissNotice;
     bindNoticeButtons(noticeEl, dismissNotice, onNavigatePost);
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-      window.addEventListener("keydown", handleNoticeKey);
+      window.addEventListener("keydown", keyHandlerRef.current);
     }
     scheduleNoPhotoNoticeTimer(dismissNotice);
   }
@@ -829,15 +838,15 @@ ${buildOverlayFooterHtml()}
     if (nextIdx < 0 || nextIdx >= validRows.length) {
       return { targetIdx: -1, hasPhoto: false };
     }
-    if (preferPhotos) {
-      for (let idx = nextIdx; idx >= 0 && idx < validRows.length; idx += step) {
-        if (hasPhotoAttachment(validRows[idx])) {
-          return { targetIdx: idx, hasPhoto: true };
-        }
-      }
-      return { targetIdx: nextIdx, hasPhoto: false };
+    if (!preferPhotos) {
+      return { targetIdx: nextIdx, hasPhoto: hasPhotoAttachment(validRows[nextIdx]) };
     }
-    return { targetIdx: nextIdx, hasPhoto: hasPhotoAttachment(validRows[nextIdx]) };
+    for (let idx = nextIdx; idx >= 0 && idx < validRows.length; idx += step) {
+      if (hasPhotoAttachment(validRows[idx])) {
+        return { targetIdx: idx, hasPhoto: true };
+      }
+    }
+    return { targetIdx: nextIdx, hasPhoto: false };
   }
   function buildFoundPostResult(targetRow, hasPhoto = hasPhotoAttachment(targetRow), baseUrl) {
     const targetLink = queryPostTitleLink(targetRow);
