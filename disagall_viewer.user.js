@@ -10,6 +10,8 @@
 // @grant        GM_addStyle
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @grant        GM_registerMenuCommand
 // ==/UserScript==
 
@@ -1277,11 +1279,7 @@ ${buildOverlayFooterHtml()}
   var boundStorageOnChanged = null;
   var initialSettingsLoadSeq = 0;
   var hasLocalPaddingEditSinceLoad = false;
-  var hasOnChangedSync = {
-    padding: false,
-    autoHideUi: false,
-    autoFullscreen: false
-  };
+  var hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
   var syncCallbacks = {
     onAutoHideChange: () => {
     },
@@ -1298,10 +1296,7 @@ ${buildOverlayFooterHtml()}
     hasUserToggledFullscreenInSession: () => false
   };
   function setStorageSyncCallbacks(callbacks = {}) {
-    syncCallbacks = {
-      ...syncCallbacks,
-      ...callbacks
-    };
+    syncCallbacks = { ...syncCallbacks, ...callbacks };
   }
   function isPaddingSavePending() {
     return Boolean(state.paddingSaveTimer);
@@ -1356,6 +1351,17 @@ ${buildOverlayFooterHtml()}
       }
       if (typeof GM_setValue === "function") {
         GM_setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
+        return;
+      }
+      if (typeof GM !== "undefined" && typeof GM?.setValue === "function") {
+        const ret = GM.setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
+        if (typeof ret?.then === "function" && typeof ret?.catch === "function") {
+          ret.catch(() => {
+            if (recordedEntry) {
+              pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
+            }
+          });
+        }
       }
     } catch (err) {
       if (recordedEntry) {
@@ -1377,9 +1383,7 @@ ${buildOverlayFooterHtml()}
     }, CONFIG.PADDING_SAVE_DEBOUNCE_MS);
   }
   function flushPaddingSave() {
-    if (clearPaddingSaveTimer()) {
-      persistPaddingSetting();
-    }
+    if (clearPaddingSaveTimer()) persistPaddingSetting();
   }
   function resetStorageSyncGuards() {
     clearPaddingSaveTimer();
@@ -1410,8 +1414,13 @@ ${buildOverlayFooterHtml()}
     applyInitialAutoFullscreen(result[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]);
   }
   function hasChromeSyncGet() {
-    return typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync && typeof chrome.storage.sync.get === "function";
+    return typeof chrome !== "undefined" && typeof chrome.storage?.sync?.get === "function";
   }
+  var DEFAULT_SETTINGS = [
+    [CONFIG.STORAGE_KEY_PADDING, CONFIG.DEFAULT_PADDING],
+    [CONFIG.STORAGE_KEY_AUTO_HIDE_UI, true],
+    [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false]
+  ];
   function loadInitialSettings() {
     const seq = ++initialSettingsLoadSeq;
     hasLocalPaddingEditSinceLoad = false;
@@ -1420,24 +1429,21 @@ ${buildOverlayFooterHtml()}
     confirmedSyncPadding = null;
     hasExternalSyncWriteSinceSelfWrite = false;
     if (hasChromeSyncGet()) {
-      chrome.storage.sync.get(
-        {
-          [CONFIG.STORAGE_KEY_PADDING]: CONFIG.DEFAULT_PADDING,
-          [CONFIG.STORAGE_KEY_AUTO_HIDE_UI]: true,
-          [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]: false
-        },
-        (result) => {
-          if (!result || seq !== initialSettingsLoadSeq) return;
-          applyInitialSettingsResult(result);
-        }
-      );
+      chrome.storage.sync.get(Object.fromEntries(DEFAULT_SETTINGS), (result) => {
+        if (result && seq === initialSettingsLoadSeq) applyInitialSettingsResult(result);
+      });
       return;
     }
     if (typeof GM_getValue === "function") {
-      applyInitialSettingsResult({
-        [CONFIG.STORAGE_KEY_PADDING]: GM_getValue(CONFIG.STORAGE_KEY_PADDING, CONFIG.DEFAULT_PADDING),
-        [CONFIG.STORAGE_KEY_AUTO_HIDE_UI]: GM_getValue(CONFIG.STORAGE_KEY_AUTO_HIDE_UI, true),
-        [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]: GM_getValue(CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false)
+      applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k, d]) => [k, GM_getValue(k, d)])));
+      return;
+    }
+    if (typeof GM !== "undefined" && typeof GM?.getValue === "function") {
+      Promise.all(DEFAULT_SETTINGS.map(([k, d]) => GM.getValue(k, d))).then((vals) => {
+        if (seq === initialSettingsLoadSeq) {
+          applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k], i) => [k, vals[i]])));
+        }
+      }).catch(() => {
       });
     }
   }
@@ -2609,7 +2615,13 @@ ${buildOverlayFooterHtml()}
     }
     window.addEventListener("keydown", handleGlobalViewerShortcut);
     document.addEventListener("click", (e) => {
-      openViewerForImageTarget(e?.target);
+      if (!e || e.defaultPrevented) return;
+      if (typeof e.button === "number" && e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (openViewerForImageTarget(e.target)) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        if (typeof e.stopPropagation === "function") e.stopPropagation();
+      }
     }, true);
     if (typeof GM_registerMenuCommand !== "undefined") {
       GM_registerMenuCommand("\u{1F4F7} \uB514\uC2DC \uC0AC\uC9C4 \uBDF0\uC5B4 \uC2E4\uD589", () => openViewer());
