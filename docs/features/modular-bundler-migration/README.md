@@ -1,7 +1,7 @@
 ---
 domain: modular-bundler-migration
 title: 모듈화 및 esbuild 번들러 파이프라인
-status: debugging
+status: sign-off
 depends_on: [00_core_foundation, core-viewer, post-navigation, post-recommend, viewer-immersion]
 exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer.zip]
 ---
@@ -10,9 +10,9 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 # 📦 [modular-bundler-migration] 모듈화 및 esbuild 번들러 파이프라인 (Modular Bundler)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🩹 Debugging`
+- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `5/5 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `5/5 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,19 +40,19 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `modular-bundler-migration` `DEFECT-02`(🟠 P1) 해결 완료 (`background.js`, `src/userscript.js`, `build.js`, `src/controller/storage_sync.js`, `tests/module_import.test.js`)
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `modular-bundler-migration` `REFACTOR-02`(🟢 Nitpick) 해결 & `🟢 Sign-Off` 확정 (`src/config.js`, `src/userscript.js`, `src/controller/viewer_controller.js`, `package.json`, `tests/module_import.test.js`)
 - **수정 및 검증 완료된 핵심 파일**:
-  - [`background.js`](../../../background.js): `onInstalled` `removeAll` 후 `create` 및 `lastError` 확인, `onClicked` `tab.id >= 0` 가드, 콜백 기반 `chrome.tabs.sendMessage(..., cb)` + Thenable `.catch` 분기 적용
-  - [`src/userscript.js`](../../../src/userscript.js): 캡처 `click` 리스너 `defaultPrevented`·`button !== 0`·수정키 가드 및 `openViewerForImageTarget()` `true` 반환 시 `preventDefault()`/`stopPropagation()` 적용
-  - [`build.js`](../../../build.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `@grant GM.getValue`/`GM.setValue` 선언 추가 및 `Promise.all` 비동기 `GM.getValue`(`initialSettingsLoadSeq` 가드·`.catch` 무음 처리)/`GM.setValue` 폴백 구현
-  - [`tests/module_import.test.js`](../../../tests/module_import.test.js): `DEFECT-02` 재현·회귀 검증(Test 5~7) 추가 및 `npm run build` 산출물(`content.js`, `disagall_viewer.user.js`, Safari Resources) 동기화
+  - [`src/config.js`](../../../src/config.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): `QUICK_LAUNCHER_FALLBACK_DELAY_MS: 1000` 상수 추가 및 `scheduleQuickLauncherFallback(fn, delayMs = CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS)` 기본값 정합화
+  - [`src/userscript.js`](../../../src/userscript.js): `CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS` 적용, 스타일 주입 `document.head || document.documentElement` null 방어 및 `initQuickLauncher()` `if (!document.body) return;` 방어 추가
+  - [`package.json`](../../../package.json): `description` 마크다운 배지 제거(영문 설명 정리) 및 `license` `"MIT"` 정합화
+  - [`tests/module_import.test.js`](../../../tests/module_import.test.js): `REFACTOR-02` 회귀 검증(Test 8) 추가 및 `npm run build` 산출물(`content.js`, `disagall_viewer.user.js`, Safari Resources) 동기화
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm run build && npm test && node --check background.js src/userscript.js build.js src/controller/storage_sync.js tests/module_import.test.js` (7개 스위트 전량 `PASS`)
+  - `npm run build && npm test && node --check src/config.js src/userscript.js src/controller/viewer_controller.js tests/module_import.test.js` (7개 스위트 전량 `PASS`)
 - **Recent Commits**:
   - `30d9caa` - `docs(bundler): register DEFECT-02 and REFACTOR-02 audit tickets`
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 🟡 Modified (`DEFECT-02` 수정 및 테스트·빌드 산출물 반영 — 커밋 대기)
+- **Working Tree State**: 🟡 Modified (`DEFECT-02`·`REFACTOR-02` 수정 및 테스트·빌드 산출물 반영 — 커밋 대기)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 남은 위생 티켓: [`REFACTOR-02`](./verification.md#refactor-02-userscriptjs-%EB%A7%A4%EC%A7%81-%EB%84%98%EB%B2%84dom-%EB%B0%A9%EC%96%B4-%EA%B0%80%EB%93%9C-%EB%B0%8F-packagejson-%EB%A9%94%ED%83%80%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A0%95%ED%95%A9%ED%99%94) (`systematic-debugger` 위임).
+  - 미해결 티켓 0건 (`🟢 Sign-Off` 완료 — 전 5개 도메인 100% Sign-Off 달성). 변경사항 원자적 커밋(`atomic-commit-crafter`) 대기 상태.

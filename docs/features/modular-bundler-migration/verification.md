@@ -2,9 +2,9 @@
 
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-12-01 `DEFECT-02` 해결 완료)
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 2026-12-01 `REFACTOR-02` 해결 완료)
 - **인수 조건 통과율**: `3 / 3 (100.0%)` · 테스트 매트릭스 `5 / 5 PASS` (`TC-HP-01` `PASS (Fixed in DEFECT-02)`)
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -73,9 +73,11 @@
   - **회귀 테스트 결과**: `npm run pack` (`PASS`), `npm test` (`7개 스위트 전량 PASS` — `module_import`, `core_viewer`, `post_navigation`, `recommend`, `immersion`, `immersion_e2e` 16/16, `post_navigation_e2e` 11/11), `node --check` (`PASS`)
 
 ### [REFACTOR-02] `userscript.js` 매직 넘버·DOM 방어 가드 및 `package.json` 메타데이터 정합화
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
 - **심각도**: 🟢 Nitpick (사소함 - 묶음 위생 정리)
-- **위치**: [`src/userscript.js#L21`](../../../src/userscript.js#L21), [`#L41`](../../../src/userscript.js#L41), [`#L62`](../../../src/userscript.js#L62), [`package.json#L4`](../../../package.json#L4), [`#L21`](../../../package.json#L21)
+- **위치**: [`src/config.js#L23`](../../../src/config.js#L23), [`src/userscript.js#L22-L29`](../../../src/userscript.js#L22-L29), [`#L71`](../../../src/userscript.js#L71), [`src/controller/viewer_controller.js#L185`](../../../src/controller/viewer_controller.js#L185), [`package.json#L4`](../../../package.json#L4), [`#L21`](../../../package.json#L21)
 - **위반 규칙**: 코드 위생(매직 넘버·메타데이터 불일치) / 방어 코드
-- **발견된 문제**: ① `userscript.js#L62` 매직 넘버 `1000` 하드코딩 및 `#L21`(`document.head`)/`#L41`(`document.body`) null 방어 누락. ② `package.json#L4` `description`에 README 마크다운 배지 문자열 잔존 및 `#L21` `"license": "ISC"`가 루트 `LICENSE`(`MIT`)와 불일치.
-- **권장 개선안**: `CONFIG` 상수화·`document.head || document.documentElement`·`if (!document.body) return;` 방어 적용 및 `package.json` `description`/`license: "MIT"` 정리.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **해결 내역**:
+  - **수정 파일**: [`src/config.js`](../../../src/config.js#L23), [`src/userscript.js`](../../../src/userscript.js#L2-L71), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L2-L185), [`package.json`](../../../package.json#L4-L21), [`tests/module_import.test.js`](../../../tests/module_import.test.js#L537-L629) (+ 빌드 산출물 `content.js`, `disagall_viewer.user.js`, `safari_extension/.../Resources/` 동기화)
+  - **원인 및 조치**: `CONFIG.QUICK_LAUNCHER_FALLBACK_DELAY_MS = 1000` 상수를 도입해 `src/userscript.js`의 하드코딩 `1000`과 `src/controller/viewer_controller.js`의 `scheduleQuickLauncherFallback()` 기본 지연 인자를 일원화함. `src/userscript.js` 스타일 주입 경로에 `document.head || document.documentElement` null 방어와 `initQuickLauncher()` 선두 `if (!document.body) return;` 방어를 추가함. `package.json` `description`에서 마크다운 배지를 제거해 영문 설명으로 정리하고 `license`를 루트 `LICENSE`와 일치하도록 `"MIT"`로 수정함. `tests/module_import.test.js` Test 8에서 메타데이터·상수·null DOM 가드를 검증함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/config.js src/userscript.js src/controller/viewer_controller.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, Test 8 포함)
