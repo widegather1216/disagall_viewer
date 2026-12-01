@@ -2,6 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const SAFARI_RESOURCES_DIR = path.join(
@@ -70,6 +71,467 @@ async function run() {
     );
   }
   console.log('✅ DEFECT-01 quick-launcher CSS and Safari Extension Resources parity verified');
+
+  // 5. DEFECT-02 (1): background.js Safari callback sendMessage, lastError, TAB_ID_NONE, onInstalled removeAll
+  {
+    const backgroundCode = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+
+    function loadBackground({ hasRemoveAll = true, sendMessageImpl, runtimeLastError = undefined }) {
+      const events = { onInstalled: [], onClicked: [] };
+      const calls = [];
+      const warnings = [];
+      const chromeMock = {
+        runtime: {
+          lastError: runtimeLastError,
+          onInstalled: { addListener: (fn) => events.onInstalled.push(fn) },
+        },
+        contextMenus: {
+          ...(hasRemoveAll
+            ? {
+                removeAll: (cb) => {
+                  calls.push('removeAll');
+                  if (typeof cb === 'function') cb();
+                },
+              }
+            : {}),
+          create: (opts, cb) => {
+            calls.push(`create:${opts.id}`);
+            if (typeof cb === 'function') cb();
+          },
+          onClicked: { addListener: (fn) => events.onClicked.push(fn) },
+        },
+        tabs: {
+          sendMessage: sendMessageImpl,
+        },
+      };
+      const sandbox = {
+        chrome: chromeMock,
+        console: {
+          warn: (...args) => warnings.push(args.join(' ')),
+          log: () => {},
+          error: () => {},
+        },
+      };
+      vm.createContext(sandbox);
+      vm.runInContext(backgroundCode, sandbox);
+      return { events, calls, warnings, chromeMock };
+    }
+
+    // 5A: onInstalled calls removeAll before create and checks lastError in create callback
+    let getLastErrorCount = 0;
+    const bgWithRemoveAll = loadBackground({
+      hasRemoveAll: true,
+      sendMessageImpl: () => undefined,
+    });
+    Object.defineProperty(bgWithRemoveAll.chromeMock.runtime, 'lastError', {
+      get() {
+        getLastErrorCount++;
+        return { message: 'duplicate id' };
+      },
+      configurable: true,
+    });
+    bgWithRemoveAll.events.onInstalled[0]();
+    assert.deepStrictEqual(
+      bgWithRemoveAll.calls,
+      ['removeAll', 'create:open_dc_photo_viewer'],
+      'onInstalled must call contextMenus.removeAll before contextMenus.create'
+    );
+    assert(getLastErrorCount >= 1, 'onInstalled create callback must inspect chrome.runtime.lastError');
+
+    // 5B: onInstalled works when contextMenus.removeAll is unavailable
+    const bgNoRemoveAll = loadBackground({
+      hasRemoveAll: false,
+      sendMessageImpl: () => undefined,
+    });
+    bgNoRemoveAll.events.onInstalled[0]();
+    assert.deepStrictEqual(bgNoRemoveAll.calls, ['create:open_dc_photo_viewer']);
+
+    // 5C: onClicked ignores TAB_ID_NONE (-1) and non-number tab.id; handles callback-based undefined return
+    const sentMessages = [];
+    const bgSafari = loadBackground({
+      sendMessageImpl: (tabId, payload, cb) => {
+        sentMessages.push({ tabId, payload, hasCb: typeof cb === 'function' });
+        if (typeof cb === 'function') cb();
+        return undefined;
+      },
+    });
+    assert.doesNotThrow(() => {
+      bgSafari.events.onClicked[0]({ menuItemId: 'open_dc_photo_viewer' }, { id: -1 });
+      bgSafari.events.onClicked[0]({ menuItemId: 'open_dc_photo_viewer' }, { id: null });
+      bgSafari.events.onClicked[0]({ menuItemId: 'open_dc_photo_viewer', srcUrl: 'https://img.test/1.jpg' }, { id: 0 });
+    }, 'Safari undefined return from chrome.tabs.sendMessage must not throw TypeError');
+    assert.strictEqual(sentMessages.length, 1, 'Only non-negative numeric tab.id (>= 0) may call sendMessage');
+    assert.strictEqual(sentMessages[0].tabId, 0);
+    assert.strictEqual(sentMessages[0].hasCb, true, 'sendMessage must pass callback for chrome.runtime.lastError');
+    assert.strictEqual(bgSafari.warnings.length, 0);
+
+    // 5D: lastError inside sendMessage callback logs console.warn
+    bgSafari.chromeMock.runtime.lastError = { message: 'Receiving end does not exist' };
+    bgSafari.events.onClicked[0]({ menuItemId: 'open_dc_photo_viewer' }, { id: 42 });
+    assert.strictEqual(bgSafari.warnings.length, 1, 'chrome.runtime.lastError must trigger console.warn');
+
+    // 5E: Promise-returning sendMessage rejection is also caught via .catch()
+    const bgPromiseReject = loadBackground({
+      sendMessageImpl: () => Promise.reject(new Error('Tab closed')),
+    });
+    bgPromiseReject.events.onClicked[0]({ menuItemId: 'open_dc_photo_viewer' }, { id: 7 });
+    await new Promise((r) => setTimeout(r, 10));
+    assert.strictEqual(bgPromiseReject.warnings.length, 1, 'Promise rejection from sendMessage must trigger console.warn');
+    console.log('✅ DEFECT-02(1) background.js Safari sendMessage callback, lastError, TAB_ID_NONE & removeAll verified');
+  }
+
+  // 6. DEFECT-02 (2): Userscript <a>-wrapped image click interception & modifier/button/defaultPrevented guards
+  {
+    const docListeners = { capture: {}, bubble: {} };
+    const winListeners = {};
+    const allElements = [];
+
+    function makeClassList(el) {
+      const classes = new Set(el._initialClasses || []);
+      el._classes = classes;
+      return {
+        add: (...names) => names.forEach((n) => classes.add(n)),
+        remove: (...names) => names.forEach((n) => classes.delete(n)),
+        toggle: (name, force) => {
+          const next = force === undefined ? !classes.has(name) : Boolean(force);
+          if (next) classes.add(name);
+          else classes.delete(name);
+          return next;
+        },
+        contains: (name) => classes.has(name),
+      };
+    }
+
+    function matchesSingle(el, sel) {
+      const s = sel.trim();
+      if (!s || !el) return false;
+      if (s.startsWith('#')) return el.id === s.slice(1);
+      if (s.startsWith('.')) return el.classList.contains(s.slice(1));
+      if (s.includes(' ')) {
+        const parts = s.split(/\s+/);
+        if (!matchesSingle(el, parts[parts.length - 1])) return false;
+        let cur = el.parentElement;
+        for (let i = parts.length - 2; i >= 0; i--) {
+          while (cur && !matchesSingle(cur, parts[i])) cur = cur.parentElement;
+          if (!cur) return false;
+          cur = cur.parentElement;
+        }
+        return true;
+      }
+      return el.tagName === s.toUpperCase();
+    }
+
+    function matchesList(el, list) {
+      return Boolean(list) && list.split(',').some((p) => matchesSingle(el, p));
+    }
+
+    function createEl(tag, id = '', classNames = []) {
+      const attrs = {};
+      const listeners = {};
+      const el = {
+        tagName: tag.toUpperCase(),
+        id,
+        _initialClasses: classNames,
+        children: [],
+        parentElement: null,
+        style: {},
+        dataset: {},
+        src: '',
+        currentSrc: '',
+        alt: '',
+        value: '24',
+        textContent: '',
+        title: '',
+        naturalWidth: 1200,
+        naturalHeight: 900,
+        offsetHeight: 50,
+        addEventListener: (ev, fn) => {
+          if (!listeners[ev]) listeners[ev] = [];
+          listeners[ev].push(fn);
+        },
+        setAttribute: (k, v) => {
+          attrs[k] = String(v);
+          if (k === 'id') el.id = String(v);
+        },
+        getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+        hasAttribute: (k) => Object.prototype.hasOwnProperty.call(attrs, k),
+        appendChild: (c) => {
+          c.parentElement = el;
+          el.children.push(c);
+          return c;
+        },
+        closest: (sel) => {
+          let cur = el;
+          while (cur) {
+            if (matchesList(cur, sel)) return cur;
+            cur = cur.parentElement;
+          }
+          return null;
+        },
+        querySelector: (sel) => {
+          const stack = [...el.children];
+          while (stack.length) {
+            const node = stack.shift();
+            if (matchesList(node, sel)) return node;
+            stack.unshift(...node.children);
+          }
+          return null;
+        },
+        querySelectorAll: (sel) => {
+          const out = [];
+          const walk = (n) => {
+            for (const c of n.children) {
+              if (matchesList(c, sel)) out.push(c);
+              walk(c);
+            }
+          };
+          walk(el);
+          return out;
+        },
+        matches: () => false,
+        blur: () => {},
+      };
+      el.classList = makeClassList(el);
+      allElements.push(el);
+      return el;
+    }
+
+    const head = createEl('head');
+    const body = createEl('body');
+    const writeDiv = createEl('div', '', ['write_div']);
+    const anchor = createEl('a');
+    anchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=test&no=999');
+    const postImg = createEl('img');
+    postImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=777';
+    postImg.setAttribute('src', postImg.src);
+    anchor.appendChild(postImg);
+    writeDiv.appendChild(anchor);
+    body.appendChild(writeDiv);
+
+    const doc = {
+      readyState: 'complete',
+      activeElement: body,
+      head,
+      body,
+      createElement: (tag) => {
+        const node = createEl(tag);
+        let htmlCache = '';
+        Object.defineProperty(node, 'innerHTML', {
+          get: () => htmlCache,
+          set: (html) => {
+            htmlCache = html;
+            if (html.includes('disagall-header')) {
+              const header = createEl('div', '', ['disagall-header']);
+              for (const [t, id, cls] of [
+                ['div', 'disagall-counter', ['disagall-counter']],
+                ['div', 'disagall-info-badge', ['disagall-info-badge']],
+                ['input', 'disagall-slider', ['disagall-slider']],
+                ['span', 'disagall-slider-val', ['disagall-padding-val']],
+                ['button', 'disagall-btn-recommend', ['disagall-btn']],
+                ['button', 'disagall-btn-fullscreen', ['disagall-btn']],
+                ['button', 'disagall-close-btn', ['disagall-btn']],
+              ]) header.appendChild(createEl(t, id, cls));
+              const stage = createEl('div', 'disagall-stage', ['disagall-stage']);
+              const wrapper = createEl('div', 'disagall-img-wrapper', ['disagall-img-wrapper']);
+              wrapper.appendChild(createEl('img', 'disagall-main-img', ['disagall-img']));
+              stage.appendChild(createEl('div', 'disagall-prev-btn', ['disagall-nav-btn']));
+              stage.appendChild(createEl('div', 'disagall-loader', ['disagall-loader']));
+              stage.appendChild(wrapper);
+              stage.appendChild(createEl('div', 'disagall-next-btn', ['disagall-nav-btn']));
+              node.appendChild(header);
+              node.appendChild(stage);
+              node.appendChild(createEl('div', 'disagall-toast', ['disagall-toast']));
+              node.appendChild(createEl('div', '', ['disagall-footer']));
+            }
+          },
+        });
+        return node;
+      },
+      getElementById: (id) => allElements.find((el) => el.id === id) || null,
+      querySelector: (sel) => allElements.find((el) => matchesList(el, sel)) || null,
+      querySelectorAll: (sel) => allElements.filter((el) => matchesList(el, sel)),
+      addEventListener: (ev, fn, useCapture = false) => {
+        const b = useCapture ? docListeners.capture : docListeners.bubble;
+        if (!b[ev]) b[ev] = [];
+        b[ev].push(fn);
+      },
+    };
+    const win = {
+      innerWidth: 1280,
+      innerHeight: 800,
+      location: { protocol: 'https:', origin: 'https://gall.dcinside.com', href: 'https://gall.dcinside.com/board/view/?id=test&no=1' },
+      addEventListener: (ev, fn) => {
+        if (!winListeners[ev]) winListeners[ev] = [];
+        winListeners[ev].push(fn);
+      },
+      removeEventListener: () => {},
+    };
+    const sandbox = {
+      window: win,
+      document: doc,
+      Event: class { constructor(type) { this.type = type; } },
+      Image: class {
+        set src(v) {
+          this._src = v;
+          if (typeof this.onload === 'function') this.onload();
+        }
+        get src() { return this._src; }
+      },
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+      alert: () => {},
+      GM_addStyle: () => {},
+      GM_getValue: (_k, d) => d,
+      GM_setValue: () => {},
+      GM_registerMenuCommand: () => {},
+      URL,
+      console,
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(userscript, sandbox);
+
+    function fireCaptureClick(target, props = {}) {
+      let prevented = Boolean(props.defaultPrevented);
+      let stopped = false;
+      const ev = {
+        type: 'click',
+        target,
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...props,
+        get defaultPrevented() { return prevented; },
+        preventDefault() { prevented = true; },
+        stopPropagation() { stopped = true; },
+      };
+      (docListeners.capture.click || []).forEach((fn) => fn(ev));
+      return { prevented, stopped };
+    }
+
+    for (const bypassProps of [
+      { defaultPrevented: true },
+      { button: 1 },
+      { button: 2 },
+      { metaKey: true },
+      { ctrlKey: true },
+      { shiftKey: true },
+      { altKey: true },
+    ]) {
+      const res = fireCaptureClick(postImg, bypassProps);
+      const overlay = doc.getElementById('disagall-viewer-overlay');
+      assert.strictEqual(
+        Boolean(overlay && overlay.classList.contains('active')),
+        false,
+        `Click with ${JSON.stringify(bypassProps)} must NOT open viewer`
+      );
+      assert.strictEqual(res.stopped, false, `Bypassed click ${JSON.stringify(bypassProps)} must not stopPropagation`);
+    }
+
+    const leftClickRes = fireCaptureClick(postImg, { button: 0 });
+    const overlay = doc.getElementById('disagall-viewer-overlay');
+    assert(overlay && overlay.classList.contains('active'), 'Left-click on <a>-wrapped post image must open viewer');
+    assert.strictEqual(leftClickRes.prevented, true, 'Left-click must call preventDefault() to stop <a> navigation');
+    assert.strictEqual(leftClickRes.stopped, true, 'Left-click must call stopPropagation() when viewer opens');
+    console.log('✅ DEFECT-02(2) userscript <a>-wrapped image click interception & guards verified');
+  }
+
+  // 7. DEFECT-02 (3): @grant GM.getValue/GM.setValue banner & storage_sync.js async GM.* fallback
+  {
+    assert(userscript.includes('// @grant        GM.getValue'), 'disagall_viewer.user.js must declare @grant GM.getValue');
+    assert(userscript.includes('// @grant        GM.setValue'), 'disagall_viewer.user.js must declare @grant GM.setValue');
+
+    const { CONFIG } = await import('../src/config.js');
+    const { state } = await import('../src/state.js');
+    const storageSync = await import('../src/controller/storage_sync.js');
+
+    const origChrome = global.chrome;
+    const origGmGet = global.GM_getValue;
+    const origGmSet = global.GM_setValue;
+    const origGm = global.GM;
+    const origPadding = state.currentPadding;
+    const origAutoFullscreen = state.autoFullscreen;
+
+    try {
+      delete global.chrome;
+      delete global.GM_getValue;
+      delete global.GM_setValue;
+
+      const gmStore = {
+        [CONFIG.STORAGE_KEY_PADDING]: 44,
+        [CONFIG.STORAGE_KEY_AUTO_HIDE_UI]: false,
+        [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]: true,
+      };
+      const setCalls = [];
+      let autoHideSeen = null;
+
+      storageSync.setStorageSyncCallbacks({
+        onAutoHideChange: (v) => { autoHideSeen = v; },
+        onAutoFullscreenChange: () => {},
+        onRetroactiveAutoFullscreen: () => {},
+        isOverlayActive: () => false,
+      });
+
+      global.GM = {
+        getValue: (key, defVal) => Promise.resolve(Object.prototype.hasOwnProperty.call(gmStore, key) ? gmStore[key] : defVal),
+        setValue: (key, val) => {
+          setCalls.push([key, val]);
+          return Promise.resolve();
+        },
+      };
+
+      storageSync.loadInitialSettings();
+      await new Promise((r) => setTimeout(r, 0));
+      assert.strictEqual(state.currentPadding, 44, 'Async GM.getValue must load defaultPadding=44');
+      assert.strictEqual(autoHideSeen, false, 'Async GM.getValue must load autoHideUi=false');
+      assert.strictEqual(state.autoFullscreen, true, 'Async GM.getValue must load autoFullscreen=true');
+
+      // Stale seq guard: slower #1 must not overwrite newer #2
+      let resolveSlow;
+      global.GM.getValue = (key, defVal) => {
+        if (key === CONFIG.STORAGE_KEY_PADDING) {
+          return new Promise((resolve) => { resolveSlow = resolve; });
+        }
+        return Promise.resolve(defVal);
+      };
+      storageSync.loadInitialSettings();
+      global.GM.getValue = (key, defVal) => Promise.resolve(key === CONFIG.STORAGE_KEY_PADDING ? 60 : defVal);
+      storageSync.loadInitialSettings();
+      await new Promise((r) => setTimeout(r, 0));
+      assert.strictEqual(state.currentPadding, 60);
+      resolveSlow(12);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.strictEqual(state.currentPadding, 60, 'Stale GM.getValue load must be ignored via initialSettingsLoadSeq');
+
+      // Rejection in GM.getValue and GM.setValue must be swallowed silently without unhandled rejection
+      global.GM = {
+        getValue: () => Promise.reject(new Error('GM.getValue failed')),
+        setValue: (key, val) => {
+          setCalls.push([key, val]);
+          return Promise.reject(new Error('GM.setValue failed'));
+        },
+      };
+      storageSync.loadInitialSettings();
+      state.currentPadding = 52;
+      storageSync.persistPaddingSetting();
+      await new Promise((r) => setTimeout(r, 10));
+      assert.deepStrictEqual(setCalls, [[CONFIG.STORAGE_KEY_PADDING, 52]]);
+    } finally {
+      global.chrome = origChrome;
+      global.GM_getValue = origGmGet;
+      global.GM_setValue = origGmSet;
+      if (origGm === undefined) delete global.GM;
+      else global.GM = origGm;
+      state.currentPadding = origPadding;
+      state.autoFullscreen = origAutoFullscreen;
+    }
+    console.log('✅ DEFECT-02(3) @grant GM.getValue/GM.setValue & async storage_sync fallback verified');
+  }
 
   console.log('🎉 ALL MODULAR IMPORT TESTS PASSED SUCCESSFULLY! 🎉');
 }
