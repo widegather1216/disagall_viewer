@@ -7,6 +7,8 @@ const MAX_SELF_PADDING_WRITE_HISTORY = 8;
 
 let paddingWriteSeq = 0;
 let pendingSelfPaddingWrites = [];
+let confirmedSyncPadding = null;
+let hasExternalSyncWriteSinceSelfWrite = false;
 let boundStorageOnChanged = null;
 let initialSettingsLoadSeq = 0;
 let hasLocalPaddingEditSinceLoad = false;
@@ -63,21 +65,42 @@ export function markLocalPaddingModified() {
   hasLocalPaddingEditSinceLoad = true;
 }
 
+function shouldSkipDuplicateSelfPaddingRecord(normalized) {
+  if (
+    confirmedSyncPadding === normalized &&
+    (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)
+  ) {
+    return true;
+  }
+  return (
+    !hasExternalSyncWriteSinceSelfWrite &&
+    pendingSelfPaddingWrites.length > 0 &&
+    pendingSelfPaddingWrites[pendingSelfPaddingWrites.length - 1].value === normalized
+  );
+}
+
 export function recordSelfPaddingWrite(padding) {
   const normalized = normalizePaddingValue(padding);
-  if (normalized === null) return;
+  if (normalized === null) return null;
   paddingWriteSeq += 1;
-  pendingSelfPaddingWrites.push({ seq: paddingWriteSeq, value: normalized });
+  const entry = { seq: paddingWriteSeq, value: normalized };
+  pendingSelfPaddingWrites.push(entry);
   if (pendingSelfPaddingWrites.length > MAX_SELF_PADDING_WRITE_HISTORY) {
     pendingSelfPaddingWrites.shift();
   }
+  hasExternalSyncWriteSinceSelfWrite = false;
+  return entry;
 }
 
 export function persistPaddingSetting() {
   const valueToSave = state.currentPadding;
-  recordSelfPaddingWrite(valueToSave);
+  const normalized = normalizePaddingValue(valueToSave);
+  let recordedEntry = null;
   try {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync && typeof chrome.storage.sync.set === 'function') {
+      if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
+        recordedEntry = recordSelfPaddingWrite(normalized);
+      }
       chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
       return;
     }
@@ -85,6 +108,9 @@ export function persistPaddingSetting() {
       GM_setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
     }
   } catch (err) {
+    if (recordedEntry) {
+      pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
+    }
     // Non-fatal: Chrome extension context invalidated or storage write blocked
   }
 }
@@ -112,7 +138,6 @@ export function flushPaddingSave() {
 
 export function resetStorageSyncGuards() {
   clearPaddingSaveTimer();
-  pendingSelfPaddingWrites = [];
 }
 
 function shouldApplyInitialPadding() {
@@ -140,6 +165,15 @@ function applyInitialAutoFullscreen(savedAutoFullscreen) {
 
 function applyInitialSettingsResult(result) {
   if (!result) return;
+  const initialNormalized = normalizePaddingValue(result[CONFIG.STORAGE_KEY_PADDING]);
+  if (
+    initialNormalized !== null &&
+    !hasOnChangedSync.padding &&
+    !hasLocalPaddingEditSinceLoad &&
+    pendingSelfPaddingWrites.length === 0
+  ) {
+    confirmedSyncPadding = initialNormalized;
+  }
   if (shouldApplyInitialPadding()) {
     applyPaddingSetting(result[CONFIG.STORAGE_KEY_PADDING]);
   }
@@ -163,6 +197,9 @@ export function loadInitialSettings() {
   const seq = ++initialSettingsLoadSeq;
   hasLocalPaddingEditSinceLoad = false;
   hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+  pendingSelfPaddingWrites = [];
+  confirmedSyncPadding = null;
+  hasExternalSyncWriteSinceSelfWrite = false;
 
   if (hasChromeSyncGet()) {
     chrome.storage.sync.get(
@@ -188,21 +225,28 @@ export function loadInitialSettings() {
   }
 }
 
-function consumeSupersededSelfPaddingEcho(normalizedValue) {
+function consumeSelfPaddingEcho(normalizedValue) {
   const matchIdx = pendingSelfPaddingWrites.findIndex((entry) => entry.value === normalizedValue);
-  if (matchIdx === -1) return false;
+  if (matchIdx === -1) return { matched: false, superseded: false };
 
   const matched = pendingSelfPaddingWrites[matchIdx];
   pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry.seq > matched.seq);
-  return matched.seq < paddingWriteSeq;
+  return { matched: true, superseded: matched.seq < paddingWriteSeq };
 }
 
 function handleSyncPaddingChange(paddingChange) {
   if (!paddingChange) return;
   const normalized = normalizePaddingValue(paddingChange.newValue);
   if (normalized === null) return;
+
+  const { matched, superseded } = consumeSelfPaddingEcho(normalized);
+  if (!matched && confirmedSyncPadding !== normalized) {
+    hasExternalSyncWriteSinceSelfWrite = true;
+  }
+  confirmedSyncPadding = normalized;
+
   if (syncCallbacks.isSliderInteracting() || isPaddingSavePending()) return;
-  if (consumeSupersededSelfPaddingEcho(normalized)) return;
+  if (superseded) return;
 
   hasOnChangedSync.padding = true;
   applyPaddingSetting(normalized);

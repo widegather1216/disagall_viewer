@@ -35,6 +35,8 @@ export {
 
 let isHeaderHovered = false;
 let isSliderInteracting = false;
+let boundSliderWin = null;
+const boundSliderEls = new WeakSet();
 let lastPointerScreenX = null;
 let lastPointerScreenY = null;
 let lastPointerClientX = null;
@@ -195,24 +197,33 @@ function bindHeaderHoverEvents(overlayEl) {
   });
 }
 
+function startSliderInteraction() {
+  isSliderInteracting = true;
+  resetIdleTimer();
+}
+
+function endSliderInteraction() {
+  if (!isSliderInteracting) return;
+  isSliderInteracting = false;
+  resetIdleTimer();
+}
+
 function bindSliderInteractionEvents(sliderEl) {
-  if (!sliderEl) return;
-  const startSliderInteraction = () => {
-    isSliderInteracting = true;
-    resetIdleTimer();
-  };
-  const endSliderInteraction = () => {
-    if (!isSliderInteracting) return;
-    isSliderInteracting = false;
-    resetIdleTimer();
-  };
-  sliderEl.addEventListener('mousedown', startSliderInteraction);
-  sliderEl.addEventListener('touchstart', startSliderInteraction, { passive: true });
-  sliderEl.addEventListener('change', endSliderInteraction);
-  sliderEl.addEventListener('mouseup', endSliderInteraction);
-  sliderEl.addEventListener('touchend', endSliderInteraction);
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  if (sliderEl && typeof sliderEl === 'object' && !boundSliderEls.has(sliderEl)) {
+    boundSliderEls.add(sliderEl);
+    sliderEl.addEventListener('mousedown', startSliderInteraction);
+    sliderEl.addEventListener('touchstart', startSliderInteraction, { passive: true });
+    sliderEl.addEventListener('change', endSliderInteraction);
+    sliderEl.addEventListener('mouseup', endSliderInteraction);
+    sliderEl.addEventListener('touchend', endSliderInteraction);
+    sliderEl.addEventListener('touchcancel', endSliderInteraction);
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && boundSliderWin !== window) {
+    boundSliderWin = window;
     window.addEventListener('mouseup', endSliderInteraction);
+    window.addEventListener('touchend', endSliderInteraction);
+    window.addEventListener('touchcancel', endSliderInteraction);
+    window.addEventListener('blur', endSliderInteraction);
   }
 }
 
