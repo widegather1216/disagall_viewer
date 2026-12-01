@@ -46,7 +46,13 @@ import {
 
   // Direct image click listener
   document.addEventListener('click', (e) => {
-    openViewerForImageTarget(e?.target);
+    if (!e || e.defaultPrevented) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (openViewerForImageTarget(e.target)) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
   }, true);
 
   // GM Menu Command
