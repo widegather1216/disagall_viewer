@@ -2404,6 +2404,275 @@ async function run() {
   });
   console.log('✅ Test 33: DEFECT-04 Safari WebKit non-Promise Fullscreen API, exit failure & 300ms timeout verified');
 
+  // 34. DEFECT-05: popup.js drag-echo protection, slow initial get vs local/onChanged race, pagehide/visibilitychange flush & strict storage.set arity
+  await withFakeTimers(async (timers) => {
+    const origGlobalChrome = global.chrome;
+    const origGlobalWindow = global.window;
+
+    function createPopupDocWithEvents(slider, valDisplay, autoHideToggle, autoFullscreenToggle, initialVisibility = 'visible') {
+      const listeners = {};
+      return {
+        visibilityState: initialVisibility,
+        getElementById(id) {
+          if (id === 'padding-slider') return slider;
+          if (id === 'padding-val') return valDisplay;
+          if (id === 'auto-hide-ui-toggle') return autoHideToggle;
+          if (id === 'auto-fullscreen-toggle') return autoFullscreenToggle;
+          return null;
+        },
+        addEventListener(event, fn) {
+          if (!listeners[event]) listeners[event] = [];
+          listeners[event].push(fn);
+        },
+        dispatchEvent(event, payload = {}) {
+          if (listeners[event]) {
+            listeners[event].forEach((fn) => fn({ target: this, ...payload }));
+          }
+        },
+      };
+    }
+
+    try {
+      // Case 1: Stale onChanged echo during slider drag must not overwrite active drag value; change persists latest value
+      {
+        let registeredOnChanged = null;
+        global.chrome = {
+          storage: {
+            onChanged: {
+              addListener(fn) {
+                registeredOnChanged = fn;
+              },
+            },
+          },
+        };
+        const mockWindow = createMockElement('window');
+        global.window = mockWindow;
+
+        const slider = createMockElement('padding-slider', { value: '24' });
+        const valDisplay = createMockElement('padding-val', { textContent: '24px' });
+        const autoHide = createMockElement('auto-hide-ui-toggle', { checked: true });
+        const autoFullscreen = createMockElement('auto-fullscreen-toggle', { checked: false });
+        const mockDoc = createPopupDocWithEvents(slider, valDisplay, autoHide, autoFullscreen);
+
+        const syncStorage = createMockStorage({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+        const paddingWrites = [];
+        const origSet = syncStorage.set;
+        syncStorage.set = (items, cb) => {
+          if (Object.prototype.hasOwnProperty.call(items, 'defaultPadding')) {
+            paddingWrites.push(items.defaultPadding);
+          }
+          origSet(items, cb);
+        };
+
+        popup.initPopup(mockDoc, syncStorage);
+        assert.strictEqual(typeof registeredOnChanged, 'function');
+
+        slider.dispatchEvent('pointerdown');
+        slider.value = '40';
+        slider.dispatchEvent('input', { target: { value: '40' } });
+        assert.strictEqual(timers.count, 1);
+        timers.runNext();
+        assert.deepStrictEqual(paddingWrites, [40]);
+
+        // Continue dragging to 80 while stale 40 onChanged echo arrives
+        slider.value = '80';
+        slider.dispatchEvent('input', { target: { value: '80' } });
+        registeredOnChanged({ defaultPadding: { oldValue: 24, newValue: 40 } }, 'sync');
+        assert.strictEqual(String(slider.value), '80', 'Case 1: stale onChanged echo during drag must not overwrite slider.value');
+        assert.strictEqual(valDisplay.textContent, '80px', 'Case 1: stale onChanged echo during drag must not overwrite valDisplay');
+
+        slider.dispatchEvent('pointerup');
+        slider.dispatchEvent('change', { target: { value: '80' } });
+        assert.strictEqual(syncStorage.store.defaultPadding, 80, 'Case 1: change after drag must persist latest value 80');
+        assert.deepStrictEqual(paddingWrites, [40, 80]);
+
+        // Verify drag release via window blur/touchcancel allows subsequent external onChanged
+        slider.dispatchEvent('touchstart');
+        registeredOnChanged({ defaultPadding: { oldValue: 80, newValue: 30 } }, 'sync');
+        assert.strictEqual(String(slider.value), '80', 'Case 1: touchstart drag must block external onChanged');
+        mockWindow.dispatchEvent('blur');
+        registeredOnChanged({ defaultPadding: { oldValue: 80, newValue: 55 } }, 'sync');
+        assert.strictEqual(slider.value, 55, 'Case 1: window blur must release drag state so subsequent onChanged applies');
+        assert.strictEqual(valDisplay.textContent, '55px');
+      }
+
+      // Case 2: Slow initial storage.sync.get must not overwrite prior user edits or prior onChanged updates
+      {
+        timers.clearAll();
+        let registeredOnChanged = null;
+        global.chrome = {
+          storage: {
+            onChanged: {
+              addListener(fn) {
+                registeredOnChanged = fn;
+              },
+            },
+          },
+        };
+        global.window = createMockElement('window');
+
+        const slider = createMockElement('padding-slider', { value: '24' });
+        const valDisplay = createMockElement('padding-val', { textContent: '24px' });
+        const autoHide = createMockElement('auto-hide-ui-toggle', { checked: true });
+        const autoFullscreen = createMockElement('auto-fullscreen-toggle', { checked: false });
+        const mockDoc = createPopupDocWithEvents(slider, valDisplay, autoHide, autoFullscreen);
+
+        let pendingGetCb = null;
+        const slowStorage = {
+          store: { defaultPadding: 24, autoHideUi: true, autoFullscreen: false },
+          get(_defaults, cb) {
+            pendingGetCb = cb;
+          },
+          set(items) {
+            Object.assign(this.store, items);
+          },
+        };
+
+        popup.initPopup(mockDoc, slowStorage);
+        assert.strictEqual(typeof pendingGetCb, 'function');
+
+        // User interacts before slow storage.get resolves
+        autoHide.checked = false;
+        autoHide.dispatchEvent('change');
+        autoFullscreen.checked = true;
+        autoFullscreen.dispatchEvent('change');
+        slider.dispatchEvent('mousedown');
+        slider.value = '64';
+        slider.dispatchEvent('input', { target: { value: '64' } });
+        slider.dispatchEvent('mouseup');
+        slider.dispatchEvent('change', { target: { value: '64' } });
+
+        // Slow initial get returns stale values
+        pendingGetCb({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+        assert.strictEqual(autoHide.checked, false, 'Case 2a: slow initial get must not overwrite user autoHideUi toggle');
+        assert.strictEqual(autoFullscreen.checked, true, 'Case 2a: slow initial get must not overwrite user autoFullscreen toggle');
+        assert.strictEqual(Number(slider.value), 64, 'Case 2a: slow initial get must not overwrite user slider value');
+        assert.strictEqual(valDisplay.textContent, '64px', 'Case 2a: slow initial get must not overwrite user slider display');
+
+        // Case 2b: onChanged arrives before slow initial get resolves
+        const slider2 = createMockElement('padding-slider', { value: '24' });
+        const valDisplay2 = createMockElement('padding-val', { textContent: '24px' });
+        const autoHide2 = createMockElement('auto-hide-ui-toggle', { checked: true });
+        const autoFullscreen2 = createMockElement('auto-fullscreen-toggle', { checked: false });
+        const mockDoc2 = createPopupDocWithEvents(slider2, valDisplay2, autoHide2, autoFullscreen2);
+        let pendingGetCb2 = null;
+        const slowStorage2 = {
+          get(_defaults, cb) {
+            pendingGetCb2 = cb;
+          },
+          set() {},
+        };
+
+        popup.initPopup(mockDoc2, slowStorage2);
+        registeredOnChanged(
+          {
+            defaultPadding: { oldValue: 24, newValue: 50 },
+            autoHideUi: { oldValue: true, newValue: false },
+            autoFullscreen: { oldValue: false, newValue: true },
+          },
+          'sync'
+        );
+        pendingGetCb2({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+        assert.strictEqual(Number(slider2.value), 50, 'Case 2b: slow initial get must not overwrite prior onChanged padding');
+        assert.strictEqual(valDisplay2.textContent, '50px');
+        assert.strictEqual(autoHide2.checked, false, 'Case 2b: slow initial get must not overwrite prior onChanged autoHideUi');
+        assert.strictEqual(autoFullscreen2.checked, true, 'Case 2b: slow initial get must not overwrite prior onChanged autoFullscreen');
+      }
+
+      // Case 3: pagehide / visibilitychange('hidden') flushes pending debounced padding once without duplicates
+      {
+        timers.clearAll();
+        global.chrome = { storage: { onChanged: { addListener() {} } } };
+        const mockWindow = createMockElement('window');
+        global.window = mockWindow;
+
+        const slider = createMockElement('padding-slider', { value: '24' });
+        const valDisplay = createMockElement('padding-val', { textContent: '24px' });
+        const autoHide = createMockElement('auto-hide-ui-toggle', { checked: true });
+        const autoFullscreen = createMockElement('auto-fullscreen-toggle', { checked: false });
+        const mockDoc = createPopupDocWithEvents(slider, valDisplay, autoHide, autoFullscreen, 'visible');
+
+        const syncStorage = createMockStorage({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false });
+        const paddingWrites = [];
+        const origSet = syncStorage.set;
+        syncStorage.set = (items, cb) => {
+          if (Object.prototype.hasOwnProperty.call(items, 'defaultPadding')) {
+            paddingWrites.push(items.defaultPadding);
+          }
+          origSet(items, cb);
+        };
+
+        popup.initPopup(mockDoc, syncStorage);
+
+        // 3a: pagehide flushes immediately, followed by visibilitychange('hidden') without duplicate write
+        slider.value = '72';
+        slider.dispatchEvent('input', { target: { value: '72' } });
+        assert.strictEqual(timers.count, 1);
+        mockWindow.dispatchEvent('pagehide');
+        assert.strictEqual(timers.count, 0, 'Case 3a: pagehide must cancel pending debounce timer');
+        assert.strictEqual(syncStorage.store.defaultPadding, 72, 'Case 3a: pagehide must flush unsaved padding');
+        assert.deepStrictEqual(paddingWrites, [72]);
+        mockDoc.visibilityState = 'hidden';
+        mockDoc.dispatchEvent('visibilitychange');
+        assert.deepStrictEqual(paddingWrites, [72], 'Case 3a: subsequent visibilitychange(hidden) must not duplicate save');
+
+        // 3b: visibilitychange('visible') does not flush; visibilitychange('hidden') flushes once; subsequent pagehide does not duplicate
+        mockDoc.visibilityState = 'visible';
+        slider.value = '88';
+        slider.dispatchEvent('input', { target: { value: '88' } });
+        assert.strictEqual(timers.count, 1);
+        mockDoc.dispatchEvent('visibilitychange');
+        assert.strictEqual(timers.count, 1, 'Case 3b: visibilitychange(visible) must not flush');
+        assert.deepStrictEqual(paddingWrites, [72]);
+
+        mockDoc.visibilityState = 'hidden';
+        mockDoc.dispatchEvent('visibilitychange');
+        assert.strictEqual(timers.count, 0, 'Case 3b: visibilitychange(hidden) must cancel pending debounce timer');
+        assert.strictEqual(syncStorage.store.defaultPadding, 88, 'Case 3b: visibilitychange(hidden) must flush unsaved padding');
+        assert.deepStrictEqual(paddingWrites, [72, 88]);
+        mockWindow.dispatchEvent('pagehide');
+        assert.deepStrictEqual(paddingWrites, [72, 88], 'Case 3b: subsequent pagehide must not duplicate save');
+      }
+
+      // Case 4: Strict storage.set arity check (must pass 1 argument when callback is omitted)
+      {
+        const setCalls = [];
+        const strictStorage = {
+          set(items, callback) {
+            if (arguments.length > 1 && typeof callback !== 'function') {
+              throw new TypeError('Invocation of form storage.set(object, undefined) does not match optional function callback');
+            }
+            setCalls.push({ argc: arguments.length, items });
+            if (typeof callback === 'function') callback();
+          },
+        };
+
+        assert.doesNotThrow(() => {
+          popup.saveAutoHideUi(strictStorage, false);
+          popup.saveAutoFullscreen(strictStorage, true);
+          popup.savePadding(strictStorage, 36);
+        }, 'Case 4: storage.set must be called with 1 argument when callback is omitted');
+
+        assert.deepStrictEqual(
+          setCalls.map((c) => c.argc),
+          [1, 1, 1],
+          'Case 4: omitted callback must invoke storage.set with arguments.length === 1'
+        );
+
+        let cbCount = 0;
+        popup.saveAutoHideUi(strictStorage, true, () => { cbCount += 1; });
+        popup.saveAutoFullscreen(strictStorage, false, () => { cbCount += 1; });
+        popup.savePadding(strictStorage, 42, () => { cbCount += 1; });
+        assert.strictEqual(cbCount, 3, 'Case 4: provided function callback must still be passed and invoked');
+        assert.deepStrictEqual(setCalls.slice(3).map((c) => c.argc), [2, 2, 2]);
+      }
+    } finally {
+      global.chrome = origGlobalChrome;
+      global.window = origGlobalWindow;
+    }
+  });
+  console.log('✅ Test 34: DEFECT-05 popup drag-echo, slow initial get, pagehide/visibilitychange flush & strict storage.set arity verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
