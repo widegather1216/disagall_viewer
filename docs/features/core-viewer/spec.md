@@ -15,7 +15,7 @@
   - `currentPadding`: `number` (현재 적용된 여백 크기, 0 ~ 100px)
   - `lastRightClickedImgSrc`: `string | null` (우클릭 캡처 타겟 이미지 원본 URL)
   - `previousBodyOverflow`: `string` (뷰어 오픈 전 원본 overflow 백업값)
-  - `zoom`: `{ scale: number, panX: number, panY: number, isDragging: boolean, startX: number, startY: number, transformRafId: number | null }`
+  - `zoom`: `{ scale: number, panX: number, panY: number, isDragging: boolean, pendingDragRelease: boolean, startX: number, startY: number, transformRafId: number | null, suppressNextBackdropClick: boolean, suppressClickTimer: number | null }`
 
 ## 2. 인터페이스 및 통신 계약 (Interface & Communication Contracts)
 
@@ -26,19 +26,20 @@
 - **메시지 페이로드**: `{ action: "open_viewer", srcUrl: string | null }`
 
 ### 2.2 DOM 이미지 크롤링 및 URL 정제 계약 (`image_parser.js`)
-- **본문 컨테이너 15종**: `.write_div`, `.thum-txtin`, `.us-txt`, `.usertxt`, `.writing_view_box`, `.gallview_contents`, `.view_content_wrap`, `.reading_box`, `.article-content`, `#dc_contents` 등
-- **제외 컨테이너 23종**: 댓글창(`.comment_box`), 사이드바(`.side_box`), 광고(`.ad_box`, `#ad_nv_slot`), 배너(`.con_banner`), 갤러리목록(`.gall_list`), 뷰어 자체(`#disagall-viewer-overlay`) 등
-- **디시콘/UI 블랙리스트 13종**: `/dcicon/`, `/emoticon/`, `/dccon`, `dccon.php`, `nik.gif`, `fix_nik.gif`, `bestcon`, `/btn_`, `icon_`, `logo`, `banner`, `gallview_loading`, `nstatic.dcinside.com`
+- **본문 컨테이너 15종 (`POST_BODY_CONTAINER_SELECTORS`)**: `.write_div`, `.thum-txtin`, `.us-txt`, `.usertxt`, `.writing_view_box`, `.gallview_contents`, `.view_content_wrap`, `.reading_box`, `.article-content`, `#dc_contents` 등 (우선 탐색 `PRIMARY_POST_BODY_SELECTORS` 6종 선행 적용)
+- **제외 컨테이너 31종 (`EXCLUDED_CONTAINER_SELECTORS`)**: 댓글창(`.comment_box`), 사이드바(`.side_box`, `.right_content`, `.r_timebest`, `.r_news`, `aside`), 광고(`.ad_box`, `#ad_nv_slot`), 캡차·추천·첨부(`.recommend_kapcode`, `.kap_codeimg`, `.btn_recommend_box`, `.appending_file_box`), 배너(`.con_banner`), 갤러리목록(`.gall_list`), 뷰어 자체(`#disagall-viewer-overlay`) 등
+- **디시콘/UI/캡차 블랙리스트 14종 (`DC_ICON_URL_SUBSTRINGS`)**: `/dcicon/`, `/emoticon/`, `/dccon`, `dccon.php`, `nik.gif`, `fix_nik.gif`, `bestcon`, `/btn_`, `icon_`, `logo`, `banner`, `gallview_loading`, `nstatic.dcinside.com`, `kcaptcha`
 - **다운스케일 쿼리 제거**: URL 쿼리 파라미터에서 `s`, `type` 파라미터 강제 삭제하여 CDN 원본 복원
 
 ## 3. 화면 맞춤(피팅) 및 줌앤팬 엔진 규격 (`overlay.js`, `zoom_pan.js`)
 
 ### 3.1 종횡비 보존 피팅 수학 공식 (`applyFittingAndPadding`)
-- `availableHeight = Math.max(100, window.innerHeight - headerHeight - footerHeight - (currentPadding * 2))`
-- `availableWidth = Math.max(100, window.innerWidth - (currentPadding * 2))`
+- `effectivePadding = getEffectivePadding()` (`state.isFullscreenMode && state.isFullscreenPaddingZero ? 0 : state.currentPadding`)
+- `availableHeight = Math.max(100, window.innerHeight - headerHeight - footerHeight - (effectivePadding * 2))`
+- `availableWidth = Math.max(100, window.innerWidth - (effectivePadding * 2))`
 - `scale = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight)`
 - `targetWidth = Math.round(naturalWidth * scale)`, `targetHeight = Math.round(naturalHeight * scale)`
-- *(🟢 As-Is 연동: [`viewer-immersion` ADR-05](../viewer-immersion/decisions.md)에 따라 `.disagall-idle` / `.disagall-ui-hidden` 상태에서는 `headerHeight = 0`, `footerHeight = 0`으로 확장 계산)*
+- *(🟢 As-Is 연동: [`viewer-immersion` ADR-05](../viewer-immersion/decisions.md)에 따라 `.disagall-idle` / `.disagall-ui-hidden` 상태에서는 `headerHeight = 0`, `footerHeight = 0`으로 확장 계산, [`viewer-immersion` ADR-08](../viewer-immersion/decisions.md)에 따라 전체화면 진입 시 임시 `0px` 오버라이드 적용)*
 
 ### 3.2 줌앤팬 제스처 및 렌더링 규격
 - **스케일 한도**: `1.0x` ~ `5.0x` (휠 1회당 `±0.15`)

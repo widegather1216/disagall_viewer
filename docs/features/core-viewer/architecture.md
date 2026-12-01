@@ -33,7 +33,7 @@ flowchart TD
   - `[기존]` [`src/extension.js`](../../../src/extension.js): Chrome Extension 런타임 수신 및 초기화
   - `[기존]` [`src/userscript.js`](../../../src/userscript.js): Tampermonkey/Safari 유저스크립트 전역 단축키(`V`) 및 CSS 주입 초기화
 - **파서 & 데이터 추출**:
-  - `[기존]` [`src/parser/image_parser.js`](../../../src/parser/image_parser.js): 15종 컨테이너 탐색, 23종 비본문 제외, 디시콘 필터링, 다운스케일 쿼리 제거
+  - `[기존]` [`src/parser/image_parser.js`](../../../src/parser/image_parser.js): 15종 컨테이너 탐색(6종 우선 탐색), 31종 비본문 제외, 디시콘/캡차 필터링, 다운스케일 쿼리 제거
 - **UI 및 제스처 엔진**:
   - `[기존]` [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): 오버레이 헤더/스테이지/푸터 HTML 템플릿 빌더 (`buildOverlayHeaderHtml`, `buildOverlayStageHtml`, `buildOverlayFooterHtml`, `buildOverlayHtml`)
   - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 오버레이 DOM 캐시, 토스트 제어, 공용 방향 라벨 포맷터(`formatImageOrientationLabel`), 종횡비 피팅 계산

@@ -1,7 +1,7 @@
 ---
 domain: core-viewer
 title: 코어 뷰어 및 이미지 피팅 엔진
-status: debugging
+status: sign-off
 depends_on: [00_core_foundation]
 exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 ---
@@ -10,9 +10,9 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 # 📦 [core-viewer] 코어 뷰어 및 이미지 피팅 엔진 (Core Viewer)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🩹 Debugging`
+- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `9/9 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `9/9 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,14 +40,15 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `core-viewer` `DEFECT-06`(🟠 P1 `zoom_pan.js` 연속 키보드 이동 오닫힘 및 창 밖 릴리스/`blur` `isDragging` 영구 고착) 해결 및 회귀 검증 완료
+- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `core-viewer` `REFACTOR-04`(🟡 Should Fix `image_parser.js` 미검증 분기 테스트 보강, `spec.md` 스키마/공식 동기화 및 방어·중복 정리) 해결 및 `🟢 Sign-Off` 확정
 - **점검·증빙 대상 핵심 파일**:
-  - [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js) (176줄): `clearDragState(preservePendingRelease)`의 `state.zoom.pendingDragRelease` 연속 보존, `onWindowMouseMove(e)` `(e.buttons & 1) === 0` 스테일 드래그 즉시 종료(`e.buttons === undefined` 호환 유지), `onWindowBlur` 등록/해제 및 `resetDragFlagsAndListeners()` 공용 정리 적용 (`DEFECT-06` 🟢 RESOLVED)
-  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 11 (Case 1~3: 연속 `ArrowRight`→`ArrowLeft` 드래그 릴리스 억제, `e.buttons === 0` vs `undefined`, `window` `blur` 정리) 및 `createMockDom().win.hasListener` 추가 (`11/11 PASS`)
-  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (192줄): 사이드바/캡차/빈 `src` 방어 및 본문 우선 탐색 (`DEFECT-05` 🟢 RESOLVED)
-  - [`spec.md`](./spec.md), [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): `state.zoom` 스키마·`getEffectivePadding()` 문서 동기화 및 가드/중복 정리 (`REFACTOR-04` OPEN)
+  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (191줄): `collectImgUrlCandidates()` `img.dataset?.[key]` 2-depth 평탄화 적용 (`REFACTOR-04` 🟢 RESOLVED)
+  - [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js) (83줄): `bindPaddingSlider` `input` 핸들러 `e?.target?.value ?? sliderEl.value` 가드 일관화 적용 (`REFACTOR-04` 🟢 RESOLVED)
+  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js) (266줄): `closeViewer()` 내 중복 `cancelResizeRaf()` 1회로 정리 (`REFACTOR-04` 🟢 RESOLVED)
+  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 12(`hasDcIconAttributes` 7종, `getAnchorImageUrl` placeholder 복구 vs 비이미지/`javascript:` 무시, `img.dataset`, `isNestedContainer` 단일 스캔) 및 Test 8 `e.target` 폴백 검증 추가 (`12/12 PASS`)
+  - [`spec.md`](./spec.md), [`architecture.md`](./architecture.md): `state.zoom` 3필드, `getEffectivePadding()` 공식, `EXCLUDED_CONTAINER_SELECTORS`(31종)·`DC_ICON_URL_SUBSTRINGS`(14종, `kcaptcha` 포함) 동기화 완료
 - **검증 완료된 테스트 실행 명령어**:
-  - `npm run build && npm test && node --check src/ui/zoom_pan.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` Test 6·Test 9·Test 11 포함 `11/11 PASS`)
+  - `npm run build && npm test && node --check src/parser/image_parser.js src/controller/overlay_bindings.js src/controller/viewer_controller.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` `12/12 PASS`)
 - **Recent Commits**:
   - `cd0b643` - `test(core-viewer): add Test 10 for DC sidebar, kcaptcha, and empty src`
   - `e0cb325` - `fix(core-viewer): exclude DC sidebar, kcaptcha, and empty img src`
@@ -56,6 +57,6 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
   - `db8ed4b` - `refactor(core-viewer): modularize overlay and viewer_controller and enforce entry and URL guards`
   - `1e4dd24` - `test(core-viewer): add regression tests for REFACTOR-01 closeViewer and zoom rAF guards`
   - `f09ddb9` - `refactor(core-viewer): guard closeViewer storage errors and cancel pending rAFs`
-- **Working Tree State**: 🟡 Modified (Uncommitted: `src/ui/zoom_pan.js`, `tests/core_viewer.test.js`, `content.js`, `disagall_viewer.user.js`, Safari resources, `docs/`)
+- **Working Tree State**: 🟡 Modified (Uncommitted: `src/parser/image_parser.js`, `src/controller/overlay_bindings.js`, `src/controller/viewer_controller.js`, `src/ui/zoom_pan.js`, `tests/core_viewer.test.js`, `content.js`, `disagall_viewer.user.js`, Safari resources, `docs/`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 모든 `DEFECT` 해소됨 — 잔여 `🧐 Should Fix` 티켓 착수: [`REFACTOR-04`](./verification.md#refactor-04-image_parserjs-%ED%95%B5%EC%8B%AC-%EB%B6%84%EA%B8%B0-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%B3%B4%EA%B0%95-core-viewerspecmd-%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-%EB%B0%A9%EC%96%B4%EC%A4%91%EB%B3%B5-%EC%A0%95%EB%A6%AC) (`systematic-debugger` 위임).
+  - `core-viewer` 도메인 모든 구현 Step·QA 매트릭스(`9/9`)·`DEFECT`/`REFACTOR` 티켓(`0건`) 해소 완료 — `🟢 Sign-Off` 상태 유지. 타 도메인 잔여 `REFACTOR` 티켓 진행 권장.

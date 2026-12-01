@@ -2,9 +2,9 @@
 
 # 🧪 [core-viewer] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`0건 OPEN DEFECT` · `🧐 1건 OPEN REFACTOR` — 2026-12-01 `DEFECT-06` 해결 완료)
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 2026-12-01 `REFACTOR-04` 해결 완료)
 - **인수 조건 통과율**: `9 / 9 Scenarios PASS (100.0%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -91,13 +91,8 @@
 - **현재 상태**: 🟢 RESOLVED — 미사용 변수 3종 제거 및 flushing rAF·fake timer 기반 Test 9(`5.0x` 줌·드래그 팬·`1600x900` 가로 피팅·토스트 타이머 경합·상대/`javascript:` URL) 추가 (`core_viewer` 9/9 PASS).
 
 ### [REFACTOR-04] `image_parser.js` 핵심 분기 테스트 보강, `core-viewer/spec.md` 동기화 및 방어·중복 정리
-- **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`src/parser/image_parser.js#L69-L108`](../../../src/parser/image_parser.js#L69-L108), [`#L148-L173`](../../../src/parser/image_parser.js#L148-L173), [`src/controller/overlay_bindings.js#L51`](../../../src/controller/overlay_bindings.js#L51), [`src/controller/viewer_controller.js#L134`](../../../src/controller/viewer_controller.js#L134), [`./spec.md#L16`](./spec.md#L16)
-- **위반 규칙**: 단위 테스트 커버리지 / 위키-코드 정합성 / 방어 코드·위생
-- **발견된 문제**:
-  - ① `image_parser.js`의 `hasDcIconAttributes`(디시콘 6종 속성), `getAnchorImageUrl`(부모 `<a>` 복구), `img.dataset`, `isNestedContainer` 분기가 단위 테스트에서 미검증(및 `#L69-L73` 3-depth 평탄화 여지).
-  - ② `core-viewer/spec.md#L16,L35-L39`에 `state.zoom`의 `pendingDragRelease`/`suppressNextBackdropClick`/`suppressClickTimer` 3필드 및 `getEffectivePadding()` 반영 누락.
-  - ③ `overlay_bindings.js#L51` `e?.target?.value ?? sliderEl.value` 가드 일관화 및 `viewer_controller.js#L134`/`#L147` `cancelResizeRaf()` 중복 호출 1회 정리.
-- **권장 개선안**:
-  - `tests/core_viewer.test.js` 또는 `tests/module_import.test.js`에 `image_parser.js` 4개 핵심 분기 테스트 추가, `spec.md` 스키마·피팅 공식 동기화, 방어 가드·중복 호출 정리.
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`src/parser/image_parser.js :: collectImgUrlCandidates`](../../../src/parser/image_parser.js#L70-L84), [`src/controller/overlay_bindings.js :: bindPaddingSlider`](../../../src/controller/overlay_bindings.js#L48-L64), [`src/controller/viewer_controller.js :: closeViewer`](../../../src/controller/viewer_controller.js#L126-L148), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js#L1046-L1051), [`#L1684-L1971`](../../../tests/core_viewer.test.js#L1684-L1971), [`spec.md`](./spec.md)
+  - **원인 및 조치**: `image_parser.js` `collectImgUrlCandidates()`의 `if (img.dataset) { for (...) { if (...) } }` 3-depth 중첩을 `img.dataset?.[key]` 기반 2-depth 이하로 평탄화하고, `overlay_bindings.js#L51`을 `e?.target?.value ?? sliderEl.value` 가드로 일관화했으며, `viewer_controller.js` `closeViewer()` 내 중복 `cancelResizeRaf()` 2회 호출을 1회(선행 정리 구간)로 정리함. `tests/core_viewer.test.js`에 Test 12(`hasDcIconAttributes` 7종 조건, `getAnchorImageUrl` placeholder 복구 vs 비이미지/`javascript:` 앵커 무시, `img.dataset` `original`/`src`/`url` 및 `undefined` 안전성, `isNestedContainer` 중첩 `.write_div` 및 `.view_content_wrap > .write_div`/`.gallview_contents` 단일 스캔 검증)와 Test 8 `e.target` 누락 폴백 검증을 추가하고, `spec.md`의 `state.zoom` 스키마·`getEffectivePadding()` 피팅 공식·`EXCLUDED_CONTAINER_SELECTORS`(31종)·`DC_ICON_URL_SUBSTRINGS`(14종, `kcaptcha` 포함)를 실제 코드와 동기화함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/image_parser.js src/controller/overlay_bindings.js src/controller/viewer_controller.js tests/core_viewer.test.js` (`core_viewer` 12/12 포함 7개 전체 스위트 `PASS`), `check_wiki_health.py docs --sync` (`exit code 0`)
