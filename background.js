@@ -6,7 +6,8 @@ function createViewerContextMenu() {
     {
       id: VIEWER_MENU_ID,
       title: "📷 디시 사진 뷰어로 화면 맞춤 보기",
-      contexts: ["image", "page"]
+      contexts: ["image", "page"],
+      documentUrlPatterns: ["https://*.dcinside.com/*"]
     },
     () => {
       void chrome.runtime?.lastError;
