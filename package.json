@@ -1,6 +1,6 @@
 {
   "name": "disagall_viewer",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "DC Inside full-screen original image viewer for Chrome Extension and Safari/Tampermonkey Userscript",
   "main": "background.js",
   "directories": {
