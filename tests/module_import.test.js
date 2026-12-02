@@ -79,6 +79,7 @@ async function run() {
     function loadBackground({ hasRemoveAll = true, sendMessageImpl, runtimeLastError = undefined }) {
       const events = { onInstalled: [], onClicked: [] };
       const calls = [];
+      const createdOpts = [];
       const warnings = [];
       const chromeMock = {
         runtime: {
@@ -96,6 +97,7 @@ async function run() {
             : {}),
           create: (opts, cb) => {
             calls.push(`create:${opts.id}`);
+            createdOpts.push(opts);
             if (typeof cb === 'function') cb();
           },
           onClicked: { addListener: (fn) => events.onClicked.push(fn) },
@@ -114,7 +116,7 @@ async function run() {
       };
       vm.createContext(sandbox);
       vm.runInContext(backgroundCode, sandbox);
-      return { events, calls, warnings, chromeMock };
+      return { events, calls, createdOpts, warnings, chromeMock };
     }
 
     // 5A: onInstalled calls removeAll before create and checks lastError in create callback
@@ -137,6 +139,11 @@ async function run() {
       'onInstalled must call contextMenus.removeAll before contextMenus.create'
     );
     assert(getLastErrorCount >= 1, 'onInstalled create callback must inspect chrome.runtime.lastError');
+    assert.deepStrictEqual(
+      Array.from(bgWithRemoveAll.createdOpts[0].documentUrlPatterns || []),
+      ['https://*.dcinside.com/*'],
+      'contextMenus.create must restrict documentUrlPatterns to DC Inside'
+    );
 
     // 5B: onInstalled works when contextMenus.removeAll is unavailable
     const bgNoRemoveAll = loadBackground({
@@ -627,6 +634,27 @@ async function run() {
     const withoutDocEl = runUserscriptNullDomCase({ hasDocumentElement: false });
     assert.strictEqual(withoutDocEl.appendedStyles.length, 0);
     console.log('✅ REFACTOR-02 package.json metadata, CONFIG constant & userscript DOM null guards verified');
+  }
+
+  // 9. Chrome Web Store Purple Potassium guard: manifest.json must request only actively used permissions
+  {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+    assert.deepStrictEqual(
+      manifest.permissions,
+      ['contextMenus', 'storage'],
+      'manifest.json must request only actively used permissions (contextMenus, storage) without unused activeTab'
+    );
+    assert.strictEqual(
+      manifest.permissions.includes('activeTab'),
+      false,
+      'manifest.json must not request unused activeTab permission'
+    );
+    assert.deepStrictEqual(
+      manifest.content_scripts[0].matches,
+      ['https://*.dcinside.com/*'],
+      'manifest.json content_scripts matches must be deduplicated to https://*.dcinside.com/*'
+    );
+    console.log('✅ Manifest least-privilege permissions (contextMenus, storage; no activeTab) & matches verified');
   }
 
   console.log('🎉 ALL MODULAR IMPORT TESTS PASSED SUCCESSFULLY! 🎉');
