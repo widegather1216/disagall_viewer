@@ -83,3 +83,15 @@
   - **임시 `0px` 플래그 분리 (`state.isFullscreenPaddingZero`)**: 전체화면 진입 시 `state.isFullscreenPaddingZero = true`로 설정하여 `state.currentPadding`·스토리지를 훼손하지 않고 임시 `0px`을 적용하되, UI 표시는 `getEffectivePadding()`/`syncPaddingSliderUi()`로 실화면과 동일하게 `0` / `'0px'`로 동기화함.
   - **슬라이더 조작 시 즉시 오버라이드 해제·저장**: 전체화면 상태에서 사용자가 `#disagall-slider`를 조작(`applySliderPaddingInput`)하면 `state.isFullscreenPaddingZero = false`로 즉시 해제하여 조절한 여백을 실시간 리피팅하고 `defaultPadding` 스토리지에도 저장함(전체화면 해제 후 유지, 다음 전체화면 진입 시에는 다시 임시 `0px`으로 시작). 조작 없이 전체화면을 해제하면 기존 `state.currentPadding`으로 복원함.
 - **결과 및 트레이드오프 (Consequences)**: 전체화면 진입 시 즉각적인 풀블리드 몰입감(`ADR-06`)을 유지하면서도, 전체화면 도중 여백 조절이 필요한 사용자의 슬라이더 조작과 화면 표시가 100% 일치함.
+
+---
+
+### [ADR-09] UI 숨김 시 사진 넘김 버튼 유지, 수동 `H` 예외 및 이중 토글 정책 (2026-12-03)
+- **상태**: Accepted
+- **배경 및 문제 상황 (Context)**: 마우스 위주로 감상하는 사용자는 2.5초 유휴(`.disagall-idle`)나 전체화면(`F`)으로 헤더·푸터가 사라진 상태에서도 좌우 사진 넘김 버튼(`.disagall-nav-btn`)을 클릭해 다음 사진을 보고자 하지만, 기존 구현은 모든 숨김 상태에서 `.disagall-nav-btn`을 `opacity: 0; pointer-events: none;`으로 막고 있어 매번 마우스를 크게 움직여 전체 UI를 깨워야 했음. 반면 키 `H`로 의도적인 완전 클린 감상을 원하는 요구와 취향에 따라 기존 완전 숨김을 유지하려는 요구도 공존함.
+- **결정 내용 (Decision)**:
+  1. **유휴·전체화면 유지 + 수동 `H` 완전 숨김**: `keepNavButtonsOnHide`(기본값 `true`) 활성화(`.disagall-keep-nav-on-hide`) 시 유휴(`.disagall-idle`)와 전체화면 진입(`.disagall-ui-hidden`, `.disagall-ui-hidden-manual` 미포함)에서는 헤더·푸터만 숨기고 `.disagall-nav-btn:not(.disabled)`를 유지하되, 단축키 `H` 수동 숨김(`.disagall-ui-hidden-manual`) 시에는 좌우 버튼까지 모두 숨김(전체화면 중 `H` 1회 시 복원, 2회 시 완전 숨김).
+  2. **은은한 반투명 + 호버 선명 + 1장 숨김**: 숨김 상태에서 살아있는 버튼은 `opacity: 0.35; pointer-events: auto; cursor: pointer !important;`로 감상 방해를 최소화하고, `:hover` 시 `opacity: 1`로 선명하게 반응하며, 사진 1장(`.disabled`)일 때는 `opacity: 0; pointer-events: none; cursor: none !important;`로 완전 숨김.
+  3. **네비 버튼 `mousemove`/클릭 시 헤더·푸터 비복귀**: 유지 모드에서 활성 `.disagall-nav-btn` 위 `mousemove`와 클릭은 숨겨진 헤더·푸터를 깨우지 않고(표시 중에도 유휴 타이머를 리셋하지 않고 만료 허용) 연속 클릭을 지원하며, 사진/배경 영역 이동 시에만 `ADR-04`에 따라 전체 UI 복귀.
+  4. **팝업 + 뷰어 헤더 이중 토글 및 양방향 동기화**: `popup.html` `#keep-nav-on-hide-toggle`과 뷰어 헤더 `#disagall-btn-keep-nav` 양쪽에서 `keepNavButtonsOnHide`를 즉시 전환·저장(`chrome.storage.sync` + `GM_setValue`/`GM.setValue`)하고 `onChanged`로 실시간 동기화함.
+- **결과 및 트레이드오프 (Consequences)**: 마우스 사용자의 연속 사진 감상 동선이 크게 개선되면서도 `H` 키 완전 몰입·단일 사진 클린 화면·기존 완전 숨김 선호 사용자까지 모두 포괄함(헤더 우측 버튼은 3개→4개로 증가).

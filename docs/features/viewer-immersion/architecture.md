@@ -8,40 +8,41 @@
 flowchart TD
     UserMouse["사용자 마우스 이벤트"] -->|mousemove| ImmersionHandler["immersion_controller.js"]
     UserKey["사용자 키보드 입력"] -->|keydown (H / F)| Controller["viewer_controller.js"]
+    HeaderBtn["헤더 #disagall-btn-keep-nav"] -->|토글 클릭| Bindings["overlay_bindings.js"]
+    Bindings -->|toggleKeepNavOnHide| ImmersionHandler
     Controller -->|H / F 및 몰입 상태 위임| ImmersionHandler
-    ImmersionHandler -->|타이머 리셋 / 유휴 감지| Timer["Idle Timer (2500ms)"]
-    
-    Timer -->|만료 시 (2.5초)| ImmersionHandler
-    ImmersionHandler -->|클래스 토글 (.disagall-idle)| Overlay["#disagall-viewer-overlay"]
-    ImmersionHandler -->|전체화면 요청/종료| FullscreenAPI["Browser Fullscreen API"]
-    
-    Storage["chrome.storage / GM_storage"] -->|autoHideUi 설정 로드| State["state.js (autoHideUi)"]
-    Popup["popup.html / popup.js"] -->|설정 변경| Storage
-    State -->|자동 숨김 활성화 여부 참조| ImmersionHandler
+    ImmersionHandler -->|네비 위 mousemove 억제 / 2.5초 유휴| Timer["Idle Timer (2500ms)"]
+    Timer -->|만료 시| ImmersionHandler
+    ImmersionHandler -->|".disagall-idle / .disagall-ui-hidden / .disagall-ui-hidden-manual / .disagall-keep-nav-on-hide"| Overlay["#disagall-viewer-overlay"]
+    ImmersionHandler -->|전체화면 요청/종료| FullscreenAPI["fullscreen_controller.js / Browser API"]
+    Popup["popup.html (#keep-nav-on-hide-toggle) / popup.js"] -->|설정 변경| Storage["storage_sync.js (chrome.storage / GM)"]
+    Storage -->|autoHideUi / keepNavButtonsOnHide 동기화| State["state.js"]
+    State -->|설정·숨김 플래그 참조| ImmersionHandler
 ```
 
 ## 2. 도메인 파일 트리 및 단일 책임 (File Tree & SRP)
 
 - **설정 및 상태 레이어**:
-  - `[기존]` [`src/config.js`](../../../src/config.js): `UI_IDLE_TIMEOUT`(2500), `STORAGE_KEY_AUTO_HIDE_UI`, `STORAGE_KEY_AUTO_FULLSCREEN`, `PADDING_MIN`(0), `PADDING_MAX`(100), `PADDING_SAVE_DEBOUNCE_MS`(250), `ZOOM_EPSILON`(1.001) 상수 정의
-  - `[기존]` [`src/state.js`](../../../src/state.js): `idleTimer`, `paddingSaveTimer`, `autoHideUi`, `autoFullscreen`, `isUiHidden`, `isFullscreenMode`, `isFullscreenPaddingZero` 상태 관리 및 초기화
+  - `[수정]` [`src/config.js`](../../../src/config.js): `UI_IDLE_TIMEOUT`(2500), `STORAGE_KEY_AUTO_HIDE_UI`, `STORAGE_KEY_AUTO_FULLSCREEN`, **`STORAGE_KEY_KEEP_NAV_ON_HIDE` (`'keepNavButtonsOnHide'`)**, `PADDING_MIN`(0), `PADDING_MAX`(100), `PADDING_SAVE_DEBOUNCE_MS`(250), `ZOOM_EPSILON`(1.001) 상수 정의
+  - `[수정]` [`src/state.js`](../../../src/state.js): `idleTimer`, `paddingSaveTimer`, `autoHideUi`, `autoFullscreen`, **`keepNavButtonsOnHide` (기본 `true`)**, `isUiHidden`, `isFullscreenMode`, `isFullscreenPaddingZero`, **`elements.keepNavBtnEl`** 상태 관리 및 초기화
 - **사용자 제어 및 비즈니스 레이어**:
-  - `[기존]` [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `defaultPadding`/`autoHideUi`/`autoFullscreen` 3키 통합 로드(`loadInitialSettings`), `onChanged` 실시간 동기화(자기 에코/로컬 편집/비동기 레이스 방어), 패딩 저장 디바운스(`schedulePaddingSave`/`flushPaddingSave`/`persistPaddingSetting`) 및 유한 정수 클램핑(`normalizePaddingValue`/`applyPaddingSetting`) 전담
-  - `[기존]` [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js): OS 전체화면(`requestFullscreen`/`exitFullscreenSafely`) 및 폴백 전체 채움 상태 머신, `fullscreenchange`/`fullscreenerror` 동기화, 전환 마우스 가드(`isFullscreenTransitionGuarded`) 및 자동 전체화면 진입(`enterAutoFullscreenOnOpen`) 전담
-  - `[기존]` [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js): 마우스 유휴 타이머(`resetIdleTimer`/`clearIdleTimer`), 호버/드래그/슬라이더 가드레일, `H` 수동 토글(`toggleUiManual`), UI 숨김/복귀 시 `syncFittingIfUnzoomed()` 호출 및 `storage_sync.js`/`fullscreen_controller.js` 오케스트레이션·하위 호환 re-export
-  - `[기존]` [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`) 클릭 및 패딩 슬라이더(`#disagall-slider`) `input`/`change` 바인딩(`applySliderPaddingInput`으로 `ADR-08` `isFullscreenPaddingZero = false` 해제·리피팅 및 `storage_sync.js` 저장 위임)
-  - `[기존]` [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js): `KEY_ACTIONS`/`CODE_ACTIONS` 기반 `H`(`toggleUiManual`), `F`(`toggleFullscreen`), `Escape`(`exitFullscreenSafely` 우선 해제) 단축키 디스패치 및 한글 IME/입력 가드 처리
-  - `[기존]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 생명주기(`openViewer`/`closeViewer`), `overlay_bindings.js`/`viewer_shortcuts.js` 연결 및 `immersion_controller.js` 하위 호환 re-export
-  - `[기존]` [`popup.html`](../../../popup.html): 몰입 모드(자동 숨김) 및 뷰어 열 때 자동 전체화면(`#auto-fullscreen-toggle`) 스위치 UI 마크업, 2.5초/H/F 단축키 안내 및 `v1.2.1` 버전 푸터
-  - `[기존]` [`popup.js`](../../../popup.js): 스토리지 조회, `normalizePaddingValue`(0~100 유한 정수 클램핑), `bindPopupSlider`(250ms 디바운스/`change`/닫힘 flush 및 드래그 에코 유예), `bindPopupToggle`(자동 숨김/자동 전체화면 공용) 및 `bindStorageSync`(`onChanged` 타입 가드) 동기화 처리
+  - `[수정]` [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js): `defaultPadding`/`autoHideUi`/`autoFullscreen`/`keepNavButtonsOnHide` 4키 통합 로드(`loadInitialSettings`), `onChanged` 실시간 동기화(초기 `get`·로컬 편집 가드), **`persistKeepNavSetting()`(`chrome.storage.sync`/`GM_setValue`/`GM.setValue`)**, 패딩 디바운스·에코 방어 전담
+  - `[수정]` [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js): OS/폴백 전체화면 상태 머신, `fullscreenchange`/`fullscreenerror` 동기화 및 전체화면 진입 시 **`hideUi(true, { hideNav: false })`** 호출
+  - `[수정]` [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js): 유휴 타이머(`resetIdleTimer`), 호버/드래그/슬라이더 가드레일, `hideUi(isManual, { hideNav })`·`toggleUiManual()`(`.disagall-ui-hidden-manual`), **`toggleKeepNavOnHide()`·`applyKeepNavOnHideSetting()`(`.disagall-keep-nav-on-hide`)**, **네비 버튼 위 `mousemove` 비복귀 억제(`isNavButtonKeptAlive`·`isActiveNavButtonTarget`)** 전담
+  - `[수정]` [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js): `#disagall-btn-fullscreen`, **`#disagall-btn-keep-nav` (`toggleKeepNavOnHide`)**, `#disagall-slider` 및 좌우 네비 버튼 클릭(전파 차단·헤더 비복귀) 바인딩
+  - `[기존]` [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js): `KEY_ACTIONS`/`CODE_ACTIONS` 기반 `H`(`toggleUiManual`), `F`(`toggleFullscreen`), `Escape`(`exitFullscreenSafely` 우선 해제) 단축키 디스패치
+  - `[수정]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 생명주기(`openViewer` 시 `.disagall-keep-nav-on-hide`·`syncKeepNavUi()` 동기화, `closeViewer` 정리), `overlay_bindings.js`/`viewer_shortcuts.js` 연결 및 `immersion_controller.js` re-export
+  - `[수정]` [`popup.html`](../../../popup.html): 몰입 모드 카드 내 자동 숨김, 자동 전체화면, **`#keep-nav-on-hide-toggle` (`UI 숨김 시 사진 넘김 버튼 유지`)** 스위치 마크업
+  - `[수정]` [`popup.js`](../../../popup.js): `STORAGE_KEYS.KEEP_NAV_ON_HIDE` 추가, `bindPopupToggle`/`applyInitialSettings`(초기 `get` 경합 가드)/`handleStorageChange` 4키 양방향 동기화 처리
 - **UI 및 프레젠테이션 레이어**:
-  - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 헤더 전체화면 버튼(`#disagall-btn-fullscreen`), `getEffectivePadding()`/`syncPaddingSliderUi()` 임시 `0px` 표시 동기화 및 UI 숨김/전체화면 연동 동적 피팅(`applyFittingAndPadding`, `.disagall-stage` 안전 패딩 동기화)
-  - `[기존]` [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): 오버레이 HTML 템플릿(`#disagall-slider`, `#disagall-btn-fullscreen`, 하단 키힌트 바 `H UI숨김`, `F 전체화면`)
+  - `[수정]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): `#disagall-btn-keep-nav` DOM 캐싱(`cacheOverlayElements`), **`syncKeepNavUi()`(`.disagall-keep-nav-on-hide`·버튼 `.active`/`aria-pressed`/`title`)**, `applyFittingAndPadding()` 동적 피팅
+  - `[수정]` [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): 오버레이 HTML 템플릿(`#disagall-slider`, **`#disagall-btn-keep-nav`**, `#disagall-btn-fullscreen`, 하단 키힌트 바)
   - `[기존]` [`src/ui/dom_guards.js`](../../../src/ui/dom_guards.js): `isEditableTarget` 및 `isExternalModalOpen` 단축키 보호 가드
   - `[기존]` [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js): 줌/팬 제어 및 `1.0x` 복귀 시 현재 UI 상태에 맞춘 `applyFittingAndPadding()` 재동기화
-  - `[기존]` [`content.css`](../../../content.css): `.disagall-header`/`.disagall-footer` 절대 위치 오버레이, `.disagall-stage` 상하 패딩 트랜지션, `.disagall-idle`/`.disagall-ui-hidden` 페이드아웃·커서 숨김(드래그 커서 유지 포함) 정의
+  - `[수정]` [`content.css`](../../../content.css): `.disagall-header`/`.disagall-footer` 절대 배치, `.disagall-idle`/`.disagall-ui-hidden`/`.disagall-ui-hidden-manual` 페이드아웃·커서 숨김, **`.disagall-keep-nav-on-hide` 유지 상태 네비 버튼(`opacity: 0.35`, `:hover` `1.0`, `cursor: pointer !important`, `.disabled` 완전 숨김)** 정의
 - **테스트 레이어**:
-  - `[기존]` [`tests/immersion.test.js`](../../../tests/immersion.test.js): 유휴 타이머, 토글 로직, 단축키 디스패치, CSS/오버레이/팝업 통합 단위 테스트
+  - `[수정]` [`tests/immersion.test.js`](../../../tests/immersion.test.js): 유휴 타이머, 수동 `H`/전체화면 분기, 이중 토글·스토리지 동기화, CSS 선택자·네비 버튼 `mousemove` 비복귀 단위 테스트
+  - `[수정]` [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js): 실제 빌드 번들(`content.js`)·`content.css`·`popup.js` 기반 `ADR-09` 통합 E2E 검증
 
 ## 3. 타 도메인 참조 및 경계 계약 (Cross-Domain Dependencies)
 - **참조 계약 (Inbound)**:

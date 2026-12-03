@@ -2,8 +2,8 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-01`~`06` · `REFACTOR-01`~`05` 전건 해결)
-- **인수 조건 통과율**: `16 / 16 Scenarios PASS (100.0%)`
+- **검증 상태**: `⏳ Pending` (`ADR-09` 신규 5개 시나리오 검증 대기 · Baseline `0건 OPEN DEFECT` · `0건 OPEN REFACTOR`)
+- **인수 조건 통과율**: `16 / 21 Scenarios PASS (76.2%)`
 - **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
@@ -34,6 +34,10 @@
   - **Given** 뷰어가 활성화되어 있거나 팝업에서 `뷰어 열 때 자동 전체화면`(`autoFullscreen`)이 켜져 있을 때,
   - **When** 헤더 `#disagall-btn-fullscreen` 클릭·`F` 키로 전체화면에 진입하거나 `autoFullscreen === true` 상태로 뷰어를 열고, 전체화면 도중 `#disagall-slider`를 조작하거나 조작 없이 해제하면,
   - **Then** 진입 시 `state.isFullscreenPaddingZero = true`로 임시 `0px`(슬라이더 UI `0px` 동기화) + UI 즉시 숨김을 적용하며, 슬라이더 조작 시 즉시 오버라이드를 해제해 조절한 여백으로 리피팅·저장(`defaultPadding`)하고, 조작 없이 해제 시 원래 `state.currentPadding`과 UI로 복원한다.
+- **AC-07 (UI 숨김 시 사진 넘김 버튼 유지, 이중 토글 및 마우스 비복귀)**:
+  - **Given** `state.keepNavButtonsOnHide`(기본값 `true`, `.disagall-keep-nav-on-hide`)가 활성화되어 있을 때,
+  - **When** 2.5초 유휴(`.disagall-idle`) 또는 전체화면 진입(`.disagall-ui-hidden`, `.disagall-ui-hidden-manual` 미포함)으로 헤더·푸터가 숨겨지고 사용자가 마우스로 좌우 사진 넘김 버튼(`.disagall-nav-btn`)을 가리키거나 클릭하거나, `H` 수동 숨김·팝업 `#keep-nav-on-hide-toggle`·헤더 `#disagall-btn-keep-nav`를 조작하면,
+  - **Then** 다중 사진에서는 `.disagall-nav-btn:not(.disabled)`가 `opacity: 0.35; pointer-events: auto; cursor: pointer !important;`로 유지(호버 시 `opacity: 1`)되고 버튼 위 `mousemove`·클릭이 숨겨진 헤더·푸터를 깨우지 않으며, 수동 `H`(`.disagall-ui-hidden-manual`)·단일 사진(`.disabled`)·토글 `OFF` 시에는 버튼까지 완전 숨김(`opacity: 0; pointer-events: none; cursor: none !important;`)되고 팝업/헤더/스토리지가 양방향 동기화된다.
 
 ---
 
@@ -57,6 +61,11 @@
 | `TC-NG-03` | Negative | 전체화면 진입·해제 반복 및 `closeViewer` 호출 시 사용자 저장 여백(`state.currentPadding`) 훼손 방지 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 24~25) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`defaultPadding=44` 보존 및 해제 후 `622px` 복원·`closeViewer` 정리 검증) |
 | `TC-BD-06` | Boundary | 한글 IME(`key='ㄹ'`, `code='KeyF'`) 및 패딩 슬라이더(`type="range"`) 포커스 상태에서 `F` 전체화면 토글 검증 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 26) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (한글 IME `KeyF`/`KeyH`·슬라이더 포커스 통과·텍스트 `input` 차단 유지·수동 `F` 폴백 토글 검증) |
 | `TC-HP-07` | Happy | 전체화면 진입 시 슬라이더 `0px` 표시 동기화, 전체화면 도중 슬라이더 드래그 시 오버라이드 즉시 해제·리피팅·저장 및 재진입 시 `0px` 복귀 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 32) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`0px` 표시→`40px` 드래그 `630px` 리피팅·`defaultPadding=40` 저장→유휴 `720px`→해제 유지→재진입 `0px` 초기화 검증) |
+| `TC-HP-08` | Happy | `keepNavButtonsOnHide === true` 기본 상태에서 유휴(`.disagall-idle`)·전체화면(`F`) 시 헤더·푸터만 숨기고 `.disagall-nav-btn:not(.disabled)` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer` 유지 및 클릭 시 뷰어 닫힘·헤더 복귀 없이 사진 이동 | `AC-07` | `⏳ Pending` | `Step 11~12` 구현 후 검증 예정 |
+| `TC-HP-09` | Happy | 팝업 `#keep-nav-on-hide-toggle` 및 뷰어 헤더 `#disagall-btn-keep-nav` 양방향 토글·`onChanged` 실시간 동기화·`GM_setValue`/`GM.setValue` 저장 및 `OFF` 시 완전 숨김 복귀 | `AC-07` | `⏳ Pending` | `Step 10~12` 구현 후 검증 예정 |
+| `TC-BD-07` | Boundary | 수동 `H` 키 숨김(`.disagall-ui-hidden-manual`) 시 `keepNavButtonsOnHide === true`여도 좌우 버튼까지 완전 숨김(전체화면 진입 → `H` 표시 → `H` 재숨김 2단계 전환 포함) | `AC-07` | `⏳ Pending` | `Step 11~12` 구현 후 검증 예정 |
+| `TC-BD-08` | Boundary | 사진 1장 게시글(`.disagall-nav-btn.disabled`)에서 UI 숨김 시 버튼 완전 숨김(`opacity: 0`, `pointer-events: none`, `cursor: none`) 및 다중 사진 끝→처음 순환 유지 | `AC-07` | `⏳ Pending` | `Step 12` 구현 후 검증 예정 |
+| `TC-NG-04` | Negative | 네비 버튼 위 `mousemove`/연속 클릭 시 숨겨진 헤더·푸터 미복귀(사진/배경 이동 시에만 복귀) 및 느린 초기 `storage.sync.get`의 헤더 토글 덮어쓰기 차단 | `AC-07` | `⏳ Pending` | `Step 10~12` 구현 후 검증 예정 |
 
 ---
 

@@ -1,18 +1,18 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: sign-off
+status: planning
 depends_on: [00_core_foundation, core-viewer]
-exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, storageSync]
+exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
 > 🧭 [Master Hub](../../README.md) / **viewer-immersion** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
 
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
-- **구현 진척도**: `[■■■■] 8/8` Steps
-- **QA 통과율**: `16/16 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **현재 상태 (Lifecycle)**: `📐 Planning`
+- **구현 진척도**: `[□□□□] 0/4` Steps
+- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -20,11 +20,17 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, sto
 
 ## 🎯 1. 도메인 개요 (Overview)
 디시 사진 뷰어의 헤더, 패딩 슬라이더, 개추 버튼, 카운터, 안내창, 하단 힌트 등 모든 UI 요소를 사용자가 사진 감상에만 집중할 수 있도록 숨겨주는 몰입형 편의 기능 패키지입니다.
-마우스 미조작(2.5초) 시 UI와 커서를 자동 페이드아웃하고, 단축키 `H`(수동 숨김), `F`(브라우저 전체화면) 및 확장 프로그램 팝업 설정(자동 숨김 On/Off)을 제공합니다.
+마우스 미조작(2.5초) 시 UI와 커서를 자동 페이드아웃하고, 단축키 `H`(수동 숨김), `F`(브라우저 전체화면), 확장 프로그램 팝업 설정(자동 숨김 On/Off, 자동 전체화면) 및 **UI 숨김 시 사진 넘김 버튼 유지 모드(`ADR-09`)**를 제공합니다.
 
 ---
 
 ## 🗺️ 2. 계층별 구현 로드맵 (Layer-Chunked Roadmap)
+
+### 🚀 Active Iteration: UI 숨김 시 사진 넘김 버튼 유지 (`ADR-09` To-Be)
+- [ ] **Step 9 [Schema & Types / Config & State]**: `CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE`(`'keepNavButtonsOnHide'`), `state.keepNavButtonsOnHide`(기본 `true`), `state.elements.keepNavBtnEl` 정의 및 단위 테스트
+- [ ] **Step 10 [Data Access & API / Storage Sync & Popup]**: `storage_sync.js` 4키 통합 로드·`persistKeepNavSetting()`(`chrome.storage.sync`/`GM_setValue`/`GM.setValue`)·`onChanged`/지연 `get` 가드, `popup.html` `#keep-nav-on-hide-toggle` 및 `popup.js` 양방향 동기화 구현
+- [ ] **Step 11 [Domain Service & State / Immersion & Fullscreen]**: `immersion_controller.js` `hideUi(isManual, { hideNav })`·`.disagall-ui-hidden-manual`/`.disagall-keep-nav-on-hide` 제어·`toggleKeepNavOnHide()`·네비 버튼 `mousemove` 비복귀 가드, `fullscreen_controller.js` 전체화면 진입 시 `hideNav: false` 호출, `overlay_bindings.js`/`viewer_controller.js` 헤더 버튼 바인딩
+- [ ] **Step 12 [UI & Integration / Overlay, CSS, Build & E2E]**: `overlay_template.js`/`overlay.js` `#disagall-btn-keep-nav` 마크업·캐시·`syncKeepNavUi()`, `content.css` `.disagall-keep-nav-on-hide` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer`/단일 이미지 `.disabled`(`0`) 스타일, `npm run build` 및 `tests/immersion.test.js`·`tests/immersion_e2e.test.js` 회귀·신규 시나리오 검증
 
 ### ✅ Baseline (As-Is 기구현 완료)
 - [x] 오버레이 기본 렌더링, 패딩 조절, 줌/팬 제스처, 방향키 네비게이션, 개추 버튼
@@ -58,19 +64,13 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, sto
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `viewer-immersion` `REFACTOR-05`(🟡 Should Fix) 해결 & `🟢 Sign-Off` 확정 — [`tests/immersion.test.js`](../../../tests/immersion.test.js#L2867-L2987) Test 36(`ADR-08` 전체화면 `onChanged` `isLockedZero === true/false` 2분기 검증), [`popup.js`](../../../popup.js#L108-L410) JSDoc 정리(`loadSettings` `onAutoFullscreenLoaded` 등), [`spec.md`](./spec.md)(Userscript `GM_getValue`/`GM.getValue` 읽기 전용 계약 역갱신 및 `ADR-08` `!isLockedZero`/`syncPaddingSliderUi()` 반영)·[`architecture.md`](./architecture.md)(`overlay_bindings.js`·`viewer_shortcuts.js` 등 분리 구조 반영) 동기화
-- **남은 점검·수정 대상 핵심 파일**: 없음 (`viewer-immersion` 도메인 모든 구현 Step 8/8, QA 16/16 및 `DEFECT`/`REFACTOR` 전건 해결 완료)
-- **Recent Commits**:
-  - `afcc1ec` - `test(immersion): add Test 33 for WebKit fullscreen and exit failure`
-  - `8b12e89` - `fix(immersion): handle non-promise WebKit fullscreen transitions safely`
-  - `8dc4cf5` - `docs(immersion): register DEFECT-04..06 and REFACTOR-05 audit tickets`
-  - `71ed177` - `docs(immersion): record ADR-08 fullscreen slider policy and handoff`
-  - `e9d6215` - `test(immersion): verify fullscreen 0px slider sync and live unlock`
-  - `68d93f0` - `feat(immersion): allow live padding slider override in fullscreen mode`
-- **Working Tree State**: 🟡 Modified (Uncommitted changes — `src/controller/storage_sync.js`, `src/controller/immersion_controller.js`, `content.js`, `disagall_viewer.user.js`, Safari Resources, `popup.js`, `tests/immersion.test.js`, Living Wiki sync)
-- **실행 검증 명령 및 결과**:
-  - `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 36/36·`immersion_e2e.test.js` 17/17·7개 스위트 전수 통과)
-  - 미해결 티켓 (`0 / 0` — `🚨 DEFECT: 0건`, `🧐 REFACTOR: 0건`)
+- **직전 완료 작업**: 2026-12-03 / `interactive-feature-planner` / `viewer-immersion` **`ADR-09` (UI 숨김 시 사진 넘김 버튼 유지) 기획 완료** — 유휴(`.disagall-idle`)·전체화면(`.disagall-ui-hidden`)에서 `.disagall-nav-btn:not(.disabled)` 반투명(`0.35`, 호버 `1.0`, `cursor: pointer`) 유지, 수동 `H`(`.disagall-ui-hidden-manual`) 완전 숨김, 네비 버튼 `mousemove` 헤더·푸터 비복귀, 팝업(`#keep-nav-on-hide-toggle`) + 헤더(`#disagall-btn-keep-nav`) 이중 토글 및 `keepNavButtonsOnHide`(기본 `true`) 4키 동기화 스펙 확정
+- **생성/수정된 위키 문서**:
+  - [`README.md`](./README.md), [`architecture.md`](./architecture.md), [`spec.md`](./spec.md), [`verification.md`](./verification.md), [`decisions.md`](./decisions.md), [`00_core_foundation/glossary.md`](../00_core_foundation/glossary.md), [`docs/README.md`](../../README.md)
+- **표준 검증 실행 명령어**:
+  - `npm run build && npm test && node --check popup.js tests/immersion.test.js` (직전 Baseline 기준 7개 스위트 전수 `PASS`; 현재는 구현 전 기획 단계)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `viewer-immersion` 도메인 `🟢 Sign-Off` 완료. 남은 타 도메인 티켓(`modular-bundler-migration` `REFACTOR-02` 또는 `post-navigation` `REFACTOR-06`/`REFACTOR-07`) 진행 또는 변경사항 커밋(`atomic-commit-crafter`) 가능.
-  - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 `src/ui/overlay_template.js#L31`)임.
+  - **Step 9 → 12 순차 구현 권장** (`clean-code-developer`로 `Step 9`부터 진행).
+  - **필수 불변식 준수**: `GOTCHA-01`(합성 `mouseleave` 가드), `GOTCHA-03`(`storage.sync.set` 1인자 및 초기 `get`/`onChanged` 경합 방어), `GOTCHA-06`(`GM_setValue`/`GM.setValue` 폴백) 준수 필수.
+  - **기존 테스트 주의**: [`tests/immersion.test.js`](../../../tests/immersion.test.js#L856-L880)에 `.disagall-nav-btn` 숨김 CSS 단언이 존재하므로 `ADR-09` 규칙(`.disagall-keep-nav-on-hide`, `.disagall-ui-hidden-manual`)에 맞게 업데이트하고, 테스트 전 반드시 `npm run build` 실행(Safari Resources/번들 일관성 검사 통과).
+  - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js#L31))임.

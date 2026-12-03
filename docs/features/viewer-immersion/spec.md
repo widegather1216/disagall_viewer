@@ -31,7 +31,13 @@
   - 전체화면 도중 `#disagall-slider` 조작 시 `state.isFullscreenPaddingZero = false`로 즉시 오버라이드를 해제하여 조절한 여백을 실시간 리피팅하고 `defaultPadding` 스토리지에 저장 (전체화면 해제 후 유지, 다음 전체화면 재진입 시 다시 임시 `0px` 시작)
   - `openViewer()` 시 `state.autoFullscreen === true`이면 `requestFullscreen()` 시도 및 차단 시 `0px`+UI 숨김 폴백 적용 + 토스트 안내
 
+### 🟡 [To-Be 신규/변경 대상 — `ADR-09`]
+- `CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE`: `'keepNavButtonsOnHide'` (`boolean`, 기본값 `true`)
+- `state.keepNavButtonsOnHide`: `boolean` (스토리지 로드 값, 기본 `true`)
+- `state.elements.keepNavBtnEl`: `HTMLButtonElement | null` (`#disagall-btn-keep-nav`, `cacheOverlayElements()` 캐시 참조)
+
 ## 2. 저장소 및 통신 계약 (Storage & Communication Contracts)
+### 🟢 [As-Is 기구현]
 - **Chrome Extension Storage**:
   - 키: `defaultPadding` (`number`, `0~100`, 기본값 `24`), `autoHideUi` (`boolean`, 기본값 `true`), `autoFullscreen` (`boolean`, 기본값 `false`)
   - 읽기 (단일 통합 로드): `immersion_controller.js` `initImmersionSettings()`(`storage_sync.js` 위임)에서 `chrome.storage.sync.get({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false }, callback)` 호출 (`src/extension.js` 독립 로드 제거)
@@ -48,7 +54,14 @@
     - `openViewer()` 이후 초기 `storage.sync.get`이 지연 도착하면, 로컬 슬라이더 수정(`hasLocalPaddingEditSinceLoad`) 및 선도착 `onChanged`(`hasOnChangedSync`)가 없는 키에 한해 반영.
     - `defaultPadding` 지연 반영 시 `applyPaddingSetting()`으로 활성·`!isLockedZero`·비확대 상태면 즉시 리피팅; `autoFullscreen === true` 지연 반영 시 오버레이가 활성이고 비전체화면이며 해당 세션에서 사용자가 `F`/버튼을 수동 조작하지 않은 경우(`!hasUserToggledFullscreenInSession`)에 한해 `enterAutoFullscreenOnOpen()` 소급 진입.
 
+### 🟡 [To-Be 신규/변경 대상 — `ADR-09`]
+- **4키 통합 로드·저장 및 실시간 동기화 (`storage_sync.js`, `popup.js`)**:
+  - `DEFAULT_SETTINGS` 4키 확장: `defaultPadding` (`24`), `autoHideUi` (`true`), `autoFullscreen` (`false`), `keepNavButtonsOnHide` (`true`).
+  - `persistKeepNavSetting()`: 뷰어 헤더 `#disagall-btn-keep-nav` 토글 시 Chrome(`chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: value })` 1인자 — `GOTCHA-03`) 및 Userscript(`GM_setValue` / `Promise` `GM.setValue` 폴백 — `GOTCHA-06`) 양쪽 저장 지원.
+  - `onChanged` & 초기 지연 `get` 경합 방어: `storage_sync.js`(`hasLocalKeepNavEditSinceLoad`, `hasOnChangedSync.keepNavButtonsOnHide`) 및 `popup.js`(`STORAGE_KEYS.KEEP_NAV_ON_HIDE`, `DEFAULT_SETTINGS[STORAGE_KEYS.KEEP_NAV_ON_HIDE]`, `syncState.dirty.keepNavButtonsOnHide`, `onChangedApplied.keepNavButtonsOnHide`)가 양방향 실시간 동기화 및 느린 초기 `get` 덮어쓰기 차단 수행.
+
 ## 3. 클라이언트 상태 계약 (Client State & Lifecycle)
+### 🟢 [As-Is 기구현]
 - **`applyPaddingSetting(padding, { refit = true })`**: `normalizePaddingValue`로 유한 숫자·`0~100` 클램핑 검증 후 `state.currentPadding`을 갱신하고 `syncPaddingSliderUi()`로 슬라이더 DOM을 동기화(`isLockedZero = state.isFullscreenMode && state.isFullscreenPaddingZero` 시 `0px` 잠금 유지)하며, `refit && isOverlayActive() && !isLockedZero && state.zoom.scale <= CONFIG.ZOOM_EPSILON` 시 `applyFittingAndPadding()` 리피팅 (`ADR-08`).
 - **`resetIdleTimer()`**:
   1. `state.idleTimer` 존재 시 `clearTimeout` 호출
@@ -65,21 +78,49 @@
   - 단축키 `F`/`f`(`e.code === 'KeyF'`, 한글 IME `'ㄹ'` 포함) 또는 헤더 `#disagall-btn-fullscreen` 클릭 시 호출
   - `document.fullscreenElement` 검사: 활성화 시 `document.exitFullscreen()`, 비활성화 시 `state.elements.overlayEl.requestFullscreen()` 안전 호출 (거부 시 `0px`+UI 숨김 창 전체 채움 폴백 토글)
 
+### 🟡 [To-Be 신규/변경 대상 — `ADR-09`]
+- **`hideUi(isManual = false, { hideNav = isManual } = {})` & `showUi()`**:
+  - `toggleUiManual()`은 `hideUi(true, { hideNav: true })`로 호출하여 `.disagall-ui-hidden`과 `.disagall-ui-hidden-manual`을 함께 부여(모든 UI 완전 숨김).
+  - `fullscreen_controller.js` `enterFullscreenVisualState()`는 `uiHooks.hideUi(true, { hideNav: false })`로 호출하여 `.disagall-ui-hidden`만 부여하고 `.disagall-ui-hidden-manual`은 제거(`keepNavButtonsOnHide === true`이면 네비 버튼 유지).
+  - `showUi()`는 `.disagall-idle`, `.disagall-ui-hidden`, `.disagall-ui-hidden-manual`을 모두 제거하며, `openViewer()` 시 `syncKeepNavUi()`로 `.disagall-keep-nav-on-hide` 및 헤더 버튼 상태를 초기화.
+- **`applyKeepNavOnHideSetting(enabled)` / `toggleKeepNavOnHide()` / `syncKeepNavUi()`**:
+  - `applyKeepNavOnHideSetting(enabled)`: `state.keepNavButtonsOnHide = Boolean(enabled)` 갱신 및 `syncKeepNavUi()` 호출(숨김 상태에서도 즉시 `.disagall-keep-nav-on-hide` 클래스 및 버튼 UI 반영).
+  - `toggleKeepNavOnHide()`: `state.keepNavButtonsOnHide` 반전 → `syncKeepNavUi()` → `markLocalKeepNavModified()` + `persistKeepNavSetting()` → `showViewerToast('UI 숨김 시 사진 넘김 버튼 유지 켜짐' | '꺼짐')` → `resetIdleTimer()`.
+- **네비 버튼 위 `mousemove` 비복귀 억제 (`handleOverlayMouseMove`)**:
+  - `isNavButtonKeptAlive(overlayEl)`(`state.keepNavButtonsOnHide && !overlayEl.classList.contains('disagall-ui-hidden-manual')`)이고 `isActiveNavButtonTarget(e.target)`(`.disagall-nav-btn:not(.disabled)` 내부)일 때:
+    - 숨김 중이면 `updateLastPointerCoords(e)`만 갱신하고 `resetIdleTimer()`/`showUi()` 호출 생략(헤더·푸터 비복귀).
+    - 표시 중이면 이미 동작 중인 `state.idleTimer`를 리셋하지 않음(`!state.idleTimer && state.autoHideUi`일 때만 타이머 시작).
+  - `isIdleHideDeferred()`에는 네비 버튼 호버를 포함하지 않음.
+
 ## 4. UI/UX 상태 전이 및 디자인 규칙 (UI States & Design Rules)
+### 🟢 [As-Is 기구현]
 - **Idle 자동 숨김 및 수동 숨김 상태 (`.disagall-idle`, `.disagall-ui-hidden`)**:
   - `#disagall-viewer-overlay.disagall-idle, #disagall-viewer-overlay.disagall-ui-hidden`: `cursor: none;` (드래그 중 `style*="grabbing"` 예외 외 하위 요소 커서 포함 숨김)
-  - `#disagall-viewer-overlay.disagall-idle .disagall-header, #disagall-viewer-overlay.disagall-ui-hidden .disagall-header, #disagall-viewer-overlay.disagall-idle .disagall-footer, #disagall-viewer-overlay.disagall-ui-hidden .disagall-footer, #disagall-viewer-overlay.disagall-idle .disagall-nav-btn, #disagall-viewer-overlay.disagall-ui-hidden .disagall-nav-btn`:
-    `opacity: 0; pointer-events: none; transition: opacity 0.3s ease;`
-- **조작 복귀 상태**:
-  - `mousemove` 발생(또는 단축키 `H` 수동 토글) 시 `.disagall-header`, `.disagall-footer`, `.disagall-nav-btn` 기본 트랜지션(`opacity 0.15s ease`)으로 `opacity: 1; pointer-events: auto;` 복귀 (`keydown`·비종료 `click` 입력 시에는 마우스를 움직이기 전까지 UI 숨김 상태 유지)
-- **오버레이 키힌트 바 (`src/ui/overlay.js`)**:
-  - `.disagall-keyhints` 내 `H UI숨김`, `F 전체화면` 배지 렌더링
-- **팝업 설정 (`popup.html`) 디자인**:
-  - 카드 UI 내 스위치 토글 행: `몰입 모드 (UI 자동 숨김)` + 체크박스 토글 스위치 (Accent Color `#3b82f6`) 및 2.5초/`H`/`F` 단축키 안내 표기
+  - `#disagall-viewer-overlay.disagall-idle .disagall-header, #disagall-viewer-overlay.disagall-ui-hidden .disagall-header, #disagall-viewer-overlay.disagall-idle .disagall-footer, #disagall-viewer-overlay.disagall-ui-hidden .disagall-footer, #disagall-viewer-overlay.disagall-idle .disagall-nav-btn, #disagall-viewer-overlay.disagall-ui-hidden .disagall-nav-btn`: `opacity: 0; pointer-events: none; transition: opacity 0.3s ease;`
+- **조작 복귀 상태**: `mousemove` 또는 `H` 토글 시 `.disagall-header`, `.disagall-footer`, `.disagall-nav-btn` `opacity: 1; pointer-events: auto;` (`0.15s ease`) 복귀 (`keydown`·비종료 `click`은 숨김 유지)
+- **오버레이 키힌트 바 (`src/ui/overlay.js`)**: `.disagall-keyhints` 내 `H UI숨김`, `F 전체화면` 배지 렌더링
+- **팝업 설정 (`popup.html`)**: 카드 UI 내 `몰입 모드 (UI 자동 숨김)` 토글 스위치 (Accent Color `#3b82f6`) 및 `2.5초`/`H`/`F` 단축키 안내
+
+### 🟡 [To-Be 신규/변경 대상 — `ADR-09`]
+- **네비 버튼 유지 CSS 규칙 (`content.css`)**:
+  - 적용 대상: `#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled)` 및 `#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-ui-hidden:not(.disagall-ui-hidden-manual) .disagall-nav-btn:not(.disabled)`
+  - 기본 숨김 상태: `opacity: 0.35; pointer-events: auto; cursor: pointer !important; transition: opacity 0.25s ease, background 0.2s ease, border-color 0.2s ease, width 0.2s ease;` (하위 `*` 포함 `cursor: pointer !important;`로 오버레이 `cursor: none !important` 규칙 상쇄)
+  - 호버(`:hover`) 상태: `opacity: 1;` (기존 `width: 64px`, 배경·테두리 강조 유지)
+  - 단일 이미지(`.disabled`): `:not(.disabled)`에서 제외되어 숨김 시 기존 `.disagall-nav-btn` 규칙(`opacity: 0; pointer-events: none; cursor: none !important;`) 적용
+- **뷰어 헤더 토글 버튼 (`overlay_template.js`, `content.css`)**:
+  - `.disagall-header-right` 내 `#disagall-btn-recommend`와 `#disagall-btn-fullscreen` 사이에 `#disagall-btn-keep-nav.disagall-btn.disagall-btn-keep-nav`(`aria-pressed="true"`, `<span>넘김 유지</span>` + 좌우 화살표 아이콘 SVG) 배치, `.active` 시 `.disagall-btn-fullscreen.active`와 동일한 블루 강조
+- **팝업 스위치 (`popup.html`)**:
+  - `🎬 몰입 모드 (UI 자동 숨김)` 카드 3번째 행에 `UI 숨김 시 사진 넘김 버튼 유지` + `#keep-nav-on-hide-toggle` (`checked`, `aria-label="UI 숨김 시 사진 넘김 버튼 유지 토글"`) 추가
 
 ## 5. 예외 처리 및 엣지 케이스 정책 (Edge Cases & Fallbacks)
-- **슬라이더 조작 및 헤더 호버**: 슬라이더를 마우스로 드래그 중이거나 헤더 버튼 위에 마우스가 위치한 경우 타이머 숨김 유예
-- **이미지 드래그 팬(Pan)**: 1.0배율 초과 확대 시 드래그 중(`isDragging === true`)에는 마우스 커서(`grabbing`) 유지 및 자동 숨김 방지
-- **전체화면(`F`) 상태에서 ESC 키 입력**: 브라우저 기본 동작으로 Fullscreen이 먼저 해제되며, 뷰어 자체는 열려 있는 상태를 유지
-- **토글 비활성화(`autoHideUi === false`)**: 유휴 자동 숨김은 작동하지 않으나, 단축키 `H`를 통한 수동 숨김은 언제든 사용 가능
-- **한글 IME 및 슬라이더 포커스 보호**: `KEY_ACTIONS[e.key]` 외 `CODE_ACTIONS[e.code]` 폴백을 지원하여 한글 입력기(`ㄹ`/`ㅗ`/`ㄱ` 등)에서도 단축키가 동작하며, `<input type="range">` 등 비텍스트 입력 컨트롤 포커스 시 단축키를 차단하지 않음
+### 🟢 [As-Is 기구현]
+- **슬라이더 조작 및 헤더 호버**: 슬라이더 드래그 중·헤더 호버 시 타이머 숨김 유예
+- **이미지 드래그 팬(Pan)**: `scale > 1.001` 드래그 중(`isDragging === true`) `grabbing` 커서 유지 및 자동 숨김 방지
+- **전체화면(`F`) 중 `ESC` / 토글 비활성화(`autoHideUi === false`) / 한글 IME·슬라이더 포커스**: `ESC` 시 전체화면 우선 해제, `autoHideUi === false`여도 `H` 수동 숨김 가능, `CODE_ACTIONS`로 한글 IME 및 `range` 포커스 단축키 보호
+
+### 🟡 [To-Be 신규/변경 대상 — `ADR-09`]
+- **단일 이미지 (`postImages.length <= 1`)**: `.disagall-nav-btn.disabled`가 숨김 상태에서 `opacity: 0; pointer-events: none; cursor: none !important;`로 완전 감춤; 다중 이미지(`> 1`)는 순환 모듈로(`showImage`)로 양쪽 버튼 항상 활성
+- **전체화면 + `H` 2단계 전환**: 전체화면 진입(`hideNav: false`) → `H` 1회(`showUi()`) → `H` 2회(`hideUi(true, { hideNav: true })` `.disagall-ui-hidden-manual` 완전 숨김)
+- **숨김 중 네비 클릭 & 확대 중 탐색**: `bindStopPropagationClick`으로 배경 닫힘·헤더 복귀 차단, `showImage()` 리셋 후 `headerHeight = 0, footerHeight = 0` 확장 피팅 유지
+- **느린 초기 `storage.sync.get` vs 헤더 토글**: `hasLocalKeepNavEditSinceLoad` 가드로 사용자 클릭이 초기 `get` 응답에 의해 덮어씌워지지 않음
+- **명시적 제외 범위 (Out-of-Scope)**: 이전/다음 게시글(`↑`/`↓`) 전용 오버레이 버튼 신설, 모바일 터치 스와이프 제스처 신설, 네비 버튼 호버 시 헤더·푸터 유휴 타이머 유예
