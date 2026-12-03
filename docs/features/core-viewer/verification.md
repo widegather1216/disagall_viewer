@@ -2,8 +2,8 @@
 
 # 🧪 [core-viewer] Verification & Ticket Logs
 
-- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 2026-12-01 `REFACTOR-04` 해결 완료)
-- **인수 조건 통과율**: `9 / 9 Scenarios PASS (100.0%)`
+- **검증 상태**: `⏳ Pending` (`ADR-05` 신규 4개 시나리오 검증 대기 · Baseline `0건 OPEN DEFECT` · `0건 OPEN REFACTOR`)
+- **인수 조건 통과율**: `9 / 13 Scenarios PASS (69.2%)`
 - **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
@@ -30,6 +30,10 @@
   - **Given** 뷰어가 열려 있을 때,
   - **When** 닫기 버튼 클릭, 배경 빈 영역 클릭, 또는 `ESC` 키를 누르면,
   - **Then** 뷰어가 닫히고 `document.body.style.overflow`가 이전 값으로 완벽히 복원된다.
+- **AC-06 (마지막 사진 도달 컴팩트 토스트 알림 및 이탈 시 즉시 해제)**:
+  - **Given** 뷰어가 활성화되어 있고 본문 사진이 2장 이상일 때,
+  - **When** `navigate()`(버튼·방향키 `→`/`←`)로 마지막 사진(`N / N`)에 도달하거나 다른 사진으로 이탈하면,
+  - **Then** 도달 시 `.disagall-toast-compact` 스타일로 `"마지막 사진입니다 (N / N)"`이 `CONFIG.LAST_IMAGE_TOAST_DURATION`(`1400ms`) 동안 노출되고, 다른 사진으로 이탈 시 `dismissViewerToast('last-image')`로 즉시 해제(타 토스트 보호)되며, 1장 게시글·`openViewer()` 직접 오픈 시에는 노출되지 않는다.
 
 ---
 
@@ -46,6 +50,10 @@
 | `TC-BD-02` | Boundary | 지연 로딩(`data-original`) 사진 사전 강제 로드 및 다운스케일 쿼리 제거 | `AC-01` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-bindcontextmenutracker-%EC%A7%80%EC%97%B0-%EB%A1%9C%EB%94%A9-%EC%9D%B4%EB%AF%B8%EC%A7%80-url-%EC%A0%80%EC%9E%A5%EC%9C%BC%EB%A1%9C-%EC%9A%B0%ED%81%B4%EB%A6%AD-%EB%8C%80%EC%83%81-%EC%9D%B8%EB%8D%B1%EC%8A%A4-%EB%A7%A4%EC%B9%AD-%EC%8B%A4%ED%8C%A8) |
 | `TC-NG-01` | Negative | 본문 사진 0장일 때 조기 리턴 및 알림 표시 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
 | `TC-NG-02` | Negative | 댓글창 디시콘, 사이드바 배너 등 비본문 이미지 오탐 배제 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
+| `TC-HP-06` | Happy | 사진 2장 이상에서 `navigate()`(`→`/`←`)로 마지막 사진(`N / N`) 도달 시 `.disagall-toast-compact`로 `"마지막 사진입니다 (N / N)"` `1400ms` 노출 후 자동 소멸 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
+| `TC-BD-03` | Boundary | 마지막 사진에서 다른 사진(`→` 1번 순환 / `←` 이전 사진) 이동 시 `'last-image'` 토스트 즉시 해제 및 기존 순환 이동 유지 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
+| `TC-BD-04` | Boundary | 사진 1장 게시글(`total === 1`) 탐색 및 마지막 사진 직접 우클릭 진입(`openViewer`) 시 마지막 사진 토스트 미노출 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
+| `TC-NG-03` | Negative | 마지막 사진에서 일반 토스트(개추/게시글 이동 등) 노출 직후 사진 이동 시 비-`'last-image'` 토스트 보존·`.disagall-toast-compact` 해제 및 `closeViewer()`·`!active` 정리 보장 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
 
 ---
 

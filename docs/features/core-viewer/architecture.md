@@ -18,6 +18,7 @@ flowchart TD
     
     Controller -->|오버레이 마운트| Overlay["src/ui/overlay.js"]
     Controller -->|가용 영역 및 배율 계산| FitMath["applyFittingAndPadding()"]
+    Navigate["좌/우 사진 탐색 (navigate)"] -->|마지막 사진 도달 / 이탈| Toast["overlay.js (showViewerToast / dismissViewerToast)"]
     
     UserGesture["마우스 휠 / 드래그 / 더블클릭"] --> ZoomPan["src/ui/zoom_pan.js"]
     ZoomPan -->|RAF 렌더링 최적화| MainImg["#disagall-main-img (Transform)"]
@@ -36,15 +37,18 @@ flowchart TD
   - `[기존]` [`src/parser/image_parser.js`](../../../src/parser/image_parser.js): 15종 컨테이너 탐색(6종 우선 탐색), 31종 비본문 제외, 디시콘/캡차 필터링, 다운스케일 쿼리 제거
 - **UI 및 제스처 엔진**:
   - `[기존]` [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): 오버레이 헤더/스테이지/푸터 HTML 템플릿 빌더 (`buildOverlayHeaderHtml`, `buildOverlayStageHtml`, `buildOverlayFooterHtml`, `buildOverlayHtml`)
-  - `[기존]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 오버레이 DOM 캐시, 토스트 제어, 공용 방향 라벨 포맷터(`formatImageOrientationLabel`), 종횡비 피팅 계산
+  - `[수정]` [`src/ui/overlay.js`](../../../src/ui/overlay.js): 오버레이 DOM 캐시, 토스트 제어(**`showViewerToast(msg, duration, { compact, tag })`·`dismissViewerToast(onlyTag)`**), 공용 방향 라벨 포맷터(`formatImageOrientationLabel`), 종횡비 피팅 계산
+  - `[수정]` [`content.css`](../../../content.css): `#disagall-toast` 기본 스타일 및 **`.disagall-toast.disagall-toast-compact`** 컴팩트 토스트 스타일 정의
   - `[기존]` [`src/ui/zoom_pan.js`](../../../src/ui/zoom_pan.js): 1.0x~5.0x 마우스 휠 줌, 트랙패드 핀치, 드래그 팬, 더블클릭 리셋, RAF 렌더러
 - **컨트롤러 및 상태**:
-  - `[기존]` [`src/controller/image_loader.js`](../../../src/controller/image_loader.js): 본문 이미지 프리로드, 수집, 세대 토큰 기반 비동기 `showImage`/`navigate` 및 타깃 인덱스 탐색
+  - `[수정]` [`src/controller/image_loader.js`](../../../src/controller/image_loader.js): 본문 이미지 프리로드, 수집, 세대 토큰 기반 비동기 `showImage`/`navigate`(**마지막 사진 도달 컴팩트 토스트 트리거 및 이탈 시 `'last-image'` 해제**) 및 타깃 인덱스 탐색
   - `[기존]` [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js): 오버레이 버튼, 패딩 슬라이더, 백드롭 클릭 이벤트 바인딩
   - `[기존]` [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js): 뷰어 내 단축키(`handleKeyDown`) 및 전역 `V`/`KeyV` 단축키(`handleGlobalViewerShortcut`) 디스패치
   - `[기존]` [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js): 뷰어 열기/닫기, 리사이즈 디바운스, `pagehide` 정리, 유저스크립트/컨텍스트 메뉴 진입 브릿지
   - `[기존]` [`src/state.js`](../../../src/state.js): 뷰어 런타임 상태(이미지 목록, 인덱스, 줌, 타이머, DOM 캐시) 관리
-  - `[기존]` [`src/config.js`](../../../src/config.js): 기본 패딩, 딜레이, 스토리지 키 관리
+  - `[수정]` [`src/config.js`](../../../src/config.js): 기본 패딩, 딜레이, 스토리지 키 및 **`LAST_IMAGE_TOAST_DURATION`(`1400`ms)** 상수 관리
+- **테스트 레이어**:
+  - `[수정]` [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): 마지막 사진 도달/이탈 토스트, 1장·직접 오픈 미노출, 태그 보호, 컴팩트 CSS 단위·회귀 테스트
 
 ## 3. 타 도메인 참조 및 경계 계약 (Cross-Domain Dependencies)
 - **외부 도메인과의 협업**:

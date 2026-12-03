@@ -1,29 +1,35 @@
 ---
 domain: core-viewer
 title: 코어 뷰어 및 이미지 피팅 엔진
-status: sign-off
+status: planning
 depends_on: [00_core_foundation]
-exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
+exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast, dismissViewerToast]
 ---
 > 🧭 [Master Hub](../../README.md) / **core-viewer** · [Arch](./architecture.md) · [Spec](./spec.md) · [QA](./verification.md) · [ADR](./decisions.md)
 
 # 📦 [core-viewer] 코어 뷰어 및 이미지 피팅 엔진 (Core Viewer)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
-- **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `9/9 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **현재 상태 (Lifecycle)**: `📐 Planning`
+- **구현 진척도**: `[■□□□] 1/4` Steps
+- **QA 통과율**: `9/13 (69%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
 ---
 
 ## 🎯 1. 도메인 개요 (Overview)
-디시인사이드 게시글 본문의 고화질 원본 사진들을 자동으로 탐색/필터링하고, 우클릭 컨텍스트 메뉴나 단축키로 활성화되어 화면 잘림 없는 맞춤 피팅(Aspect Ratio Fitting), 자유 줌앤팬(1.0x~5.0x Zoom & Pan), 실시간 여백(패딩) 조절을 제공하는 디시 사진 뷰어의 핵심 기반 엔진입니다.
+디시인사이드 게시글 본문의 고화질 원본 사진들을 자동으로 탐색/필터링하고, 우클릭 컨텍스트 메뉴나 단축키로 활성화되어 화면 잘림 없는 맞춤 피팅(Aspect Ratio Fitting), 자유 줌앤팬(1.0x~5.0x Zoom & Pan), 실시간 여백(패딩) 조절 및 **마지막 사진 도달 컴팩트 토스트 알림(`ADR-05`)**을 제공하는 디시 사진 뷰어의 핵심 기반 엔진입니다.
 
 ---
 
 ## 🗺️ 2. 계층별 구현 로드맵 (Layer-Chunked Roadmap)
+
+### 🚀 Active Iteration: 마지막 사진 도달 컴팩트 토스트 알림 (`ADR-05` To-Be)
+- [ ] **Step 5 [Schema & Types / Config]**: `CONFIG.LAST_IMAGE_TOAST_DURATION`(`1400`ms) 상수 정의 및 단위 테스트
+- [x] **Step 6 [Data Access & API]**: [N/A - 변경 없음] (별도 스토리지·설정 토글·네트워크 변경 없음)
+- [ ] **Step 7 [Domain Service & State / Navigation Trigger]**: `image_loader.js` `navigate()` 마지막 사진(`total >= 2 && currentIndex === total - 1 && isOverlayActive()`) 도달 시 컴팩트 토스트 표시 및 이탈 시 `dismissViewerToast('last-image')` 조건부 해제 구현
+- [ ] **Step 8 [UI & Integration / Compact Toast, CSS, Build & Tests]**: `overlay.js` `showViewerToast(msg, duration, { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast-compact` 스타일 추가, `npm run build` 및 `tests/core_viewer.test.js` 단위·회귀 테스트 검증
 
 ### ✅ Baseline (As-Is 기구현 완료)
 
@@ -40,23 +46,13 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `core-viewer` `REFACTOR-04`(🟡 Should Fix `image_parser.js` 미검증 분기 테스트 보강, `spec.md` 스키마/공식 동기화 및 방어·중복 정리) 해결 및 `🟢 Sign-Off` 확정
-- **점검·증빙 대상 핵심 파일**:
-  - [`src/parser/image_parser.js`](../../../src/parser/image_parser.js) (191줄): `collectImgUrlCandidates()` `img.dataset?.[key]` 2-depth 평탄화 적용 (`REFACTOR-04` 🟢 RESOLVED)
-  - [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js) (83줄): `bindPaddingSlider` `input` 핸들러 `e?.target?.value ?? sliderEl.value` 가드 일관화 적용 (`REFACTOR-04` 🟢 RESOLVED)
-  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js) (266줄): `closeViewer()` 내 중복 `cancelResizeRaf()` 1회로 정리 (`REFACTOR-04` 🟢 RESOLVED)
-  - [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js): Test 12(`hasDcIconAttributes` 7종, `getAnchorImageUrl` placeholder 복구 vs 비이미지/`javascript:` 무시, `img.dataset`, `isNestedContainer` 단일 스캔) 및 Test 8 `e.target` 폴백 검증 추가 (`12/12 PASS`)
-  - [`spec.md`](./spec.md), [`architecture.md`](./architecture.md): `state.zoom` 3필드, `getEffectivePadding()` 공식, `EXCLUDED_CONTAINER_SELECTORS`(31종)·`DC_ICON_URL_SUBSTRINGS`(14종, `kcaptcha` 포함) 동기화 완료
-- **검증 완료된 테스트 실행 명령어**:
-  - `npm run build && npm test && node --check src/parser/image_parser.js src/controller/overlay_bindings.js src/controller/viewer_controller.js tests/core_viewer.test.js` (7개 스위트 `PASS`, `core_viewer` `12/12 PASS`)
-- **Recent Commits**:
-  - `cd0b643` - `test(core-viewer): add Test 10 for DC sidebar, kcaptcha, and empty src`
-  - `e0cb325` - `fix(core-viewer): exclude DC sidebar, kcaptcha, and empty img src`
-  - `b907351` - `docs(core-viewer): register DEFECT-05..06 and REFACTOR-04 audit tickets`
-  - `ae8d950` - `test(core-viewer): add zoom transform, landscape fitting, toast timer, and URL guard tests`
-  - `db8ed4b` - `refactor(core-viewer): modularize overlay and viewer_controller and enforce entry and URL guards`
-  - `1e4dd24` - `test(core-viewer): add regression tests for REFACTOR-01 closeViewer and zoom rAF guards`
-  - `f09ddb9` - `refactor(core-viewer): guard closeViewer storage errors and cancel pending rAFs`
-- **Working Tree State**: 🟡 Modified (Uncommitted: `src/parser/image_parser.js`, `src/controller/overlay_bindings.js`, `src/controller/viewer_controller.js`, `src/ui/zoom_pan.js`, `tests/core_viewer.test.js`, `content.js`, `disagall_viewer.user.js`, Safari resources, `docs/`)
+- **직전 완료 작업**: 2026-12-03 / `interactive-feature-planner` / `core-viewer` **`ADR-05` (마지막 사진 도달 컴팩트 토스트 알림) 기획 완료** — `navigate()`에서 `total >= 2 && currentIndex === total - 1 && isOverlayActive()` 도달 시 `.disagall-toast-compact`로 `"마지막 사진입니다 (N / N)"` `1400ms` 노출, 이탈 시 `dismissViewerToast('last-image')` 조건부 해제, 1장·최초 `openViewer()` 미노출 및 기존 순환 이동 유지 스펙 확정
+- **생성/수정된 위키 문서**:
+  - [`README.md`](./README.md), [`architecture.md`](./architecture.md), [`spec.md`](./spec.md), [`verification.md`](./verification.md), [`decisions.md`](./decisions.md), [`00_core_foundation/glossary.md`](../00_core_foundation/glossary.md), [`docs/README.md`](../../README.md)
+- **표준 검증 실행 명령어**:
+  - `npm run build && npm test && node --check src/config.js src/controller/image_loader.js src/ui/overlay.js tests/core_viewer.test.js` (직전 Baseline 기준 7개 스위트 전수 `PASS`; 현재는 구현 전 기획 단계)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `core-viewer` 도메인 모든 구현 Step·QA 매트릭스(`9/9`)·`DEFECT`/`REFACTOR` 티켓(`0건`) 해소 완료 — `🟢 Sign-Off` 상태 유지. 타 도메인 잔여 `REFACTOR` 티켓 진행 권장.
+  - **Step 5 → 8 순차 구현 권장** (`Step 6`은 `[N/A]`, `Step 5`부터 진행).
+  - **하위 호환성 유지**: `showViewerToast(message, duration)` 1~2인자 호출 및 `dismissViewerToast()` 0인자 호출 호환성을 반드시 유지하고, 기존 `toastSeq` 레이스 가드·`state.toastTimer` 등록(`00_core_foundation` 타이머 수명주기 규칙)을 보존해야 함.
+  - **중복/충돌 방지**: `openViewer()`는 `navigate()`가 아닌 `showImage(targetIndex)`를 직접 호출하므로 뷰어 오픈 시 마지막 사진 토스트가 뜨지 않아야 함(`autoFullscreen` 폴백 토스트와 충돌 방지).
+  - **테스트 전 빌드**: `tests/module_import.test.js` Safari 리소스 일관성 검증 및 E2E 번들 실행을 위해 `npm test` 전 `npm run build` 필수.

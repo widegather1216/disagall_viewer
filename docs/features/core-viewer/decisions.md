@@ -38,3 +38,14 @@
 - **결정 내용 (Decision)**:
   - URL 파서(`getCleanOriginalUrl`)에서 `s`와 `type` 파라미터를 강제 제거하여 원본 고화질 파일로 복원.
 - **결과 및 트레이드오프 (Consequences)**: 추가적인 서버 요청 없이도 디시 CDN의 최고 화질 원본 사진 감상 가능.
+
+---
+
+### [ADR-05] 마지막 사진 도달 시 컴팩트 토스트 알림 및 태그 기반 조건부 해제 정책 (2026-12-03)
+- **상태**: Accepted
+- **배경 및 문제 상황 (Context)**: `viewer-immersion` 등에서 상단 헤더가 숨겨진 상태로 연속 감상 시 상단 카운터(`N / N`)가 보이지 않아 사용자가 마지막 사진에 도달했는지 인지하기 어려웠음. 다만 첫 사진으로의 기존 순환 이동은 유지하고, 1장 게시글이나 마지막 사진 직접 오픈(`openViewer`) 시에는 불필요한 알림이나 `autoFullscreen` 안내 토스트와의 충돌을 피해야 했음.
+- **결정 내용 (Decision)**:
+  1. **`navigate()` 전용 트리거**: `showImage()`가 아닌 `navigate(direction)` 내부에서 `state.postImages.length >= 2 && state.currentIndex === state.postImages.length - 1 && isOverlayActive()`일 때만 호출하여, 1장 게시글·뷰어 최초 오픈(`openViewer`)·비활성 상태에서는 미노출하고 순환 이동(`(index + total) % total`)은 그대로 유지함.
+  2. **컴팩트 토스트 변형(`.disagall-toast-compact`) & `1400ms`**: 별도 DOM을 만들지 않고 기존 `#disagall-toast`에 `.disagall-toast-compact`(`font-size: 12px`, `padding: 5px 12px`, `border-radius: 16px`)를 적용해 `"마지막 사진입니다 (N / N)"`을 `CONFIG.LAST_IMAGE_TOAST_DURATION`(`1400ms`) 동안 표시함.
+  3. **태그 기반 조건부 해제 (`tag: 'last-image'`)**: `showViewerToast(message, duration, { compact, tag })`와 `dismissViewerToast(onlyTag)`를 하위 호환 방식으로 확장해, 마지막 사진에서 다른 사진으로 이동 시 `dismissViewerToast('last-image')`로 잔여 마지막-사진 토스트만 즉시 닫고 개추·게시글 이동 등 타 토스트는 보호함.
+- **결과 및 트레이드오프 (Consequences)**: 몰입감을 해치지 않는 작고 빠른 피드백으로 마지막 사진 도달 인지를 돕되, 기존 순환 탐색·타 토스트·초기 오픈 흐름을 전혀 방해하지 않음(별도 설정 토글은 Out-of-Scope).
