@@ -17,6 +17,7 @@
     UI_IDLE_TIMEOUT: 2500,
     STORAGE_KEY_AUTO_HIDE_UI: "autoHideUi",
     STORAGE_KEY_AUTO_FULLSCREEN: "autoFullscreen",
+    STORAGE_KEY_KEEP_NAV_ON_HIDE: "keepNavButtonsOnHide",
     PADDING_MIN: 0,
     PADDING_MAX: 100,
     PADDING_SAVE_DEBOUNCE_MS: 250,
@@ -45,7 +46,8 @@
       loaderEl: null,
       toastEl: null,
       recommendBtnEl: null,
-      fullscreenBtnEl: null
+      fullscreenBtnEl: null,
+      keepNavBtnEl: null
     },
     toastTimer: null,
     noPhotoNoticeTimer: null,
@@ -61,6 +63,7 @@
     fullscreenFallbackTimer: null,
     autoHideUi: true,
     autoFullscreen: false,
+    keepNavButtonsOnHide: true,
     isUiHidden: false,
     isFullscreenMode: false,
     isFullscreenPaddingZero: false,
@@ -1288,11 +1291,15 @@ ${buildOverlayFooterHtml()}
   var boundStorageOnChanged = null;
   var initialSettingsLoadSeq = 0;
   var hasLocalPaddingEditSinceLoad = false;
-  var hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+  var hasLocalKeepNavEditSinceLoad = false;
+  var hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
   var syncCallbacks = {
     onAutoHideChange: () => {
     },
     onAutoFullscreenChange: () => {
+    },
+    onKeepNavChange: (enabled) => {
+      state.keepNavButtonsOnHide = Boolean(enabled);
     },
     onRetroactiveAutoFullscreen: () => {
     },
@@ -1328,10 +1335,11 @@ ${buildOverlayFooterHtml()}
   function markLocalPaddingModified() {
     hasLocalPaddingEditSinceLoad = true;
   }
+  function markLocalKeepNavModified() {
+    hasLocalKeepNavEditSinceLoad = true;
+  }
   function shouldSkipDuplicateSelfPaddingRecord(normalized) {
-    if (confirmedSyncPadding === normalized && (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)) {
-      return true;
-    }
+    if (confirmedSyncPadding === normalized && (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)) return true;
     return !hasExternalSyncWriteSinceSelfWrite && pendingSelfPaddingWrites.length > 0 && pendingSelfPaddingWrites[pendingSelfPaddingWrites.length - 1].value === normalized;
   }
   function recordSelfPaddingWrite(padding) {
@@ -1346,36 +1354,52 @@ ${buildOverlayFooterHtml()}
     hasExternalSyncWriteSinceSelfWrite = false;
     return entry;
   }
+  function hasChromeSyncSet() {
+    return typeof chrome !== "undefined" && typeof chrome.storage?.sync?.set === "function";
+  }
+  function writeUserscriptValue(key, value, onReject) {
+    if (typeof GM_setValue === "function") {
+      GM_setValue(key, value);
+      return;
+    }
+    if (typeof GM !== "undefined" && typeof GM?.setValue === "function") {
+      const ret = GM.setValue(key, value);
+      if (typeof ret?.then === "function" && typeof ret?.catch === "function") {
+        ret.catch(() => {
+          if (onReject) onReject();
+        });
+      }
+    }
+  }
   function persistPaddingSetting() {
     const valueToSave = state.currentPadding;
     const normalized = normalizePaddingValue(valueToSave);
     let recordedEntry = null;
+    const rollbackEntry = () => {
+      if (recordedEntry) pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((e) => e !== recordedEntry);
+    };
     try {
-      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.sync && typeof chrome.storage.sync.set === "function") {
+      if (hasChromeSyncSet()) {
         if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
           recordedEntry = recordSelfPaddingWrite(normalized);
         }
         chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
         return;
       }
-      if (typeof GM_setValue === "function") {
-        GM_setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
+      writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave, rollbackEntry);
+    } catch (err) {
+      rollbackEntry();
+    }
+  }
+  function persistKeepNavSetting(value = state.keepNavButtonsOnHide) {
+    const valueToSave = Boolean(value);
+    try {
+      if (hasChromeSyncSet()) {
+        chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
         return;
       }
-      if (typeof GM !== "undefined" && typeof GM?.setValue === "function") {
-        const ret = GM.setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
-        if (typeof ret?.then === "function" && typeof ret?.catch === "function") {
-          ret.catch(() => {
-            if (recordedEntry) {
-              pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
-            }
-          });
-        }
-      }
+      writeUserscriptValue(CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, valueToSave);
     } catch (err) {
-      if (recordedEntry) {
-        pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
-      }
     }
   }
   function clearPaddingSaveTimer() {
@@ -1421,6 +1445,10 @@ ${buildOverlayFooterHtml()}
       syncCallbacks.onAutoHideChange(savedAutoHide);
     }
     applyInitialAutoFullscreen(result[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]);
+    const savedKeepNav = result[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE];
+    if (!hasOnChangedSync.keepNavButtonsOnHide && !hasLocalKeepNavEditSinceLoad && typeof savedKeepNav === "boolean") {
+      syncCallbacks.onKeepNavChange(savedKeepNav);
+    }
   }
   function hasChromeSyncGet() {
     return typeof chrome !== "undefined" && typeof chrome.storage?.sync?.get === "function";
@@ -1428,12 +1456,14 @@ ${buildOverlayFooterHtml()}
   var DEFAULT_SETTINGS = [
     [CONFIG.STORAGE_KEY_PADDING, CONFIG.DEFAULT_PADDING],
     [CONFIG.STORAGE_KEY_AUTO_HIDE_UI, true],
-    [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false]
+    [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false],
+    [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, true]
   ];
   function loadInitialSettings() {
     const seq = ++initialSettingsLoadSeq;
     hasLocalPaddingEditSinceLoad = false;
-    hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+    hasLocalKeepNavEditSinceLoad = false;
+    hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
     pendingSelfPaddingWrites = [];
     confirmedSyncPadding = null;
     hasExternalSyncWriteSinceSelfWrite = false;
@@ -1477,32 +1507,26 @@ ${buildOverlayFooterHtml()}
     hasOnChangedSync.padding = true;
     applyPaddingSetting(normalized);
   }
+  function applyBooleanSyncChange(change, syncKey, callback) {
+    if (!change || typeof change.newValue !== "boolean") return;
+    hasOnChangedSync[syncKey] = true;
+    callback(change.newValue);
+  }
   function handleStorageSyncChanges(changes, areaName) {
     if (areaName !== "sync" || !changes) return;
     handleSyncPaddingChange(changes[CONFIG.STORAGE_KEY_PADDING]);
-    const autoHideChange = changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI];
-    if (autoHideChange && typeof autoHideChange.newValue === "boolean") {
-      hasOnChangedSync.autoHideUi = true;
-      syncCallbacks.onAutoHideChange(autoHideChange.newValue);
-    }
-    const autoFullscreenChange = changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN];
-    if (autoFullscreenChange && typeof autoFullscreenChange.newValue === "boolean") {
-      hasOnChangedSync.autoFullscreen = true;
-      syncCallbacks.onAutoFullscreenChange(autoFullscreenChange.newValue);
-    }
+    applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI], "autoHideUi", (v) => syncCallbacks.onAutoHideChange(v));
+    applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN], "autoFullscreen", (v) => syncCallbacks.onAutoFullscreenChange(v));
+    applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE], "keepNavButtonsOnHide", (v) => syncCallbacks.onKeepNavChange(v));
   }
   function bindImmersionStorageListener() {
     const storageEvents = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.onChanged : null;
-    if (!storageEvents || boundStorageOnChanged === storageEvents || typeof storageEvents.addListener !== "function") {
-      return;
-    }
+    if (!storageEvents || boundStorageOnChanged === storageEvents || typeof storageEvents.addListener !== "function") return;
     boundStorageOnChanged = storageEvents;
     storageEvents.addListener(handleStorageSyncChanges);
   }
   function initStorageSync(callbacks) {
-    if (callbacks) {
-      setStorageSyncCallbacks(callbacks);
-    }
+    if (callbacks) setStorageSyncCallbacks(callbacks);
     loadInitialSettings();
     bindImmersionStorageListener();
   }
@@ -1567,7 +1591,7 @@ ${buildOverlayFooterHtml()}
     if (state.isFullscreenMode && overlayEl.classList.contains("disagall-fullscreen")) {
       updateFullscreenButtonUi(true);
       syncPaddingSliderUi();
-      if (!uiHooks.isAnyUiHiddenClass(overlayEl)) uiHooks.hideUi(true);
+      if (!uiHooks.isAnyUiHiddenClass(overlayEl)) uiHooks.hideUi(true, { hideNav: false });
       return;
     }
     state.isFullscreenMode = true;
@@ -1575,7 +1599,7 @@ ${buildOverlayFooterHtml()}
     overlayEl.classList.add("disagall-fullscreen");
     updateFullscreenButtonUi(true);
     syncPaddingSliderUi();
-    uiHooks.hideUi(true);
+    uiHooks.hideUi(true, { hideNav: false });
   }
   function clearFullscreenVisualDom() {
     clearFullscreenMouseGuard();
@@ -1827,15 +1851,11 @@ ${buildOverlayFooterHtml()}
     isSliderInteracting = false;
     resetStorageSyncGuards();
     clearFullscreenMouseGuard();
-    lastPointerScreenX = null;
-    lastPointerScreenY = null;
-    lastPointerClientX = null;
-    lastPointerClientY = null;
+    lastPointerScreenX = lastPointerScreenY = lastPointerClientX = lastPointerClientY = null;
   }
   function isHeaderCursorHovering() {
     const { overlayEl } = state.elements;
-    if (!overlayEl || typeof overlayEl.querySelector !== "function") return false;
-    const headerEl = overlayEl.querySelector(".disagall-header");
+    const headerEl = overlayEl && typeof overlayEl.querySelector === "function" ? overlayEl.querySelector(".disagall-header") : null;
     if (!headerEl || typeof headerEl.matches !== "function") return false;
     try {
       return headerEl.matches(":hover");
@@ -1844,8 +1864,7 @@ ${buildOverlayFooterHtml()}
     }
   }
   function isIdleHideDeferred() {
-    if (state.zoom.isDragging || isSliderInteracting || isHeaderHovered) return true;
-    return isHeaderCursorHovering();
+    return Boolean(state.zoom.isDragging || isSliderInteracting || isHeaderHovered || isHeaderCursorHovering());
   }
   function isAnyUiHiddenClass(overlayEl) {
     return state.isUiHidden || overlayEl.classList.contains("disagall-idle") || overlayEl.classList.contains("disagall-ui-hidden");
@@ -1854,15 +1873,24 @@ ${buildOverlayFooterHtml()}
     if (state.zoom.scale > CONFIG.ZOOM_EPSILON) return;
     applyFittingAndPadding();
   }
+  function syncKeepNavOverlayState() {
+    const { overlayEl } = state.elements;
+    const enabled = Boolean(state.keepNavButtonsOnHide);
+    if (overlayEl?.classList) overlayEl.classList.toggle("disagall-keep-nav-on-hide", enabled);
+    const keepNavBtnEl = state.elements.keepNavBtnEl || (overlayEl && typeof document !== "undefined" ? document.getElementById("disagall-btn-keep-nav") : null);
+    if (!keepNavBtnEl) return;
+    keepNavBtnEl.classList?.toggle("active", enabled);
+    if (typeof keepNavBtnEl.setAttribute === "function") keepNavBtnEl.setAttribute("aria-pressed", enabled ? "true" : "false");
+    keepNavBtnEl.title = enabled ? "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uCF1C\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uB044\uAE30)" : "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uAEBC\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uCF1C\uAE30)";
+  }
   function showUi() {
     state.isUiHidden = false;
     const { overlayEl } = state.elements;
     if (!overlayEl) return;
-    overlayEl.classList.remove("disagall-idle");
-    overlayEl.classList.remove("disagall-ui-hidden");
+    overlayEl.classList.remove("disagall-idle", "disagall-ui-hidden", "disagall-ui-hidden-manual");
     syncFittingIfUnzoomed();
   }
-  function hideUi(isManual = false) {
+  function hideUi(isManual = false, { hideNav = isManual } = {}) {
     if (!isOverlayActive()) return false;
     const { overlayEl } = state.elements;
     if (isManual) {
@@ -1870,6 +1898,7 @@ ${buildOverlayFooterHtml()}
       state.isUiHidden = true;
       overlayEl.classList.remove("disagall-idle");
       overlayEl.classList.add("disagall-ui-hidden");
+      overlayEl.classList.toggle("disagall-ui-hidden-manual", Boolean(hideNav));
       syncFittingIfUnzoomed();
       return true;
     }
@@ -1878,20 +1907,24 @@ ${buildOverlayFooterHtml()}
       resetIdleTimer();
       return false;
     }
+    overlayEl.classList.remove("disagall-ui-hidden-manual");
     overlayEl.classList.add("disagall-idle");
     syncFittingIfUnzoomed();
     return true;
+  }
+  function startIdleTimerIfStopped() {
+    if (state.idleTimer || !state.autoHideUi) return;
+    state.idleTimer = setTimeout(() => {
+      state.idleTimer = null;
+      hideUi(false);
+    }, CONFIG.UI_IDLE_TIMEOUT);
   }
   function resetIdleTimer() {
     clearIdleTimer();
     if (!isOverlayActive()) return;
     const { overlayEl } = state.elements;
     if (isAnyUiHiddenClass(overlayEl)) showUi();
-    if (!state.autoHideUi) return;
-    state.idleTimer = setTimeout(() => {
-      state.idleTimer = null;
-      hideUi(false);
-    }, CONFIG.UI_IDLE_TIMEOUT);
+    startIdleTimerIfStopped();
   }
   function toggleUiManual() {
     if (!isOverlayActive()) return false;
@@ -1902,9 +1935,24 @@ ${buildOverlayFooterHtml()}
       resetIdleTimer();
       return false;
     }
-    return hideUi(true);
+    return hideUi(true, { hideNav: true });
   }
   setFullscreenUiHooks({ isOverlayActive, isAnyUiHiddenClass, showUi, hideUi, resetIdleTimer });
+  function applyKeepNavOnHideSetting(enabled) {
+    state.keepNavButtonsOnHide = Boolean(enabled);
+    syncKeepNavOverlayState();
+  }
+  function toggleKeepNavOnHide() {
+    if (!isOverlayActive()) return false;
+    const nextEnabled = !Boolean(state.keepNavButtonsOnHide);
+    state.keepNavButtonsOnHide = nextEnabled;
+    syncKeepNavOverlayState();
+    markLocalKeepNavModified();
+    persistKeepNavSetting(nextEnabled);
+    showViewerToast(nextEnabled ? "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uCF1C\uC9D0" : "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uAEBC\uC9D0");
+    resetIdleTimer();
+    return nextEnabled;
+  }
   function applyAutoFullscreenSetting(enabled) {
     state.autoFullscreen = Boolean(enabled);
     if (state.autoFullscreen) return;
@@ -1927,6 +1975,7 @@ ${buildOverlayFooterHtml()}
     initStorageSync({
       onAutoHideChange: applyAutoHideUiSetting,
       onAutoFullscreenChange: applyAutoFullscreenSetting,
+      onKeepNavChange: applyKeepNavOnHideSetting,
       onRetroactiveAutoFullscreen: enterAutoFullscreenOnOpen,
       isOverlayActive,
       isOverlayFullscreenElement,
@@ -1998,9 +2047,25 @@ ${buildOverlayFooterHtml()}
     }
     return false;
   }
+  function isNavButtonKeptAlive(overlayEl) {
+    return Boolean(state.keepNavButtonsOnHide && overlayEl?.classList && !overlayEl.classList.contains("disagall-ui-hidden-manual"));
+  }
+  function isActiveNavButtonTarget(target) {
+    if (!target) return false;
+    const el = typeof target.closest === "function" || target.classList ? target : target.parentElement || target.parentNode;
+    if (!el) return false;
+    const navBtn = (typeof el.closest === "function" ? el.closest(".disagall-nav-btn") : null) || (el.classList?.contains("disagall-nav-btn") ? el : null);
+    return Boolean(navBtn && !navBtn.classList?.contains("disabled"));
+  }
   function handleOverlayMouseMove(overlayEl, e) {
     if (!isOverlayActive()) return;
-    const suppressed = isAnyUiHiddenClass(overlayEl) && (isFullscreenTransitionGuarded() || isStationarySyntheticMouseMove(e));
+    const isHidden = isAnyUiHiddenClass(overlayEl);
+    if (isNavButtonKeptAlive(overlayEl) && isActiveNavButtonTarget(e?.target)) {
+      updateLastPointerCoords(e);
+      if (!isHidden) startIdleTimerIfStopped();
+      return;
+    }
+    const suppressed = isHidden && (isFullscreenTransitionGuarded() || isStationarySyntheticMouseMove(e));
     updateLastPointerCoords(e);
     if (suppressed) return;
     resetIdleTimer();
@@ -2281,9 +2346,11 @@ ${buildOverlayFooterHtml()}
   }
   function bindOverlayButtons(onCloseViewer) {
     const { prevBtnEl, nextBtnEl, recommendBtnEl, fullscreenBtnEl } = state.elements;
+    const keepNavBtnEl = state.elements.keepNavBtnEl || (typeof document !== "undefined" ? document.getElementById("disagall-btn-keep-nav") : null);
     const closeBtnEl = document.getElementById("disagall-close-btn");
     if (closeBtnEl) closeBtnEl.addEventListener("click", onCloseViewer);
     bindStopPropagationClick(recommendBtnEl, triggerPostRecommend);
+    bindStopPropagationClick(keepNavBtnEl, toggleKeepNavOnHide);
     bindStopPropagationClick(fullscreenBtnEl, toggleFullscreen);
     bindStopPropagationClick(prevBtnEl, () => navigate(-1));
     bindStopPropagationClick(nextBtnEl, () => navigate(1));
@@ -2407,6 +2474,7 @@ ${buildOverlayFooterHtml()}
     overlay.innerHTML = buildOverlayHtml();
     document.body.appendChild(overlay);
     cacheOverlayElements();
+    syncKeepNavOverlayState();
     const { overlayEl, mainImgEl, sliderEl } = state.elements;
     bindOverlayControls(closeViewer);
     bindImmersionEvents(overlayEl, sliderEl);
@@ -2431,7 +2499,7 @@ ${buildOverlayFooterHtml()}
   }
   function syncInitialViewerMode(overlayEl, wasActive) {
     if (state.autoFullscreen) {
-      hideUi(true);
+      hideUi(true, { hideNav: false });
       enterAutoFullscreenOnOpen();
       return;
     }
@@ -2454,6 +2522,7 @@ ${buildOverlayFooterHtml()}
     if (!overlayEl) return;
     const targetIndex = findTargetImageIndex(targetSrc);
     const wasActive = activateOverlayDom(overlayEl);
+    syncKeepNavOverlayState();
     updateRecommendButtonUi();
     showImage(targetIndex);
     syncInitialViewerMode(overlayEl, wasActive);
