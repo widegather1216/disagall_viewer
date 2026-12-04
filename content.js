@@ -659,30 +659,45 @@ ${buildOverlayFooterHtml()}
     updateOrientationUi(mainImgEl, infoBadgeEl, nw, nh);
   }
   var toastSeq = 0;
-  function dismissViewerToast() {
+  var activeToastTag = null;
+  function dismissViewerToast(onlyTag = null) {
+    if (onlyTag && activeToastTag !== onlyTag) return;
     toastSeq += 1;
+    activeToastTag = null;
     if (state.toastTimer !== null) {
       clearTimeout(state.toastTimer);
       state.toastTimer = null;
     }
     const { toastEl } = state.elements;
     if (toastEl && toastEl.classList) {
-      toastEl.classList.remove("show");
+      toastEl.classList.remove("show", "disagall-toast-compact");
     }
   }
-  function showViewerToast(message, duration = CONFIG.TOAST_DURATION) {
+  function showViewerToast(message, duration = CONFIG.TOAST_DURATION, options = {}) {
     const { toastEl } = state.elements;
     if (!toastEl) return;
     if (state.toastTimer !== null) clearTimeout(state.toastTimer);
     const seq = ++toastSeq;
     let fired = false;
+    activeToastTag = options?.tag ?? null;
     toastEl.textContent = message;
-    toastEl.classList.add("show");
+    const isCompact = Boolean(options?.compact);
+    if (toastEl.classList) {
+      if (typeof toastEl.classList.toggle === "function") {
+        toastEl.classList.toggle("disagall-toast-compact", isCompact);
+      } else {
+        toastEl.classList[isCompact ? "add" : "remove"]("disagall-toast-compact");
+      }
+      toastEl.classList.add("show");
+    }
     const timerId = setTimeout(() => {
       fired = true;
       if (seq !== toastSeq) return;
       state.toastTimer = null;
-      if (toastEl && toastEl.classList) toastEl.classList.remove("show");
+      activeToastTag = null;
+      if (toastEl && toastEl.classList) {
+        toastEl.classList.remove("show", "disagall-toast-compact");
+      }
     }, duration);
     state.toastTimer = fired ? null : timerId;
   }
