@@ -1,6 +1,7 @@
 // Unit & Regression tests for core-viewer (Disagall Viewer)
 const assert = require('assert');
 const esbuild = require('esbuild');
+const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
@@ -2178,6 +2179,223 @@ async function run() {
       controller.closeViewer();
       timerEnv.advanceBy(0);
       console.log('✅ Test 14: ADR-05 Step 7 navigate() last-image toast trigger, dismissal & boundary guards verified');
+    } finally {
+      global.window = origWindow;
+      global.document = origDocument;
+      global.Image = origImage;
+      global.Event = origEvent;
+      global.requestAnimationFrame = origRAF;
+      global.cancelAnimationFrame = origCAF;
+      global.setTimeout = origSetTimeout;
+      global.clearTimeout = origClearTimeout;
+    }
+  }
+
+  // 15. ADR-05 Step 8: Compact toast class toggle, tag-based dismissViewerToast protection,
+  // closeViewer() full cleanup, and CSS/userscript bundle inclusion
+  {
+    const { createFakeTimerEnv } = require('./helpers/fake_timer_env.js');
+    const timerEnv = createFakeTimerEnv();
+
+    const origWindow = global.window;
+    const origDocument = global.document;
+    const origImage = global.Image;
+    const origEvent = global.Event;
+    const origRAF = global.requestAnimationFrame;
+    const origCAF = global.cancelAnimationFrame;
+    const origSetTimeout = global.setTimeout;
+    const origClearTimeout = global.clearTimeout;
+
+    global.Event = class { constructor(type) { this.type = type; } };
+    global.requestAnimationFrame = timerEnv.requestAnimationFrameFn;
+    global.cancelAnimationFrame = timerEnv.cancelAnimationFrameFn;
+    global.setTimeout = timerEnv.setTimeoutFn;
+    global.clearTimeout = timerEnv.clearTimeoutFn;
+    global.Image = class {
+      set src(v) {
+        this._src = v;
+        if (typeof this.onload === 'function') this.onload();
+      }
+      get src() { return this._src; }
+    };
+
+    try {
+      const { CONFIG } = await import('../src/config.js');
+      const { state } = await import('../src/state.js');
+      const overlayUi = await import('../src/ui/overlay.js');
+      const controller = await import('../src/controller/viewer_controller.js');
+
+      const multiUrls = [
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05s8&no=1',
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05s8&no=2',
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05s8&no=3',
+      ];
+
+      const setupDom = (urls) => {
+        const dom = createMockDom();
+        const writeDiv = dom.createElement('div', '', ['write_div']);
+        urls.forEach((url) => {
+          const img = dom.createElement('img');
+          img.src = url;
+          writeDiv.appendChild(img);
+        });
+        dom.body.appendChild(writeDiv);
+
+        global.window = dom.win;
+        global.document = dom.doc;
+
+        Object.keys(state.elements).forEach((k) => { state.elements[k] = null; });
+        state.previousBodyOverflow = '';
+        state.postImages = [];
+        state.currentIndex = 0;
+        state.currentPadding = CONFIG.DEFAULT_PADDING;
+        state.lastRightClickedImgSrc = null;
+        state.autoHideUi = true;
+        state.autoFullscreen = false;
+        state.isFullscreenMode = false;
+        state.isUiHidden = false;
+        state.resizeRafId = null;
+        state.toastTimer = null;
+        state.idleTimer = null;
+        state.zoom.scale = 1.0;
+        state.zoom.panX = 0;
+        state.zoom.panY = 0;
+        state.zoom.isDragging = false;
+        state.zoom.pendingDragRelease = false;
+        state.zoom.transformRafId = null;
+        state.zoom.suppressNextBackdropClick = false;
+        state.zoom.suppressClickTimer = null;
+        return dom;
+      };
+
+      setupDom(multiUrls);
+      controller.openViewer(multiUrls[1]);
+      const { toastEl } = state.elements;
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+
+      // (a) TC-HP-06: Reaching last image attaches .disagall-toast-compact; expiry removes both .show and compact class
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+      assert.strictEqual(toastEl.textContent, '마지막 사진입니다 (3 / 3)');
+      assert.notStrictEqual(state.toastTimer, null);
+
+      timerEnv.advanceBy(CONFIG.LAST_IMAGE_TOAST_DURATION);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // (b) Subsequent normal showViewerToast() while compact toast is active automatically strips .disagall-toast-compact
+      controller.navigate(-1);
+      controller.navigate(1);
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+
+      overlayUi.showViewerToast('개념글 추천이 완료되었습니다! 👍');
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(
+        toastEl.classList.contains('disagall-toast-compact'),
+        false,
+        'ADR-05 Step 8: normal showViewerToast must clear .disagall-toast-compact'
+      );
+      assert.strictEqual(toastEl.textContent, '개념글 추천이 완료되었습니다! 👍');
+
+      // (c) TC-NG-03: Navigating away while an untagged or differently-tagged toast is active preserves it
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(
+        toastEl.classList.contains('show'),
+        true,
+        'ADR-05 Step 8: dismissViewerToast("last-image") must preserve untagged toast'
+      );
+      assert.strictEqual(toastEl.textContent, '개념글 추천이 완료되었습니다! 👍');
+      assert.notStrictEqual(state.toastTimer, null);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+
+      overlayUi.showViewerToast('커스텀 태그 토스트', 2000, { compact: false, tag: 'other-feature' });
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(
+        toastEl.classList.contains('show'),
+        true,
+        'ADR-05 Step 8: dismissViewerToast("last-image") must preserve other-tag toast'
+      );
+      assert.strictEqual(toastEl.textContent, '커스텀 태그 토스트');
+      assert.notStrictEqual(state.toastTimer, null);
+
+      timerEnv.advanceBy(2000);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // (d) TC-BD-03: Leaving last image while last-image compact toast is active clears .show, .disagall-toast-compact, and toastTimer
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+      assert.notStrictEqual(state.toastTimer, null);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(
+        toastEl.classList.contains('disagall-toast-compact'),
+        false,
+        'ADR-05 Step 8: leaving last image must remove .disagall-toast-compact immediately'
+      );
+      assert.strictEqual(state.toastTimer, null);
+
+      // (e) closeViewer() calls dismissViewerToast() (no arg) to clear any toast regardless of tag/compact class
+      controller.navigate(1);
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+      assert.notStrictEqual(state.toastTimer, null);
+
+      controller.closeViewer();
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      controller.openViewer(multiUrls[2]);
+      assert.strictEqual(toastEl.classList.contains('show'), false, 'TC-BD-04: direct openViewer on last image must not show compact toast');
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+      overlayUi.showViewerToast('종료 테스트 토스트', 2000, { compact: true, tag: 'custom-tag' });
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), true);
+      assert.notStrictEqual(state.toastTimer, null);
+
+      controller.closeViewer();
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(toastEl.classList.contains('disagall-toast-compact'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // (f) content.css and built disagall_viewer.user.js include .disagall-toast.disagall-toast-compact
+      const contentCss = fs.readFileSync(path.join(ROOT, 'content.css'), 'utf8');
+      assert(
+        contentCss.includes('.disagall-toast.disagall-toast-compact'),
+        'content.css must define .disagall-toast.disagall-toast-compact'
+      );
+      assert(
+        contentCss.includes('padding: 5px 12px;') && contentCss.includes('font-size: 12px;') && contentCss.includes('border-radius: 16px;'),
+        'content.css .disagall-toast.disagall-toast-compact must match spec §4 dimensions'
+      );
+
+      const builtUserscript = fs.readFileSync(path.join(ROOT, 'disagall_viewer.user.js'), 'utf8');
+      assert(
+        builtUserscript.includes('.disagall-toast.disagall-toast-compact'),
+        'Built disagall_viewer.user.js must include .disagall-toast.disagall-toast-compact style'
+      );
+
+      timerEnv.advanceBy(0);
+      console.log('✅ Test 15: ADR-05 Step 8 compact toast class, tag protection, closeViewer cleanup & CSS/bundle inclusion verified');
     } finally {
       global.window = origWindow;
       global.document = origDocument;
