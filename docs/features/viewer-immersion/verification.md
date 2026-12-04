@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-06`~`08` `🟡 Should Fix` 3건 해결 대기)
+- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-07`~`08` `🟡 Should Fix` 2건 해결 대기)
 - **인수 조건 통과율**: `16 / 21 Scenarios PASS (76.2%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 3건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건`
 
 ---
 
@@ -125,18 +125,11 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 36/36, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
 
 ### [REFACTOR-06] `popup.js` 499줄(300줄 초과)·함수 길이 초과 및 3-키 불리언 보일러플레이트 중복 정리
-- **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`popup.js :: bindPopupSlider, handleStorageChange, applyInitialSettings, loadSettings, parsePaddingValue`](../../../popup.js#L97-L417)
-- **위반 규칙**: 파일 300줄 상한 / 함수 30줄 상한 / 중복 로직 / 불필요 래퍼 제거
-- **발견된 문제**:
-  - `popup.js`가 **499줄**로 300줄 상한을 초과(`popup.html` 미번들 `<script src="popup.js">` 로드)하며, `bindPopupSlider`(63줄, L276–338)와 `handleStorageChange`(31줄, L387–417, 3-depth 중첩 L410–416)가 30줄 상한을 초과함.
-  - `loadSettings`(L129–142), `applyInitialSettings`(L217–234), `handleStorageChange`(L391–407)에 3개 불리언 키(`autoHideUi`, `autoFullscreen`, `keepNavButtonsOnHide`) 처리 블록이 3중 중복되고, `parsePaddingValue`(L97–99, L487)가 `normalizePaddingValue`를 그대로 위임하는 불필요 래퍼로 잔존함.
-- **권장 개선안 (Suggested Diff)**:
-  ```text
-  // Before: loadSettings / applyInitialSettings / handleStorageChange 각각 3개 불리언 키 if 블록 3중 반복 + 63줄 bindPopupSlider
-  // After: BOOLEAN_TOGGLE_SPECS 매핑 테이블로 3키 로드·초기화·onChanged 통합, bindPopupSlider 드래그/디바운스 헬퍼 분리, parsePaddingValue 제거 → 파일 <= 300줄·함수 <= 30줄
-  ```
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`popup.js :: BOOLEAN_TOGGLE_SPECS, loadSettings, applyInitialSettings, bindPopupSlider, handleStorageChange, initPopup`](../../../popup.js#L84-L271)
+  - **원인 및 조치**: ① `BOOLEAN_TOGGLE_SPECS` 매핑 테이블(`key`, `elementKey`, `domId`, `callbackName`, `saveFn`)을 도입하고 `applyLoadedSettings`·`createInitialToggleHandler`·`createPopupSyncState`와 결합해 `loadSettings`, `applyInitialSettings`, `handleStorageChange`, `initPopup`의 3-키 불리언 중복을 제거함. ② `bindPopupSlider`(63줄)를 `bindSliderDragTracking`·`createDebouncedPaddingSaver` 헬퍼로 분할하고 `handleStorageChange`(31줄·3-depth)를 `applyPaddingStorageChange` 분리로 평탄화함(`<= 27`줄/함수, `<= 2`-depth). ③ 중복 래퍼 `parsePaddingValue` 및 해당 CommonJS export를 제거하고 `normalizePaddingValue`를 직접 사용하도록 정리해 단일 미번들 `popup.js`를 499줄에서 **287줄**(`<= 300`줄)로 축소함(`GOTCHA-03` 1/2인자 `writeStoragePayload`, `DEFECT-05` 드래그 에코 유예·느린 초기 `get` 가드·`pagehide`/`visibilitychange` 1회 flush 불변식 유지).
+  - **회귀 테스트 결과**: `wc -l popup.js && npm run build && node --check popup.js && npm test` (`PASS` — `popup.js` 287줄, Safari Resources 동기화, 7개 스위트 전수 통과)
 
 ### [REFACTOR-07] 컨트롤러·스토리지 방어 가드(줌 잠금·Safari 에러 복구·고속 토글 에코·리스너 멱등성) 보강
 - **심각도**: 🟡 Should Fix (권장 조치)
