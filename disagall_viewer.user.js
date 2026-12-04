@@ -1329,6 +1329,8 @@ ${buildOverlayFooterHtml()}
   var initialSettingsLoadSeq = 0;
   var hasLocalPaddingEditSinceLoad = false;
   var hasLocalKeepNavEditSinceLoad = false;
+  var inFlightKeepNavWrites = 0;
+  var latestKeepNavWriteValue = null;
   var hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
   var syncCallbacks = {
     onAutoHideChange: () => {
@@ -1394,18 +1396,16 @@ ${buildOverlayFooterHtml()}
   function hasChromeSyncSet() {
     return typeof chrome !== "undefined" && typeof chrome.storage?.sync?.set === "function";
   }
-  function writeUserscriptValue(key, value, onReject) {
+  function writeUserscriptValue(key, value) {
     if (typeof GM_setValue === "function") {
       GM_setValue(key, value);
       return;
     }
-    if (typeof GM !== "undefined" && typeof GM?.setValue === "function") {
-      const ret = GM.setValue(key, value);
-      if (typeof ret?.then === "function" && typeof ret?.catch === "function") {
-        ret.catch(() => {
-          if (onReject) onReject();
-        });
-      }
+    if (typeof GM === "undefined" || typeof GM?.setValue !== "function") return;
+    const ret = GM.setValue(key, value);
+    if (typeof ret?.then === "function" && typeof ret?.catch === "function") {
+      ret.catch(() => {
+      });
     }
   }
   function persistPaddingSetting() {
@@ -1420,10 +1420,11 @@ ${buildOverlayFooterHtml()}
         if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
           recordedEntry = recordSelfPaddingWrite(normalized);
         }
-        chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
+        const ret = chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
+        if (typeof ret?.then === "function" && typeof ret?.catch === "function") ret.catch(rollbackEntry);
         return;
       }
-      writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave, rollbackEntry);
+      writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
     } catch (err) {
       rollbackEntry();
     }
@@ -1432,7 +1433,15 @@ ${buildOverlayFooterHtml()}
     const valueToSave = Boolean(value);
     try {
       if (hasChromeSyncSet()) {
-        chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
+        const ret = chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
+        if (typeof ret?.then === "function") {
+          inFlightKeepNavWrites += 1;
+          latestKeepNavWriteValue = valueToSave;
+          const finishWrite = () => {
+            inFlightKeepNavWrites = Math.max(0, inFlightKeepNavWrites - 1);
+          };
+          ret.then(finishWrite, finishWrite);
+        }
         return;
       }
       writeUserscriptValue(CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, valueToSave);
@@ -1496,22 +1505,33 @@ ${buildOverlayFooterHtml()}
     [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false],
     [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, true]
   ];
-  function loadInitialSettings() {
-    const seq = ++initialSettingsLoadSeq;
+  function resetInitialLoadState() {
     hasLocalPaddingEditSinceLoad = false;
     hasLocalKeepNavEditSinceLoad = false;
     hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
     pendingSelfPaddingWrites = [];
     confirmedSyncPadding = null;
     hasExternalSyncWriteSinceSelfWrite = false;
+    inFlightKeepNavWrites = 0;
+    latestKeepNavWriteValue = null;
+    return ++initialSettingsLoadSeq;
+  }
+  function loadInitialSettings() {
+    const seq = resetInitialLoadState();
     if (hasChromeSyncGet()) {
-      chrome.storage.sync.get(Object.fromEntries(DEFAULT_SETTINGS), (result) => {
-        if (result && seq === initialSettingsLoadSeq) applyInitialSettingsResult(result);
-      });
+      try {
+        chrome.storage.sync.get(Object.fromEntries(DEFAULT_SETTINGS), (result) => {
+          if (result && seq === initialSettingsLoadSeq) applyInitialSettingsResult(result);
+        });
+      } catch (err) {
+      }
       return;
     }
     if (typeof GM_getValue === "function") {
-      applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k, d]) => [k, GM_getValue(k, d)])));
+      try {
+        applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k, d]) => [k, GM_getValue(k, d)])));
+      } catch (err) {
+      }
       return;
     }
     if (typeof GM !== "undefined" && typeof GM?.getValue === "function") {
@@ -1549,12 +1569,18 @@ ${buildOverlayFooterHtml()}
     hasOnChangedSync[syncKey] = true;
     callback(change.newValue);
   }
+  function handleSyncKeepNavChange(change) {
+    if (!change || typeof change.newValue !== "boolean") return;
+    if (inFlightKeepNavWrites > 0 && change.newValue !== latestKeepNavWriteValue) return;
+    hasOnChangedSync.keepNavButtonsOnHide = true;
+    syncCallbacks.onKeepNavChange(change.newValue);
+  }
   function handleStorageSyncChanges(changes, areaName) {
     if (areaName !== "sync" || !changes) return;
     handleSyncPaddingChange(changes[CONFIG.STORAGE_KEY_PADDING]);
     applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI], "autoHideUi", (v) => syncCallbacks.onAutoHideChange(v));
     applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN], "autoFullscreen", (v) => syncCallbacks.onAutoFullscreenChange(v));
-    applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE], "keepNavButtonsOnHide", (v) => syncCallbacks.onKeepNavChange(v));
+    handleSyncKeepNavChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]);
   }
   function bindImmersionStorageListener() {
     const storageEvents = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.onChanged : null;
@@ -1700,17 +1726,19 @@ ${buildOverlayFooterHtml()}
     }
   }
   function handleFullscreenError() {
+    const shouldExitVisual = (inFlightExitSeq !== 0 || hasObservedOsFullscreen) && state.isFullscreenMode;
     inFlightRequestSeq = 0;
+    inFlightExitSeq = 0;
     if (pendingEventRequest) {
       const pending = pendingEventRequest;
       clearFullscreenFallbackTimer();
       handleRequestFailure(pending.seq, false, new Error("Fullscreen error"), pending.onFailure);
       return;
     }
-    if (!isOverlayFullscreenElement()) {
-      osFullscreenWanted = false;
-      hasObservedOsFullscreen = false;
-    }
+    if (isOverlayFullscreenElement()) return;
+    osFullscreenWanted = false;
+    hasObservedOsFullscreen = false;
+    if (shouldExitVisual) exitFullscreenVisualState();
   }
   function bindFullscreenChangeListener() {
     if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
@@ -1870,6 +1898,8 @@ ${buildOverlayFooterHtml()}
   var isSliderInteracting = false;
   var boundSliderWin = null;
   var boundSliderEls = /* @__PURE__ */ new WeakSet();
+  var boundOverlayEls = /* @__PURE__ */ new WeakSet();
+  var boundHeaderEls = /* @__PURE__ */ new WeakSet();
   var lastPointerScreenX = null;
   var lastPointerScreenY = null;
   var lastPointerClientX = null;
@@ -2017,7 +2047,8 @@ ${buildOverlayFooterHtml()}
   function bindHeaderHoverEvents(overlayEl) {
     if (typeof overlayEl.querySelector !== "function") return;
     const headerEl = overlayEl.querySelector(".disagall-header");
-    if (!headerEl) return;
+    if (!headerEl || typeof headerEl === "object" && boundHeaderEls.has(headerEl)) return;
+    if (typeof headerEl === "object") boundHeaderEls.add(headerEl);
     headerEl.addEventListener("mouseenter", () => {
       isHeaderHovered = true;
     });
@@ -2103,7 +2134,10 @@ ${buildOverlayFooterHtml()}
   function bindImmersionEvents(overlayEl, sliderEl) {
     if (!overlayEl) return;
     bindFullscreenChangeListener();
-    overlayEl.addEventListener("mousemove", (e) => handleOverlayMouseMove(overlayEl, e));
+    if (typeof overlayEl === "object" && !boundOverlayEls.has(overlayEl)) {
+      boundOverlayEls.add(overlayEl);
+      overlayEl.addEventListener("mousemove", (e) => handleOverlayMouseMove(overlayEl, e));
+    }
     bindHeaderHoverEvents(overlayEl);
     bindSliderInteractionEvents(sliderEl);
   }
@@ -2390,13 +2424,11 @@ ${buildOverlayFooterHtml()}
     const nextPadding = normalizePaddingValue(numeric);
     if (nextPadding === null) return null;
     state.isFullscreenPaddingZero = false;
-    state.currentPadding = nextPadding;
-    syncPaddingSliderUi();
+    applyPaddingSetting(nextPadding, { refit: true });
     if (sliderValEl && sliderValEl !== state.elements.sliderValEl) {
       sliderValEl.textContent = `${state.currentPadding}px`;
     }
     markLocalPaddingModified();
-    applyFittingAndPadding();
     return state.currentPadding;
   }
   function bindPaddingSlider(sliderEl, sliderValEl) {
@@ -2653,7 +2685,7 @@ ${buildOverlayFooterHtml()}
       const rafId = requestAnimationFrame(() => {
         fired = true;
         state.resizeRafId = null;
-        if (isOverlayActive()) applyFittingAndPadding();
+        if (isOverlayActive() && state.zoom.scale <= CONFIG.ZOOM_EPSILON) applyFittingAndPadding();
       });
       state.resizeRafId = fired ? null : rafId;
     });
