@@ -22,6 +22,9 @@ async function run() {
 
   // 2. Verify state schema and initial default values
   const { state } = await import('../src/state.js');
+  const initialKeepNavButtonsOnHide = state.keepNavButtonsOnHide;
+  const hasInitialKeepNavBtnElProp = Object.prototype.hasOwnProperty.call(state.elements, 'keepNavBtnEl');
+  const initialKeepNavBtnEl = state.elements.keepNavBtnEl;
   assert.strictEqual(
     state.idleTimer,
     null,
@@ -343,6 +346,7 @@ async function run() {
       textContent: '',
       innerHTML: '',
       children: [],
+      parentNode: null,
       setAttribute: (k, v) => { attrs[k] = String(v); },
       getAttribute: (k) => (k in attrs ? attrs[k] : null),
       classList: {
@@ -376,8 +380,20 @@ async function run() {
         handlers.forEach((fn) => fn({ target: node, preventDefault() {}, stopPropagation() {}, ...payload }));
       },
       appendChild: (child) => {
+        if (child && typeof child === 'object') child.parentNode = node;
         node.children.push(child);
         return child;
+      },
+      closest: (sel) => {
+        const className = sel && sel.startsWith('.') ? sel.slice(1) : null;
+        const idName = sel && sel.startsWith('#') ? sel.slice(1) : null;
+        let cur = node;
+        while (cur) {
+          if (className && cur.classList?.contains(className)) return cur;
+          if (idName && cur.id === idName) return cur;
+          cur = cur.parentNode || cur.parentElement || null;
+        }
+        return null;
       },
       contains: () => false,
       querySelector: () => null,
@@ -406,6 +422,11 @@ async function run() {
     const fullscreenBtnNode = createMockDomNode('disagall-btn-fullscreen');
     const fullscreenLabelNode = createMockDomNode('disagall-fullscreen-label');
     fullscreenBtnNode.querySelector = (sel) => (sel === 'span' ? fullscreenLabelNode : null);
+    const prevBtnNode = createMockDomNode('disagall-prev-btn');
+    prevBtnNode.classList.add('disagall-nav-btn');
+    const nextBtnNode = createMockDomNode('disagall-next-btn');
+    nextBtnNode.classList.add('disagall-nav-btn');
+    const keepNavBtnNode = createMockDomNode('disagall-btn-keep-nav');
     const toastNode = createMockDomNode('disagall-toast');
     const closeBtnNode = createMockDomNode('disagall-close-btn');
     const bodyNode = createMockDomNode('body');
@@ -438,6 +459,9 @@ async function run() {
       'disagall-main-img': mainImgNode,
       'disagall-slider': sliderNode,
       'disagall-slider-val': sliderValNode,
+      'disagall-prev-btn': prevBtnNode,
+      'disagall-next-btn': nextBtnNode,
+      'disagall-btn-keep-nav': keepNavBtnNode,
       'disagall-btn-fullscreen': fullscreenBtnNode,
       'disagall-toast': toastNode,
       'disagall-close-btn': closeBtnNode,
@@ -502,6 +526,7 @@ async function run() {
     state.idleTimer = null;
     state.autoHideUi = true;
     state.autoFullscreen = false;
+    state.keepNavButtonsOnHide = true;
     state.isUiHidden = false;
     state.isFullscreenMode = false;
     state.isFullscreenPaddingZero = false;
@@ -512,7 +537,10 @@ async function run() {
     state.elements.mainImgEl = null;
     state.elements.sliderEl = null;
     state.elements.sliderValEl = null;
+    state.elements.prevBtnEl = null;
+    state.elements.nextBtnEl = null;
     state.elements.fullscreenBtnEl = null;
+    state.elements.keepNavBtnEl = null;
     state.elements.toastEl = null;
 
     const controller = await import('../src/controller/viewer_controller.js');
@@ -525,6 +553,9 @@ async function run() {
         footerNode,
         stageNode,
         mainImgNode,
+        prevBtnNode,
+        nextBtnNode,
+        keepNavBtnNode,
         fullscreenBtnNode,
         fullscreenLabelNode,
         toastNode,
@@ -541,10 +572,14 @@ async function run() {
       controller.clearIdleTimer();
       state.elements.overlayEl = null;
       state.elements.stageEl = null;
+      state.elements.prevBtnEl = null;
+      state.elements.nextBtnEl = null;
       state.elements.fullscreenBtnEl = null;
+      state.elements.keepNavBtnEl = null;
       state.elements.toastEl = null;
       state.autoHideUi = true;
       state.autoFullscreen = false;
+      state.keepNavButtonsOnHide = true;
       state.isUiHidden = false;
       state.isFullscreenMode = false;
       state.currentPadding = CONFIG.DEFAULT_PADDING;
@@ -2993,6 +3028,641 @@ async function run() {
     });
   });
   console.log('✅ Test 36: REFACTOR-05 ADR-08 fullscreen external onChanged isLockedZero true/false branches verified');
+
+  // 37. ADR-09 Step 9: keepNavButtonsOnHide CONFIG & state schema/defaults
+  assert.strictEqual(
+    CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE,
+    'keepNavButtonsOnHide',
+    'CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE must be "keepNavButtonsOnHide"'
+  );
+  assert.strictEqual(
+    initialKeepNavButtonsOnHide,
+    true,
+    'state.keepNavButtonsOnHide must default to true on initial module load'
+  );
+  assert.strictEqual(
+    state.keepNavButtonsOnHide,
+    true,
+    'state.keepNavButtonsOnHide must remain true after harness cleanup'
+  );
+  assert.strictEqual(
+    hasInitialKeepNavBtnElProp,
+    true,
+    'state.elements must define keepNavBtnEl property on initial module load'
+  );
+  assert.strictEqual(
+    initialKeepNavBtnEl,
+    null,
+    'state.elements.keepNavBtnEl must default to null on initial module load'
+  );
+  assert.strictEqual(
+    state.elements.keepNavBtnEl,
+    null,
+    'state.elements.keepNavBtnEl must remain null after harness cleanup'
+  );
+
+  const mockKeepNavBtn = { id: 'disagall-btn-keep-nav' };
+  state.keepNavButtonsOnHide = false;
+  assert.strictEqual(state.keepNavButtonsOnHide, false, 'state.keepNavButtonsOnHide should toggle to false');
+  state.keepNavButtonsOnHide = true;
+  assert.strictEqual(state.keepNavButtonsOnHide, true, 'state.keepNavButtonsOnHide should restore to true');
+
+  state.elements.keepNavBtnEl = mockKeepNavBtn;
+  assert.strictEqual(
+    state.elements.keepNavBtnEl,
+    mockKeepNavBtn,
+    'state.elements.keepNavBtnEl should store element reference'
+  );
+  state.elements.keepNavBtnEl = null;
+  assert.strictEqual(state.elements.keepNavBtnEl, null, 'state.elements.keepNavBtnEl should clear to null');
+  console.log('✅ Test 37: ADR-09 Step 9 keepNavButtonsOnHide CONFIG/state schema & defaults verified');
+
+  // 38. ADR-09 Step 10: storage_sync.js 4-key sync/GM fallback/race guards & popup.html/popup.js keepNavButtonsOnHide
+  {
+    assert(popupHtml.includes('id="keep-nav-on-hide-toggle"'), 'popup.html must include #keep-nav-on-hide-toggle');
+    assert(
+      /<input[^>]*id="keep-nav-on-hide-toggle"[^>]*checked[^>]*aria-label="UI 숨김 시 사진 넘김 버튼 유지 토글"/.test(popupHtml),
+      'popup.html #keep-nav-on-hide-toggle must default to checked with required aria-label'
+    );
+    assert(
+      popupHtml.includes('UI 숨김 시 사진 넘김 버튼 유지'),
+      'popup.html must include label "UI 숨김 시 사진 넘김 버튼 유지"'
+    );
+
+    assert.strictEqual(popup.STORAGE_KEYS.KEEP_NAV_ON_HIDE, 'keepNavButtonsOnHide');
+    assert.strictEqual(popup.DEFAULT_SETTINGS.keepNavButtonsOnHide, true);
+    assert.strictEqual(typeof popup.saveKeepNavOnHide, 'function');
+
+    const storageSync = await import('../src/controller/storage_sync.js');
+    const origChrome = global.chrome;
+    const origGmGet = global.GM_getValue;
+    const origGmSet = global.GM_setValue;
+    const origGm = global.GM;
+    const origWindow = global.window;
+    const origCurrentPadding = state.currentPadding;
+    const origAutoFullscreen = state.autoFullscreen;
+
+    const createFullPopupDoc = (slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle) => ({
+      visibilityState: 'visible',
+      getElementById(id) {
+        if (id === 'padding-slider') return slider;
+        if (id === 'padding-val') return valDisplay;
+        if (id === 'auto-hide-ui-toggle') return autoHideToggle;
+        if (id === 'auto-fullscreen-toggle') return autoFullscreenToggle;
+        if (id === 'keep-nav-on-hide-toggle') return keepNavToggle;
+        return null;
+      },
+      addEventListener() {},
+    });
+
+    try {
+      // 38.1 popup.js strict 1-arg / 2-arg storage.set arity (GOTCHA-03)
+      {
+        const setCalls = [];
+        const strictStorage = {
+          set(items, callback) {
+            if (arguments.length > 1 && typeof callback !== 'function') {
+              throw new TypeError('storage.set(object, undefined) forbidden');
+            }
+            setCalls.push({ argc: arguments.length, items });
+            if (typeof callback === 'function') callback();
+          },
+        };
+        assert.doesNotThrow(() => popup.saveKeepNavOnHide(strictStorage, false));
+        assert.deepStrictEqual(setCalls, [{ argc: 1, items: { keepNavButtonsOnHide: false } }]);
+        let cbCalled = false;
+        popup.saveKeepNavOnHide(strictStorage, true, () => { cbCalled = true; });
+        assert.strictEqual(cbCalled, true);
+        assert.deepStrictEqual(setCalls[1], { argc: 2, items: { keepNavButtonsOnHide: true } });
+      }
+
+      // 38.2 popup.js initPopup initial load, toggle save, handleStorageChange guards & slow get race protection
+      {
+        let onChangedListener = null;
+        global.chrome = {
+          storage: {
+            onChanged: {
+              addListener(fn) { onChangedListener = fn; },
+            },
+          },
+        };
+        global.window = createMockElement('window');
+
+        const slider = createMockElement('padding-slider', { value: '24' });
+        const valDisplay = createMockElement('padding-val', { textContent: '24px' });
+        const autoHide = createMockElement('auto-hide-ui-toggle', { checked: true });
+        const autoFullscreen = createMockElement('auto-fullscreen-toggle', { checked: false });
+        const keepNav = createMockElement('keep-nav-on-hide-toggle', { checked: true });
+        const doc = createFullPopupDoc(slider, valDisplay, autoHide, autoFullscreen, keepNav);
+        const store = createMockStorage({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: false });
+
+        const initialized = popup.initPopup(doc, store);
+        assert.strictEqual(initialized.keepNavToggle, keepNav, 'initPopup must return keepNavToggle reference');
+        assert.strictEqual(keepNav.checked, false, 'initPopup must load stored keepNavButtonsOnHide=false');
+
+        keepNav.checked = true;
+        keepNav.dispatchEvent('change');
+        assert.strictEqual(store.store.keepNavButtonsOnHide, true, 'Toggling keepNavToggle must save true');
+
+        // handleStorageChange validation
+        onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+        assert.strictEqual(keepNav.checked, false, 'sync boolean onChanged must update keepNavToggle');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: undefined } }, 'sync');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: 'true' } }, 'sync');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: 1 } }, 'sync');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: true } }, 'local');
+        assert.strictEqual(keepNav.checked, false, 'undefined/non-boolean/non-sync updates must be ignored');
+
+        // Slow initial get vs dirty local edit
+        let pendingGetDirty = null;
+        const keepNavDirty = createMockElement('keep-nav-on-hide-toggle', { checked: true });
+        const docDirty = createFullPopupDoc(
+          createMockElement('padding-slider', { value: '24' }),
+          createMockElement('padding-val', { textContent: '24px' }),
+          createMockElement('auto-hide-ui-toggle', { checked: true }),
+          createMockElement('auto-fullscreen-toggle', { checked: false }),
+          keepNavDirty
+        );
+        popup.initPopup(docDirty, {
+          get(_d, cb) { pendingGetDirty = cb; },
+          set() {},
+        });
+        keepNavDirty.checked = false;
+        keepNavDirty.dispatchEvent('change');
+        pendingGetDirty({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: true });
+        assert.strictEqual(keepNavDirty.checked, false, 'Slow initial get must NOT overwrite dirty keepNavToggle');
+
+        // Slow initial get vs prior onChanged (onChangedApplied)
+        let pendingGetOnChanged = null;
+        const keepNavRace = createMockElement('keep-nav-on-hide-toggle', { checked: true });
+        const docRace = createFullPopupDoc(
+          createMockElement('padding-slider', { value: '24' }),
+          createMockElement('padding-val', { textContent: '24px' }),
+          createMockElement('auto-hide-ui-toggle', { checked: true }),
+          createMockElement('auto-fullscreen-toggle', { checked: false }),
+          keepNavRace
+        );
+        popup.initPopup(docRace, {
+          get(_d, cb) { pendingGetOnChanged = cb; },
+          set() {},
+        });
+        onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+        pendingGetOnChanged({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: true });
+        assert.strictEqual(keepNavRace.checked, false, 'Slow initial get must NOT overwrite prior onChanged keepNavToggle');
+      }
+
+      // 38.3 storage_sync.js Chrome storage.sync: 4-key init, default onKeepNavChange, persistKeepNavSetting strict 1-arg & throw guard, onChanged & slow get races
+      {
+        delete global.GM_getValue;
+        delete global.GM_setValue;
+        delete global.GM;
+
+        let requestedDefaults = null;
+        let pendingGetCb = null;
+        let onChangedListener = null;
+        const strictSyncCalls = [];
+        let shouldThrowOnSet = false;
+
+        global.chrome = {
+          storage: {
+            sync: {
+              get(defaults, cb) {
+                requestedDefaults = defaults;
+                pendingGetCb = cb;
+              },
+              set(items, cb) {
+                if (shouldThrowOnSet) throw new Error('Context invalidated');
+                if (arguments.length > 1) throw new TypeError('storage.set must be called with 1 argument');
+                strictSyncCalls.push({ argc: arguments.length, items });
+                if (typeof cb === 'function') cb();
+              },
+            },
+            onChanged: {
+              addListener(fn) { onChangedListener = fn; },
+            },
+          },
+        };
+
+        // Default onKeepNavChange updates state.keepNavButtonsOnHide even without custom callback override
+        state.keepNavButtonsOnHide = true;
+        storageSync.initStorageSync();
+        assert.deepStrictEqual(
+          Object.keys(requestedDefaults).sort(),
+          ['autoFullscreen', 'autoHideUi', 'defaultPadding', 'keepNavButtonsOnHide'],
+          'loadInitialSettings must request all 4 keys'
+        );
+        assert.strictEqual(requestedDefaults.keepNavButtonsOnHide, true, 'Default keepNavButtonsOnHide must be true');
+        pendingGetCb({ ...requestedDefaults, keepNavButtonsOnHide: false });
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'Default onKeepNavChange must update state.keepNavButtonsOnHide');
+
+        // persistKeepNavSetting strict 1-arg & error resilience
+        storageSync.persistKeepNavSetting(true);
+        assert.deepStrictEqual(strictSyncCalls, [{ argc: 1, items: { keepNavButtonsOnHide: true } }]);
+        shouldThrowOnSet = true;
+        assert.doesNotThrow(() => storageSync.persistKeepNavSetting(false));
+        shouldThrowOnSet = false;
+
+        // onChanged real-time sync & guards
+        const callbackEvents = [];
+        storageSync.setStorageSyncCallbacks({
+          onKeepNavChange: (val) => {
+            callbackEvents.push(val);
+            state.keepNavButtonsOnHide = Boolean(val);
+          },
+        });
+        onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+        assert.deepStrictEqual(callbackEvents, [false]);
+        assert.strictEqual(state.keepNavButtonsOnHide, false);
+        onChangedListener({ keepNavButtonsOnHide: { newValue: undefined } }, 'sync');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: 'true' } }, 'sync');
+        onChangedListener({ keepNavButtonsOnHide: { newValue: true } }, 'local');
+        assert.deepStrictEqual(callbackEvents, [false], 'onChanged must ignore undefined, non-boolean, and non-sync area');
+
+        // TC-NG-04 storage layer: markLocalKeepNavModified() blocks slow initial get overwrite
+        state.keepNavButtonsOnHide = true;
+        storageSync.loadInitialSettings();
+        state.keepNavButtonsOnHide = false;
+        storageSync.markLocalKeepNavModified();
+        pendingGetCb({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: true });
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'TC-NG-04: slow initial get must NOT overwrite local keepNav edit');
+
+        // Prior onChanged blocks slow initial get overwrite
+        state.keepNavButtonsOnHide = true;
+        storageSync.loadInitialSettings();
+        onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+        pendingGetCb({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: true });
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'Slow initial get must NOT overwrite prior onChanged keepNav');
+      }
+
+      // 38.4 storage_sync.js sync GM_getValue / GM_setValue
+      {
+        delete global.chrome;
+        delete global.GM;
+        const gmStore = { defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: false };
+        const gmSetCalls = [];
+        global.GM_getValue = (key, defVal) => (Object.prototype.hasOwnProperty.call(gmStore, key) ? gmStore[key] : defVal);
+        global.GM_setValue = (key, val) => { gmSetCalls.push([key, val]); };
+
+        state.keepNavButtonsOnHide = true;
+        storageSync.loadInitialSettings();
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'GM_getValue must load 4th key keepNavButtonsOnHide=false');
+        storageSync.persistKeepNavSetting(true);
+        assert.deepStrictEqual(gmSetCalls, [['keepNavButtonsOnHide', true]]);
+      }
+
+      // 38.5 storage_sync.js async GM.getValue / GM.setValue (GOTCHA-06): 4th key, stale seq guard & rejection safety
+      {
+        delete global.chrome;
+        delete global.GM_getValue;
+        delete global.GM_setValue;
+
+        const gmAsyncCalls = [];
+        let resolveSlowKeepNav;
+        global.GM = {
+          getValue: (key, defVal) => Promise.resolve(key === 'keepNavButtonsOnHide' ? false : defVal),
+          setValue: (key, val) => {
+            gmAsyncCalls.push([key, val]);
+            return Promise.resolve();
+          },
+        };
+
+        state.keepNavButtonsOnHide = true;
+        storageSync.loadInitialSettings();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'Async GM.getValue must load keepNavButtonsOnHide=false');
+
+        // Stale seq guard: slower #1 must not overwrite newer #2
+        global.GM.getValue = (key, defVal) => {
+          if (key === 'keepNavButtonsOnHide') {
+            return new Promise((resolve) => { resolveSlowKeepNav = resolve; });
+          }
+          return Promise.resolve(defVal);
+        };
+        storageSync.loadInitialSettings();
+        global.GM.getValue = (key, defVal) => Promise.resolve(key === 'keepNavButtonsOnHide' ? true : defVal);
+        storageSync.loadInitialSettings();
+        await new Promise((r) => setTimeout(r, 0));
+        assert.strictEqual(state.keepNavButtonsOnHide, true);
+        resolveSlowKeepNav(false);
+        await new Promise((r) => setTimeout(r, 0));
+        assert.strictEqual(state.keepNavButtonsOnHide, true, 'Stale GM.getValue load must be ignored via initialSettingsLoadSeq');
+
+        // GM.setValue persistence & rejected promise safety
+        state.keepNavButtonsOnHide = false;
+        storageSync.persistKeepNavSetting();
+        assert.deepStrictEqual(gmAsyncCalls, [['keepNavButtonsOnHide', false]]);
+
+        global.GM.setValue = (key, val) => {
+          gmAsyncCalls.push([key, val]);
+          return Promise.reject(new Error('GM.setValue failed'));
+        };
+        assert.doesNotThrow(() => storageSync.persistKeepNavSetting(true));
+        await new Promise((r) => setTimeout(r, 10));
+        assert.deepStrictEqual(gmAsyncCalls[1], ['keepNavButtonsOnHide', true]);
+      }
+    } finally {
+      global.chrome = origChrome;
+      global.GM_getValue = origGmGet;
+      global.GM_setValue = origGmSet;
+      if (origGm === undefined) delete global.GM;
+      else global.GM = origGm;
+      global.window = origWindow;
+      state.currentPadding = origCurrentPadding;
+      state.autoFullscreen = origAutoFullscreen;
+      state.keepNavButtonsOnHide = initialKeepNavButtonsOnHide;
+      storageSync.resetStorageSyncGuards();
+      storageSync.setStorageSyncCallbacks({
+        onAutoHideChange: () => {},
+        onAutoFullscreenChange: () => {},
+        onKeepNavChange: (enabled) => { state.keepNavButtonsOnHide = Boolean(enabled); },
+        onRetroactiveAutoFullscreen: () => {},
+        isOverlayActive: () => {
+          const { overlayEl } = state.elements;
+          return Boolean(overlayEl && overlayEl.classList && overlayEl.classList.contains('active'));
+        },
+        isOverlayFullscreenElement: () => false,
+        isSliderInteracting: () => false,
+        hasUserToggledFullscreenInSession: () => false,
+      });
+    }
+  }
+  console.log('✅ Test 38: ADR-09 Step 10 storage_sync.js 4-key sync/GM fallback & popup keepNavButtonsOnHide verified');
+
+  // 39. ADR-09 Step 11: hideUi({ hideNav }), fullscreen 2-step H, keepNav overlay sync/toggle, nav mousemove non-restore & GOTCHA-01
+  for (const fnName of ['syncKeepNavOverlayState', 'applyKeepNavOnHideSetting', 'toggleKeepNavOnHide']) {
+    assert.strictEqual(typeof immersionCtrl[fnName], 'function', `immersion_controller must export ${fnName}`);
+    assert.strictEqual(viewerCtrl[fnName], immersionCtrl[fnName], `viewer_controller must re-export ${fnName}`);
+  }
+
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      overlayNode,
+      headerNode,
+      stageNode,
+      mainImgNode,
+      prevBtnNode,
+      nextBtnNode,
+      keepNavBtnNode,
+      toastNode,
+      mockDocument,
+    }) => {
+      const origQuerySelectorAll = mockDocument.querySelectorAll;
+      const origImage = global.Image;
+      const makeBodyImg = (id, url) => {
+        const img = createMockDomNode(id);
+        img.tagName = 'IMG';
+        img.src = url;
+        img.currentSrc = url;
+        img.alt = id;
+        img.naturalWidth = 1000;
+        img.naturalHeight = 2000;
+        img.getAttribute = () => null;
+        return img;
+      };
+      const img1 = makeBodyImg('step11-img-1', 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=101');
+      const img2 = makeBodyImg('step11-img-2', 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=102');
+      let bodyImgs = [img1, img2];
+      const writeDiv = { querySelectorAll: () => bodyImgs };
+      img1.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      img2.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? bodyImgs : [writeDiv]);
+      global.Image = class {
+        set src(val) {
+          this._src = val;
+          if (typeof this.onload === 'function') this.onload();
+        }
+        get src() { return this._src; }
+      };
+
+      const savedKeepNavCalls = [];
+      let pendingGetCb = null;
+      let onChangedListener = null;
+      global.chrome = {
+        storage: {
+          sync: {
+            get(defaults, cb) { pendingGetCb = { defaults, cb }; },
+            set(items) {
+              if (arguments.length > 1) throw new TypeError('storage.set must be called with 1 argument');
+              savedKeepNavCalls.push({ argc: arguments.length, items });
+            },
+          },
+          onChanged: {
+            addListener(fn) { onChangedListener = fn; },
+          },
+        },
+      };
+
+      try {
+        mainImgNode.naturalWidth = 1000;
+        mainImgNode.naturalHeight = 2000;
+
+        // Inactive guard
+        assert.strictEqual(controller.toggleKeepNavOnHide(), false, 'toggleKeepNavOnHide must return false when overlay is inactive');
+
+        // 39.1 openViewer syncs .disagall-keep-nav-on-hide & #disagall-btn-keep-nav
+        controller.initImmersionSettings();
+        controller.openViewer();
+        assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), true, 'openViewer must add .disagall-keep-nav-on-hide');
+        assert.strictEqual(keepNavBtnNode.classList.contains('active'), true, '#disagall-btn-keep-nav must have .active');
+        assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'true');
+        assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)');
+        assert.strictEqual(prevBtnNode.classList.contains('disabled'), false);
+        assert.strictEqual(nextBtnNode.classList.contains('disabled'), false);
+
+        // 39.2 hideUi(false), toggleUiManual()/H, showUi() class contracts
+        assert.strictEqual(controller.hideUi(false), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false);
+
+        controller.showUi();
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false);
+
+        assert.strictEqual(controller.toggleUiManual(), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), true, 'Manual H must add .disagall-ui-hidden-manual');
+
+        // GOTCHA-01: synthetic header mouseleave after H hide keeps hidden state
+        headerNode.dispatchEvent('mouseenter');
+        headerNode.dispatchEvent('mouseleave');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true, 'GOTCHA-01: synthetic mouseleave after H must stay hidden');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), true);
+        assert.strictEqual(timers.count, 0);
+
+        controller.showUi();
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false);
+
+        // 39.3 Fullscreen F entry (hideNav: false) & TC-BD-07 2-step H transition + GOTCHA-01
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false, 'Fullscreen entry must NOT set .disagall-ui-hidden-manual');
+
+        headerNode.dispatchEvent('mouseenter');
+        headerNode.dispatchEvent('mouseleave');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true, 'GOTCHA-01: synthetic mouseleave in fullscreen must stay hidden');
+        assert.strictEqual(timers.count, 0);
+
+        // TC-BD-07: 1st H restores UI -> 2nd H adds .disagall-ui-hidden-manual -> 3rd H restores UI
+        controller.handleKeyDown({ key: 'h', code: 'KeyH', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false, 'TC-BD-07: 1st H in fullscreen must restore UI');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false);
+        controller.handleKeyDown({ key: 'h', code: 'KeyH', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true, 'TC-BD-07: 2nd H in fullscreen must hide UI');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), true, 'TC-BD-07: 2nd H in fullscreen must add .disagall-ui-hidden-manual');
+        controller.handleKeyDown({ key: 'h', code: 'KeyH', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false, 'TC-BD-07: 3rd H in fullscreen must restore UI');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false);
+
+        // Exit fullscreen cleanly, then verify autoFullscreen openViewer also uses hideNav: false
+        controller.handleKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        controller.closeViewer();
+
+        state.autoFullscreen = true;
+        controller.openViewer();
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), false, 'autoFullscreen openViewer must NOT set .disagall-ui-hidden-manual');
+
+        // 39.4 TC-NG-04 controller layer: nav button mousemove & click during hidden UI (fullscreen & idle)
+        const nextSvg = createMockDomNode('next-svg');
+        nextBtnNode.appendChild(nextSvg);
+        const nextText = { nodeType: 3, parentElement: nextBtnNode, parentNode: nextBtnNode };
+
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1100, screenY: 400 });
+        overlayNode.dispatchEvent('mousemove', { target: nextSvg, screenX: 1105, screenY: 402 });
+        overlayNode.dispatchEvent('mousemove', { target: nextText, screenX: 1106, screenY: 403 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true, 'Nav mousemove in fullscreen hide must NOT wake UI');
+        assert.strictEqual(timers.count, 0);
+
+        assert.strictEqual(state.currentIndex, 0);
+        nextBtnNode.dispatchEvent('click');
+        assert.strictEqual(state.currentIndex, 1, 'Clicking nextBtn while fullscreen-hidden must advance image');
+        assert.strictEqual(overlayNode.classList.contains('active'), true, 'Clicking nextBtn must NOT close viewer');
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), true, 'Clicking nextBtn must NOT wake UI');
+
+        // Exit fullscreen to test idle hide + nav mousemove/click + stage mousemove restore
+        controller.handleKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        state.autoFullscreen = false;
+
+        timers.runNext();
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1120, screenY: 410 });
+        overlayNode.dispatchEvent('mousemove', { target: nextSvg, screenX: 1125, screenY: 412 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true, 'Nav mousemove in idle hide must NOT wake UI');
+        assert.strictEqual(timers.count, 0);
+
+        prevBtnNode.dispatchEvent('click');
+        assert.strictEqual(state.currentIndex, 0, 'Clicking prevBtn while idle-hidden must navigate back');
+        assert.strictEqual(overlayNode.classList.contains('active'), true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+
+        // Moving onto mainImg/stage wakes UI
+        overlayNode.dispatchEvent('mousemove', { target: mainImgNode, screenX: 600, screenY: 400 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false, 'Mousemove on mainImg must restore UI');
+        assert.strictEqual(timers.count, 1);
+
+        // Visible UI with running idleTimer: nav mousemove must NOT reset running timer & must NOT defer idle hide
+        const runningTimerRef = state.idleTimer;
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1130, screenY: 415 });
+        assert.strictEqual(state.idleTimer, runningTimerRef, 'Nav mousemove while timer running must NOT reset timer');
+        timers.runNext();
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true, 'Original timer must fire and hide UI even after nav mousemove');
+
+        // Visible UI with idleTimer === null && autoHideUi === true: nav mousemove starts 2500ms timer
+        controller.showUi();
+        controller.clearIdleTimer();
+        assert.strictEqual(state.idleTimer, null);
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1135, screenY: 420 });
+        assert.strictEqual(timers.count, 1, 'Nav mousemove with idleTimer===null must start 2500ms timer');
+        assert.strictEqual(timers.getAll()[0].delay, 2500);
+
+        // Exceptions where nav mousemove DOES wake UI: (1) .disagall-ui-hidden-manual (H), (2) keepNavButtonsOnHide=false, (3) .disabled
+        controller.toggleUiManual();
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden-manual'), true);
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1140, screenY: 425 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false, 'Nav mousemove in manual H hide must wake UI');
+
+        // 39.5 #disagall-btn-keep-nav click: stopPropagation, toggle, DOM/storage/localGuard/toast/resetIdleTimer, and external onChanged
+        let stopPropCalled = false;
+        keepNavBtnNode.dispatchEvent('click', { stopPropagation: () => { stopPropCalled = true; } });
+        assert.strictEqual(stopPropCalled, true, '#disagall-btn-keep-nav click must call stopPropagation');
+        assert.strictEqual(overlayNode.classList.contains('active'), true);
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'Clicking keepNavBtn must toggle true -> false');
+        assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), false);
+        assert.strictEqual(keepNavBtnNode.classList.contains('active'), false);
+        assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'false');
+        assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐 (클릭하여 켜기)');
+        assert.strictEqual(toastNode.textContent, 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐');
+        assert.deepStrictEqual(savedKeepNavCalls[0], { argc: 1, items: { keepNavButtonsOnHide: false } });
+        assert.strictEqual(
+          timers.getAll().filter((t) => t.delay === CONFIG.UI_IDLE_TIMEOUT).length,
+          1,
+          'toggleKeepNavOnHide must reset idle timer'
+        );
+
+        // Delayed initial storage.sync.get with stale true must NOT overwrite local toggle (markLocalKeepNavModified)
+        pendingGetCb.cb({ ...pendingGetCb.defaults, keepNavButtonsOnHide: true });
+        assert.strictEqual(state.keepNavButtonsOnHide, false, 'Delayed initial get must NOT overwrite local keepNav toggle');
+
+        // Exception (2): keepNavButtonsOnHide === false -> nav mousemove in idle hide wakes UI
+        controller.clearIdleTimer();
+        controller.hideUi(false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1145, screenY: 430 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false, 'Nav mousemove with keepNav=false must wake UI');
+
+        // Toggle back ON via #disagall-btn-keep-nav
+        keepNavBtnNode.dispatchEvent('click', { stopPropagation() {} });
+        assert.strictEqual(state.keepNavButtonsOnHide, true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), true);
+        assert.strictEqual(keepNavBtnNode.classList.contains('active'), true);
+        assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'true');
+        assert.strictEqual(toastNode.textContent, 'UI 숨김 시 사진 넘김 버튼 유지 켜짐');
+        assert.deepStrictEqual(savedKeepNavCalls[1], { argc: 1, items: { keepNavButtonsOnHide: true } });
+
+        // External onChanged({ keepNavButtonsOnHide: { newValue: false } }) while .disagall-idle removes class WITHOUT waking UI
+        controller.clearIdleTimer();
+        controller.hideUi(false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+        onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+        assert.strictEqual(state.keepNavButtonsOnHide, false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), false, 'onChanged must remove .disagall-keep-nav-on-hide');
+        assert.strictEqual(keepNavBtnNode.classList.contains('active'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true, 'External onChanged must NOT wake idle-hidden UI');
+        assert.strictEqual(state.idleTimer, null);
+        assert.strictEqual(timers.getAll().filter((t) => t.delay === CONFIG.UI_IDLE_TIMEOUT).length, 0);
+
+        // Exception (3): Single image (.disagall-nav-btn.disabled) wakes UI on nav mousemove even when keepNavButtonsOnHide === true
+        controller.closeViewer();
+        state.keepNavButtonsOnHide = true;
+        bodyImgs = [img1];
+        controller.openViewer();
+        assert.strictEqual(nextBtnNode.classList.contains('disabled'), true);
+        controller.hideUi(false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
+        overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1150, screenY: 435 });
+        assert.strictEqual(overlayNode.classList.contains('disagall-idle'), false, 'Single-image disabled nav mousemove must wake UI');
+
+        timers.clearAll();
+        controller.closeViewer();
+      } finally {
+        mockDocument.querySelectorAll = origQuerySelectorAll;
+        global.Image = origImage;
+      }
+    });
+  });
+  console.log('✅ Test 39: ADR-09 Step 11 hideUi({hideNav}), fullscreen 2-step H, keepNav toggle/sync, nav mousemove guard & GOTCHA-01 verified');
 
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
