@@ -432,6 +432,15 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.disagall-toast.disagall-toast-compact {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
 /* No Photo Notice Floating Banner (When navigating into a post without photos / no photo tab) */
 .disagall-no-photo-notice {
   position: fixed;
