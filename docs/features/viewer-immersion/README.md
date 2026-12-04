@@ -12,7 +12,7 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🧪 QA Testing`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `18/21 (86%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,11 +68,11 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `systematic-debugger` / `viewer-immersion` **[`REFACTOR-08`](./verification.md#refactor-08-테스트-id-충돌tc-bd-07-중복-immersiontestjs-목-셋업-8중-중복-및-미검증-엣지-케이스-보강) 해결 완료** — `tests/immersion_e2e.test.js` `TC-BD-06b` 개명·`TC-HP-08` `stopPropagation()` 스파이·`spec.md` §5 숨김+확대 네비 클릭 E2E 추가, `tests/immersion.test.js` `withMockPostImages` 8중 중복 통합·Test 39 미사용 `stageNode` 제거 및 `REFACTOR-06`/`REFACTOR-07`·미검증 분기 Test 41(6종) 신설 완료(`qa` 전환, 미해결 티켓 0건)
-- **수정 및 검증 파일**: [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js)
+- **직전 완료 작업**: 2026-12-04 / `user-journey-tester` / `viewer-immersion` **Dimension A (Happy Path: `TC-HP-08`, `TC-HP-09`) QA 통과** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 유휴/전체화면 네비 `0.35`→호버 `1.0`/`64px`→클릭 `1/3→2/3→3/3` 비복귀, 팝업↔헤더 양방향 `onChanged` 동기화·1인자 `storage.sync.set`·OFF 시 `opacity:0`/`cursor:none`) 및 자동화 7개 스위트 전수 통과, 증적([`tc-hp-08-idle-keep-nav.png`](./evidence/tc-hp-08-idle-keep-nav.png), [`tc-hp-08-nav-hover.png`](./evidence/tc-hp-08-nav-hover.png), [`tc-hp-09-popup-keep-nav.png`](./evidence/tc-hp-09-popup-keep-nav.png), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)) 확보 (`18/21 PASS`, 미해결 티켓 `0건`)
+- **수정 및 검증 파일**: [`verification.md`](./verification.md), [`README.md`](./README.md), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)
 - **표준 검증 실행 명령어**:
-  - `node --check tests/immersion.test.js tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41)
+  - `node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41, `immersion_e2e.test.js` 23/23) + Chrome 158 Headless CDP (`TC-HP-08`, `TC-HP-09` `PASS`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`user-journey-tester` 공식 QA 검증 차례** (`ADR-09` `TC-HP-08`~`TC-NG-04`):
-    - `"viewer-immersion 도메인 Happy Path QA 검증 진행해줘"`로 [`verification.md`](./verification.md)의 `ADR-09` 5개 시나리오를 검증할 것.
+  - **`user-journey-tester` Dimension B & C (Boundary & Negative QA) 차례** (`ADR-09` `TC-BD-07`, `TC-BD-08`, `TC-NG-04`):
+    - `"viewer-immersion 도메인 Boundary & Negative QA 검증 진행해줘"`로 [`verification.md`](./verification.md)의 잔여 3개 시나리오를 검증할 것.
   - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한 주의.
