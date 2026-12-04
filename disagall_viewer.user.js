@@ -22,6 +22,7 @@
     STORAGE_KEY_PADDING: "defaultPadding",
     STORAGE_KEY_AUTO_OPEN: "disagall_auto_open",
     TOAST_DURATION: 1800,
+    LAST_IMAGE_TOAST_DURATION: 1400,
     POST_NAV_DELAY: 150,
     AUTO_OPEN_MAX_ATTEMPTS: 15,
     AUTO_OPEN_POLL_INTERVAL: 150,
@@ -2382,8 +2383,22 @@ ${buildOverlayFooterHtml()}
     const { loaderEl, mainImgEl } = prepareImageLoadingUi();
     attachTempImageHandlers(imgData, mainImgEl, loaderEl, seq);
   }
+  function notifyLastImageStatus() {
+    if (!isOverlayActive()) return;
+    const total = state.postImages.length;
+    if (total >= 2 && state.currentIndex === total - 1) {
+      showViewerToast(
+        `\uB9C8\uC9C0\uB9C9 \uC0AC\uC9C4\uC785\uB2C8\uB2E4 (${total} / ${total})`,
+        CONFIG.LAST_IMAGE_TOAST_DURATION,
+        { compact: true, tag: "last-image" }
+      );
+      return;
+    }
+    dismissViewerToast("last-image");
+  }
   function navigate(direction) {
     showImage(state.currentIndex + direction);
+    notifyLastImageStatus();
   }
   function findImageIndexByUrl(searchUrl) {
     if (!searchUrl) return -1;
