@@ -1,7 +1,7 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: implementing
+status: auditing
 depends_on: [00_core_foundation, core-viewer]
 exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
@@ -10,8 +10,8 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🛠️ Implementing (3/4)`
-- **구현 진척도**: `[■■■□] 3/4` Steps
+- **현재 상태 (Lifecycle)**: `🧐 Auditing`
+- **구현 진척도**: `[■■■■] 4/4` Steps
 - **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
@@ -33,7 +33,8 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
   - 📂 구현: [`src/controller/storage_sync.js :: persistKeepNavSetting, markLocalKeepNavModified`](../../../src/controller/storage_sync.js), [`popup.html`](../../../popup.html), [`popup.js :: saveKeepNavOnHide`](../../../popup.js) | 🧪 테스트: [`tests/immersion.test.js`](../../../tests/immersion.test.js) (`PASS` — Test 38)
 - [x] **Step 11 [Domain Service & State / Immersion & Fullscreen]**: `immersion_controller.js`(290줄 `<= 300`줄) `hideUi(isManual, { hideNav })`·`.disagall-ui-hidden-manual`/`.disagall-keep-nav-on-hide` 제어·`syncKeepNavOverlayState()`·`applyKeepNavOnHideSetting()`·`toggleKeepNavOnHide()`·네비 버튼 `mousemove` 비복귀 가드(`isNavButtonKeptAlive`, `isActiveNavButtonTarget`), `fullscreen_controller.js`(296줄) 전체화면 진입 시 `hideUi(true, { hideNav: false })` 호출, `overlay_bindings.js`/`viewer_controller.js` 헤더 버튼 바인딩 및 초기화·re-export 연동 완료
   - 📂 구현: [`src/controller/immersion_controller.js :: syncKeepNavOverlayState, toggleKeepNavOnHide`](../../../src/controller/immersion_controller.js), [`src/controller/fullscreen_controller.js :: enterFullscreenVisualState`](../../../src/controller/fullscreen_controller.js), [`src/controller/overlay_bindings.js :: bindOverlayButtons`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js :: openViewer`](../../../src/controller/viewer_controller.js) | 🧪 테스트: [`tests/immersion.test.js`](../../../tests/immersion.test.js) (`PASS` — Test 39)
-- [ ] **Step 12 [UI & Integration / Overlay, CSS, Build & E2E]**: `overlay_template.js`/`overlay.js` `#disagall-btn-keep-nav` 마크업·캐시·`syncKeepNavUi()`, `content.css` `.disagall-keep-nav-on-hide` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer`/단일 이미지 `.disabled`(`0`) 스타일, `npm run build` 및 `tests/immersion.test.js`·`tests/immersion_e2e.test.js` 회귀·신규 시나리오 검증
+- [x] **Step 12 [UI & Integration / Overlay, CSS, Build & E2E]**: `overlay_template.js`/`overlay.js` `#disagall-btn-keep-nav` 마크업·캐시·`syncKeepNavUi()`(및 `immersion_controller.js` `syncKeepNavOverlayState()` 위임 정리), `content.css` `.disagall-btn-keep-nav`/`.disagall-keep-nav-on-hide` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer !important`/단일 이미지 `.disabled`(`0`) 스타일, `npm run build` 및 `tests/immersion.test.js`(Test 40)·`tests/immersion_e2e.test.js`(`TC-HP-08`~`TC-NG-04`) 검증 완료
+  - 📂 구현: [`src/ui/overlay_template.js :: buildOverlayHtml`](../../../src/ui/overlay_template.js), [`src/ui/overlay.js :: cacheOverlayElements, syncKeepNavUi`](../../../src/ui/overlay.js), [`src/controller/immersion_controller.js :: syncKeepNavOverlayState`](../../../src/controller/immersion_controller.js), [`content.css`](../../../content.css), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js) | 🧪 테스트: [`tests/immersion.test.js`](../../../tests/immersion.test.js) (`PASS` — Test 40), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`PASS` — `TC-HP-08`~`TC-NG-04`)
 
 ### ✅ Baseline (As-Is 기구현 완료)
 - [x] 오버레이 기본 렌더링, 패딩 조절, 줌/팬 제스처, 방향키 네비게이션, 개추 버튼
@@ -67,16 +68,12 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `clean-code-developer` / `viewer-immersion` **Step 11 (`ADR-09` Domain Service & State / Immersion & Fullscreen) 완료** — `immersion_controller.js`(290줄 `<= 300`줄) `syncKeepNavOverlayState()`·`hideUi(isManual, { hideNav })`·`showUi()`(.disagall-ui-hidden-manual 제거)·`startIdleTimerIfStopped()`·`toggleUiManual()`(`hideNav: true`)·`applyKeepNavOnHideSetting()`·`toggleKeepNavOnHide()`(토스트·`markLocalKeepNavModified()`·`persistKeepNavSetting()`·`resetIdleTimer()`)·`isNavButtonKeptAlive()`/`isActiveNavButtonTarget()`·`handleOverlayMouseMove()` 네비 버튼 비복귀 가드 구현, `fullscreen_controller.js`(296줄) `enterFullscreenVisualState()` `hideUi(true, { hideNav: false })` 전환, `overlay_bindings.js` `#disagall-btn-keep-nav` `bindStopPropagationClick` 바인딩, `viewer_controller.js` `createOverlay()`/`openViewer()` `syncKeepNavOverlayState()`·`syncInitialViewerMode()` `hideNav: false`·re-export 추가, [`tests/immersion.test.js`](../../../tests/immersion.test.js) Test 39 추가 및 번들 재빌드·3단 검증 통과
+- **직전 완료 작업**: 2026-12-04 / `clean-code-developer` / `viewer-immersion` **Step 12 (`ADR-09` UI & Integration / Overlay, CSS, Build & E2E) 완료** — [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js) `#disagall-btn-recommend`와 `#disagall-btn-fullscreen` 사이에 `#disagall-btn-keep-nav`(`넘김 유지`) 추가, [`src/ui/overlay.js`](../../../src/ui/overlay.js) `cacheOverlayElements()` `keepNavBtnEl` 캐시 및 `syncKeepNavUi()` 구현, [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js)(283줄 `<= 300`줄) `syncKeepNavOverlayState()` `syncKeepNavUi()` 위임 간소화, [`content.css`](../../../content.css) `.disagall-btn-keep-nav` 공유 스타일 및 `.disagall-keep-nav-on-hide` 네비 버튼 유지(`opacity: 0.35`, `:hover` `1`, `cursor: pointer !important`, `:not(.disabled)`/`not(.disagall-ui-hidden-manual)`) 규칙 추가, [`tests/immersion.test.js`](../../../tests/immersion.test.js) Test 40 및 [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) `ADR-09` E2E 5개 시나리오(`TC-HP-08`, `TC-HP-09`, `TC-BD-07 (ADR-09)`, `TC-BD-08`, `TC-NG-04`) 추가·번들 재빌드·3단 검증 통과 및 위키 승격(`spec.md`·`architecture.md`·`status: auditing`) 완료
 - **생성/수정된 핵심 파일 목록**:
-  - [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js), [`README.md`](./README.md), [`docs/README.md`](../../README.md)
+  - [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js), [`src/ui/overlay.js`](../../../src/ui/overlay.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`content.css`](../../../content.css), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js), [`spec.md`](./spec.md), [`architecture.md`](./architecture.md), [`README.md`](./README.md), [`docs/README.md`](../../README.md)
 - **표준 검증 실행 명령어**:
-  - `npm run build && npm test && node --check src/controller/immersion_controller.js src/controller/fullscreen_controller.js src/controller/overlay_bindings.js src/controller/viewer_controller.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 39/39, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
+  - `npm run build && node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test && node --check src/ui/overlay_template.js src/ui/overlay.js src/controller/immersion_controller.js tests/immersion.test.js tests/immersion_e2e.test.js` (`PASS` — `immersion.test.js` 40/40, `immersion_e2e.test.js` 22/22, 전체 7개 스위트 통과, 구문 오류 0건)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **Step 12 (`UI & Integration / Overlay, CSS, Build & E2E`) 진행 차례**:
-    - [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js): `.disagall-header-right` 내 `#disagall-btn-recommend`와 `#disagall-btn-fullscreen` 사이에 `#disagall-btn-keep-nav.disagall-btn.disagall-btn-keep-nav` 마크업 추가(`aria-pressed="true"`, `<span>넘김 유지</span>` + 좌우 화살표 SVG).
-    - [`src/ui/overlay.js`](../../../src/ui/overlay.js): `cacheOverlayElements()`에 `state.elements.keepNavBtnEl = document.getElementById('disagall-btn-keep-nav')` 추가 및 `syncKeepNavUi()`(필요 시 `immersion_controller.js` `syncKeepNavOverlayState`와 위임 연동) 정리.
-    - [`content.css`](../../../content.css): `#disagall-btn-keep-nav` 스타일(`.active` 블루 강조 포함)과 `.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled)` / `.disagall-keep-nav-on-hide.disagall-ui-hidden:not(.disagall-ui-hidden-manual) .disagall-nav-btn:not(.disabled)` 반투명(`opacity: 0.35`)·호버(`1.0`)·`cursor: pointer !important`·단일 이미지 `.disabled`(`opacity: 0`) 규칙 추가.
-    - [`tests/immersion.test.js`](../../../tests/immersion.test.js#L856-L880): 기존 `.disagall-nav-btn` 숨김 CSS 단언을 `ADR-09` 규칙(`.disagall-keep-nav-on-hide`, `.disagall-ui-hidden-manual`)에 맞게 갱신하고 [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js)에 `ADR-09` E2E 시나리오 추가.
-    - 최종 Step 12 완료 후 [`spec.md`](./spec.md) `[To-Be]`→`[As-Is]` 병합, [`architecture.md`](./architecture.md) `[수정]` 태그를 `[기존]`으로 승격, `README.md` Frontmatter `status: auditing` 전환 및 `check_wiki_health.py docs --sync` 실행 필수.
-  - 참고: 실제 오버레이 패딩 슬라이더의 DOM ID는 `#disagall-slider`(스펙 표기 `#disagall-padding-slider` 대신 실제 마크업 [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js#L31))임.
+  - **`clean-code-auditor` 품질 감사 진행 차례** (`Step 9~12` `ADR-09` 구현 4/4 완료, `status: auditing`):
+    - `"viewer-immersion 도메인 클린코드 품질 감사 진행해줘"`로 Layer 1–4 코드 품질 감사 수행 후, `user-journey-tester`로 [`verification.md`](./verification.md)의 `TC-HP-08`~`TC-NG-04`(`⏳ Pending`) 공식 QA 검증 진행 예정.
+  - 참고: 실제 오버레이 패딩 슬라이더 DOM ID는 `#disagall-slider`이며, `immersion_controller.js`는 Test 31의 300줄 상한 검증 대상(현재 283줄)임.
