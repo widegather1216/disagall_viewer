@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-07`~`08` `🟡 Should Fix` 2건 해결 대기)
+- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-08` `🟡 Should Fix` 1건 해결 대기)
 - **인수 조건 통과율**: `16 / 21 Scenarios PASS (76.2%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
 
 ---
 
@@ -132,22 +132,11 @@
   - **회귀 테스트 결과**: `wc -l popup.js && npm run build && node --check popup.js && npm test` (`PASS` — `popup.js` 287줄, Safari Resources 동기화, 7개 스위트 전수 통과)
 
 ### [REFACTOR-07] 컨트롤러·스토리지 방어 가드(줌 잠금·Safari 에러 복구·고속 토글 에코·리스너 멱등성) 보강
-- **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`overlay_bindings.js :: applySliderPaddingInput`](../../../src/controller/overlay_bindings.js#L35-L48), [`viewer_controller.js :: bindResizeHandler`](../../../src/controller/viewer_controller.js#L223-L233), [`fullscreen_controller.js :: handleFullscreenError`](../../../src/controller/fullscreen_controller.js#L132-L141), [`storage_sync.js`](../../../src/controller/storage_sync.js#L84-L263), [`immersion_controller.js :: bindImmersionEvents`](../../../src/controller/immersion_controller.js#L182-L283)
-- **위반 규칙**: `ADR-05` 확대 중 크기 고정 일관성 / `GOTCHA-02` WebKit 에러 복구 / `GOTCHA-03` 스토리지 예외·자기 에코 / 함수 30줄·리스너 멱등성
-- **발견된 문제**:
-  - `applySliderPaddingInput`(L46)과 `bindResizeHandler`(L230)가 `state.zoom.scale <= CONFIG.ZOOM_EPSILON` 가드 없이 `applyFittingAndPadding()`을 호출해, 확대(`scale > 1.001`) 중 슬라이더/리사이즈 시 이미지 크기가 변하고 `#disagall-info-badge`가 `🔍 확대: ...%`에서 `세로/가로 사진`으로 덮어써짐(또한 `applySliderPaddingInput`이 `applyPaddingSetting()`과 중복됨).
-  - `fullscreen_controller.js` `handleFullscreenError()`(L132–141)가 `inFlightRequestSeq`만 초기화해 Safari `webkitExitFullscreen()` 실패(`webkitfullscreenerror`) 시 `inFlightExitSeq`가 남아 이후 `exitFullscreenSafely()`가 영구 차단됨(현재 296/300줄이므로 Test 31 상한 준수 필수).
-  - `storage_sync.js` `loadInitialSettings()`(31줄, L193–223)에 동기 `chrome.storage.sync.get`/`GM_getValue` `try/catch`가 없고, `persistPaddingSetting()` L112 `writeUserscriptValue(..., rollbackEntry)`는 `recordedEntry`가 `hasChromeSyncSet()` 분기에만 있어 Dead Wiring이며 반대로 `chrome.storage.sync.set` Promise rejection 시에는 롤백 미연결; `keepNavButtonsOnHide`는 고속 연타 토글(`true→false→true`) 시 시퀀스/에코 방어가 없어 첫 번째 `onChanged(false)` 에코로 일시 역전 가능.
-  - `immersion_controller.js` `bindImmersionEvents`(L277–283)가 `bindSliderInteractionEvents`(L207 `WeakSet`)와 달리 `overlayEl`/`headerEl` 중복 바인딩 `WeakSet` 가드가 없음.
-- **권장 개선안 (Suggested Diff)**:
-  ```text
-  // 1) applySliderPaddingInput: state.isFullscreenPaddingZero = false 후 applyPaddingSetting() 위임; bindResizeHandler: state.zoom.scale <= CONFIG.ZOOM_EPSILON 가드 추가
-  // 2) handleFullscreenError: inFlightExitSeq = 0 초기화 추가 (<= 300줄 유지)
-  // 3) storage_sync.js: loadInitialSettings 분할(<=30줄) + try/catch, chrome.storage.sync.set Promise .catch(rollbackEntry) & Dead Wiring 제거, keepNav self-write 시퀀스 가드
-  // 4) bindImmersionEvents: WeakSet으로 overlayEl/headerEl 중복 리스너 차단
-  ```
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`overlay_bindings.js :: applySliderPaddingInput`](../../../src/controller/overlay_bindings.js#L35-L45), [`viewer_controller.js :: bindResizeHandler`](../../../src/controller/viewer_controller.js#L219-L234), [`fullscreen_controller.js :: handleFullscreenError`](../../../src/controller/fullscreen_controller.js#L132-L144), [`storage_sync.js :: persistPaddingSetting, persistKeepNavSetting, resetInitialLoadState, loadInitialSettings, handleSyncKeepNavChange`](../../../src/controller/storage_sync.js#L86-L283), [`immersion_controller.js :: bindHeaderHoverEvents, bindImmersionEvents`](../../../src/controller/immersion_controller.js#L184-L289)
+  - **원인 및 조치**: (악마의 변호인 반례 검증 반영) ① `applySliderPaddingInput()`이 `state.isFullscreenPaddingZero = false` 후 `applyPaddingSetting(nextPadding, { refit: true })`로 위임하고 `bindResizeHandler()` rAF 콜백에 `state.zoom.scale <= CONFIG.ZOOM_EPSILON` 가드를 추가해 확대 중 이미지 크기와 `#disagall-info-badge`를 보호함. ② `handleFullscreenError()`(300줄 준수)에 `inFlightExitSeq = 0` 초기화와 함께 `shouldExitVisual = (inFlightExitSeq !== 0 || hasObservedOsFullscreen) && state.isFullscreenMode` 캡처 후 `!isOverlayFullscreenElement()` 시 `exitFullscreenVisualState()` 복구를 추가해 OS 탈출 실패 후 영구 잠금·시각 상태 고착을 모두 방지함. ③ `storage_sync.js`(297줄 준수) `loadInitialSettings()`를 `resetInitialLoadState()` 분리로 25줄(`<= 30`줄) 축소 및 동기 `chrome.storage.sync.get`/`GM_getValue` `try/catch` 보강, `writeUserscriptValue` dead `onReject` 제거 및 `chrome.storage.sync.set` Thenable `.catch(rollbackEntry)` 연결, `keepNavButtonsOnHide`는 `Test 39`·2-값 불리언 고아 충돌을 피하기 위해 Promise-bounded MV3 in-flight 가드(`inFlightKeepNavWrites`, `latestKeepNavWriteValue`, `handleSyncKeepNavChange`)로 고속 토글 지연 에코를 차단함. ④ `immersion_controller.js`(289줄 준수)에 `boundOverlayEls`·`boundHeaderEls` `WeakSet`을 추가해 `mousemove`/`mouseenter`/`mouseleave` 중복 등록을 차단하되 `sliderEl` 재바인딩은 유지함.
+  - **회귀 테스트 결과**: `npm run build && node --check src/controller/overlay_bindings.js src/controller/viewer_controller.js src/controller/fullscreen_controller.js src/controller/storage_sync.js src/controller/immersion_controller.js && npm test` (`PASS` — 7개 스위트 전수 통과, `Test 31` 컨트롤러 `<= 300`줄 및 `Test 39` 통과, 마이크로 프로브 3종 통과)
 
 ### [REFACTOR-08] 테스트 ID 충돌(`TC-BD-07` 중복), `immersion.test.js` 목 셋업 8중 중복 및 미검증 엣지 케이스 보강
 - **심각도**: 🟡 Should Fix (권장 조치)

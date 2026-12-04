@@ -12,7 +12,7 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 2건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,11 +68,11 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `systematic-debugger` / `viewer-immersion` **[`REFACTOR-06`](./verification.md#refactor-06-popupjs-499줄300줄-초과함수-길이-초과-및-3-키-불리언-보일러플레이트-중복-정리) 해결 완료** — `popup.js`에 `BOOLEAN_TOGGLE_SPECS` 매핑 테이블 도입(`loadSettings`/`applyInitialSettings`/`handleStorageChange`/`initPopup` 3-키 중복 통합), `bindPopupSlider` 헬퍼 분할(`bindSliderDragTracking`, `createDebouncedPaddingSaver`)·`handleStorageChange` 평탄화(`applyPaddingStorageChange`), 중복 래퍼 `parsePaddingValue` 제거로 **499줄 → 287줄**(`<= 300`줄, 전 함수 `<= 27`줄·`<= 2`-depth) 축소 및 Safari Extension Resources 동기화 완료
-- **수정 및 검증 파일**: [`popup.js`](../../../popup.js), `safari_extension/DisagallViewerSafari/DisagallViewerSafari Extension/Resources/popup.js`
+- **직전 완료 작업**: 2026-12-04 / `systematic-debugger` / `viewer-immersion` **[`REFACTOR-07`](./verification.md#refactor-07-컨트롤러스토리지-방어-가드줌-잠금safari-에러-복구고속-토글-에코리스너-멱등성-보강) 해결 완료** — `overlay_bindings.js`(`applyPaddingSetting` 위임)·`viewer_controller.js`(rAF 줌 가드), `fullscreen_controller.js`(`handleFullscreenError` `inFlightExitSeq = 0`·시각 상태 복구, 300줄), `storage_sync.js`(`loadInitialSettings` `resetInitialLoadState` 분할·`try/catch`·`persistPaddingSetting` Thenable `.catch(rollbackEntry)`·MV3 Promise-bounded `keepNav` in-flight 에코 가드, 297줄), `immersion_controller.js`(`boundOverlayEls`/`boundHeaderEls` `WeakSet`, 289줄) 보강 및 번들·Safari Resources 동기화 완료
+- **수정 및 검증 파일**: [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js)
 - **표준 검증 실행 명령어**:
-  - `wc -l popup.js && npm run build && node --check popup.js && npm test` (`PASS` — `popup.js` 287줄, 7개 스위트 전수 통과)
+  - `npm run build && node --check src/controller/overlay_bindings.js src/controller/viewer_controller.js src/controller/fullscreen_controller.js src/controller/storage_sync.js src/controller/immersion_controller.js && npm test` (`PASS` — 컨트롤러 3종 `<= 300`줄, 7개 스위트 전수 통과)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`systematic-debugger` 리팩토링 해결 차례** (`REFACTOR-07` → `REFACTOR-08`):
-    - `"viewer-immersion 도메인의 REFACTOR-07 티켓 해결해줘"`로 착수 후 `REFACTOR-08` 순차 해결, 완료 뒤 `user-journey-tester`로 [`verification.md`](./verification.md)의 `TC-HP-08`~`TC-NG-04`(`⏳ Pending`) 공식 QA 검증 진행 예정.
-  - 주의: `fullscreen_controller.js`는 현재 296/300줄이므로 Test 31 라인 상한 주의.
+  - **`systematic-debugger` 마지막 리팩토링 해결 차례** (`REFACTOR-08`):
+    - `"viewer-immersion 도메인의 REFACTOR-08 티켓 해결해줘"`로 테스트 파일 중복/ID 충돌/미검증 엣지 케이스(`REFACTOR-07` 회귀 케이스 포함) 정리 후 `user-journey-tester`로 [`verification.md`](./verification.md) `TC-HP-08`~`TC-NG-04` 공식 QA 검증 진행 예정.
+  - 주의: `fullscreen_controller.js`는 현재 300/300줄, `storage_sync.js`는 297/300줄이므로 Test 31 라인 상한 주의.
