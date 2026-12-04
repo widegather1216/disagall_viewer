@@ -1,7 +1,7 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: debugging
+status: qa
 depends_on: [00_core_foundation, core-viewer]
 exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
@@ -10,9 +10,9 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🩹 Debugging`
+- **현재 상태 (Lifecycle)**: `🧪 QA Testing`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,11 +68,11 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `systematic-debugger` / `viewer-immersion` **[`REFACTOR-07`](./verification.md#refactor-07-컨트롤러스토리지-방어-가드줌-잠금safari-에러-복구고속-토글-에코리스너-멱등성-보강) 해결 완료** — `overlay_bindings.js`(`applyPaddingSetting` 위임)·`viewer_controller.js`(rAF 줌 가드), `fullscreen_controller.js`(`handleFullscreenError` `inFlightExitSeq = 0`·시각 상태 복구, 300줄), `storage_sync.js`(`loadInitialSettings` `resetInitialLoadState` 분할·`try/catch`·`persistPaddingSetting` Thenable `.catch(rollbackEntry)`·MV3 Promise-bounded `keepNav` in-flight 에코 가드, 297줄), `immersion_controller.js`(`boundOverlayEls`/`boundHeaderEls` `WeakSet`, 289줄) 보강 및 번들·Safari Resources 동기화 완료
-- **수정 및 검증 파일**: [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js)
+- **직전 완료 작업**: 2026-12-04 / `systematic-debugger` / `viewer-immersion` **[`REFACTOR-08`](./verification.md#refactor-08-테스트-id-충돌tc-bd-07-중복-immersiontestjs-목-셋업-8중-중복-및-미검증-엣지-케이스-보강) 해결 완료** — `tests/immersion_e2e.test.js` `TC-BD-06b` 개명·`TC-HP-08` `stopPropagation()` 스파이·`spec.md` §5 숨김+확대 네비 클릭 E2E 추가, `tests/immersion.test.js` `withMockPostImages` 8중 중복 통합·Test 39 미사용 `stageNode` 제거 및 `REFACTOR-06`/`REFACTOR-07`·미검증 분기 Test 41(6종) 신설 완료(`qa` 전환, 미해결 티켓 0건)
+- **수정 및 검증 파일**: [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js)
 - **표준 검증 실행 명령어**:
-  - `npm run build && node --check src/controller/overlay_bindings.js src/controller/viewer_controller.js src/controller/fullscreen_controller.js src/controller/storage_sync.js src/controller/immersion_controller.js && npm test` (`PASS` — 컨트롤러 3종 `<= 300`줄, 7개 스위트 전수 통과)
+  - `node --check tests/immersion.test.js tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`systematic-debugger` 마지막 리팩토링 해결 차례** (`REFACTOR-08`):
-    - `"viewer-immersion 도메인의 REFACTOR-08 티켓 해결해줘"`로 테스트 파일 중복/ID 충돌/미검증 엣지 케이스(`REFACTOR-07` 회귀 케이스 포함) 정리 후 `user-journey-tester`로 [`verification.md`](./verification.md) `TC-HP-08`~`TC-NG-04` 공식 QA 검증 진행 예정.
-  - 주의: `fullscreen_controller.js`는 현재 300/300줄, `storage_sync.js`는 297/300줄이므로 Test 31 라인 상한 주의.
+  - **`user-journey-tester` 공식 QA 검증 차례** (`ADR-09` `TC-HP-08`~`TC-NG-04`):
+    - `"viewer-immersion 도메인 Happy Path QA 검증 진행해줘"`로 [`verification.md`](./verification.md)의 `ADR-09` 5개 시나리오를 검증할 것.
+  - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한 주의.

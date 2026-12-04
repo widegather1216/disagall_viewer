@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-08` `🟡 Should Fix` 1건 해결 대기)
+- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · 미해결 티켓 0건)
 - **인수 조건 통과율**: `16 / 21 Scenarios PASS (76.2%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 1건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -139,16 +139,8 @@
   - **회귀 테스트 결과**: `npm run build && node --check src/controller/overlay_bindings.js src/controller/viewer_controller.js src/controller/fullscreen_controller.js src/controller/storage_sync.js src/controller/immersion_controller.js && npm test` (`PASS` — 7개 스위트 전수 통과, `Test 31` 컨트롤러 `<= 300`줄 및 `Test 39` 통과, 마이크로 프로브 3종 통과)
 
 ### [REFACTOR-08] 테스트 ID 충돌(`TC-BD-07` 중복), `immersion.test.js` 목 셋업 8중 중복 및 미검증 엣지 케이스 보강
-- **심각도**: 🟡 Should Fix (권장 조치)
-- **위치**: [`tests/immersion_e2e.test.js :: TC-BD-07`](../../../tests/immersion_e2e.test.js#L1097-L1384), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1259-L3665)
-- **위반 규칙**: 테스트 추적성(ID 유일성) / 테스트 중복 제거(DRY) / `spec.md`·방어 분기 커버리지
-- **발견된 문제**:
-  - `tests/immersion_e2e.test.js`에 `TC-BD-07` ID가 2회 충돌 선언됨(L1097 전체화면 전환 지터 억제 vs L1346 `ADR-09` 수동 `H` 2단계 전환 — [`verification.md`](./verification.md#L66)은 후자에 할당).
-  - `tests/immersion.test.js`에 `makeBodyImg`/`writeDiv`/`global.Image` 목 셋업이 8회(Test 25·27·29·30·33·35·36·39) 중복되고 Test 39(L3402)에 미사용 `stageNode`가 잔존함.
-  - `overlay.js` `syncKeepNavUi()` `overlayEl === null`/`keepNavBtnEl === null`(`getElementById` 폴백) 분기, `spec.md` §5 숨김+확대(`scale > 1.0`) 중 `#disagall-next-btn` 클릭 리피팅, `storage_sync.js` `persistPaddingSetting()` 동기 throw 롤백, `TC-HP-08` 네비 버튼 `stopPropagation()` 스파이가 미검증됨.
-- **권장 개선안 (Suggested Diff)**:
-  ```text
-  // 1) immersion_e2e.test.js L1097 TC-BD-07 -> TC-BD-06b 개명, TC-HP-08 navBtn stopPropagation 스파이 추가
-  // 2) immersion.test.js 공용 mockPostImages 헬퍼 추출·미사용 stageNode 제거 및 누락 3개 분기 + REFACTOR-07 회귀 케이스 추가
-  ```
-- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`tests/immersion_e2e.test.js :: TC-BD-06b, TC-HP-08, spec.md §5`](../../../tests/immersion_e2e.test.js#L1097-L1322), [`tests/immersion.test.js :: withMockPostImages, Test 41`](../../../tests/immersion.test.js#L602-L3971)
+  - **원인 및 조치**: ① `tests/immersion_e2e.test.js` L1097 전체화면 전환 지터 억제 블록을 `TC-BD-06b`로 개명해 `ADR-09` 수동 `H` 2단계 전환 `TC-BD-07`과 ID를 유일 매핑하고, `TC-HP-08` `#disagall-next-btn` 클릭 `stopPropagation()` 스파이 및 `spec.md` §5 숨김(`.disagall-idle`)+확대(`200%`) 중 `#disagall-next-btn` 클릭 시 줌 리셋·확장 리피팅(`752px`, `paddingTop/Bottom=0px`)·헤더/푸터 숨김 유지 E2E 검증을 추가함. ② `tests/immersion.test.js` Test 25·27·29·30·33·35·36·39의 8중 중복 `makeBodyImg`/`writeDiv`/`global.Image` 셋업을 공용 `withMockPostImages()` 헬퍼로 통합하고 Test 39 미사용 `stageNode`를 제거함. ③ **Test 41**을 신설해 `popup.js` `<= 300`줄/`parsePaddingValue === undefined`, `overlay.js` `syncKeepNavUi()`(`overlayEl === null` 및 `keepNavBtnEl === null` `getElementById` 폴백), `spec.md` §5/`REFACTOR-07` 확대 중 슬라이더·`resize` rAF 잠금 및 `1.0x` 복귀 리피팅, `fullscreen_controller.js` `webkitExitFullscreen()`+`webkitfullscreenerror` 복구 및 폴백 `fullscreenerror` 방어, `storage_sync.js` 동기 `get`/`GM_getValue` throw 방어·`persistPaddingSetting()` 롤백·MV3 Promise 연타 토글 에코 억제, `immersion_controller.js` `bindImmersionEvents()` `overlay`/`header` 리스너 멱등성을 검증함.
+  - **회귀 테스트 결과**: `node --check tests/immersion.test.js tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 전체 스위트 통과, `immersion.test.js` 41/41)

@@ -1,16 +1,16 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `systematic-debugger` — `viewer-immersion` `REFACTOR-07` 해결 · `REFACTOR-08` 대기)
+> **최종 업데이트**: 2026-12-04 (by `systematic-debugger` — `viewer-immersion` `REFACTOR-08` 해결 · `ADR-09` QA 대기)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) ([Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `🩹 Debugging` (`viewer-immersion` `REFACTOR-08` `🟡 Should Fix` 1건 해결 대기 / `core-viewer` `ADR-05` Step 5 대기)
-- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **`REFACTOR-07` 해결** — `overlay_bindings.js`(`applyPaddingSetting` 위임)·`viewer_controller.js`(rAF 줌 가드) 확대 잠금 일관화, `fullscreen_controller.js`(300줄) `handleFullscreenError` `inFlightExitSeq = 0`·시각 상태 복구, `storage_sync.js`(297줄) `resetInitialLoadState` 분할·`try/catch`·Thenable `.catch(rollbackEntry)`·MV3 Promise-bounded `keepNav` in-flight 가드, `immersion_controller.js`(289줄) `boundOverlayEls`/`boundHeaderEls` `WeakSet` 적용 (`npm run build`·`node --check`·`npm test` 7개 스위트 PASS)
+- **현재 단계 (Stage)**: `🧪 QA Testing` (`viewer-immersion` `ADR-09` 5개 시나리오 QA 대기 · 미해결 티켓 `0건` / `core-viewer` `ADR-05` Step 5 대기)
+- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **`REFACTOR-08` 해결** — `tests/immersion_e2e.test.js` `TC-BD-06b` 개명·`TC-HP-08` `stopPropagation()` 스파이·`spec.md` §5 숨김+확대 네비 클릭 E2E 추가, `tests/immersion.test.js` `withMockPostImages` 8중 중복 통합·Test 39 미사용 `stageNode` 제거 및 `REFACTOR-06`/`REFACTOR-07`·미검증 분기 Test 41(6종) 신설 (`node --check`·`npm test` 7개 스위트 PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"viewer-immersion 도메인의 REFACTOR-08 티켓 해결해줘"` (또는 `"core-viewer 도메인 Step 5 개발 진행해줘"`)
+  > `"viewer-immersion 도메인 Happy Path QA 검증 진행해줘"` (또는 `"core-viewer 도메인 Step 5 개발 진행해줘"`)
 
 ---
 
@@ -25,7 +25,7 @@
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `16/21 (76%)` | `0 / 1` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-04 / systematic-debugger / viewer-immersion REFACTOR-0... |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🧪 QA Testing | `[■■■■] 4/4` | `16/21 (76%)` | `0 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-04 / systematic-debugger / viewer-immersion REFACTOR-0... |
 <!-- AUTO:PROGRESS_TABLE:END -->
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
@@ -67,6 +67,7 @@ flowchart LR
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
 
+- **`[2026-12-04]` `[systematic-debugger]` [`viewer-immersion`]**: `REFACTOR-08`(🟡 Should Fix) 해결 & `🧪 QA Testing` 전환 — `tests/immersion_e2e.test.js` `TC-BD-06b` 개명·`TC-HP-08` `stopPropagation()` 스파이·`spec.md` §5 숨김+확대 네비 클릭 E2E 추가, `tests/immersion.test.js` `withMockPostImages` 8중 중복 통합·Test 39 미사용 `stageNode` 제거 및 `REFACTOR-06`/`REFACTOR-07`·미검증 분기 Test 41(6종) 신설 (`node --check`·`npm test` 7개 스위트 PASS).
 - **`[2026-12-04]` `[systematic-debugger]` [`viewer-immersion`]**: `REFACTOR-07`(🟡 Should Fix) 해결 — `overlay_bindings.js` `applyPaddingSetting` 위임·`viewer_controller.js` 리사이즈 rAF 줌 가드, `fullscreen_controller.js`(300줄) `handleFullscreenError` `inFlightExitSeq = 0`·시각 복구, `storage_sync.js`(297줄) `loadInitialSettings` 25줄 분할/`try/catch`·Thenable `.catch(rollbackEntry)`·MV3 Promise-bounded `keepNav` in-flight 에코 가드, `immersion_controller.js`(289줄) `WeakSet` 멱등성 가드 적용 (`npm run build`·`node --check`·`npm test` 7개 스위트 PASS).
 - **`[2026-12-04]` `[systematic-debugger]` [`viewer-immersion`]**: `REFACTOR-06`(🟡 Should Fix) 해결 — `popup.js` `BOOLEAN_TOGGLE_SPECS` 매핑 테이블로 3-키 불리언 중복 제거, `bindPopupSlider` 헬퍼 분할(`bindSliderDragTracking`, `createDebouncedPaddingSaver`)·`handleStorageChange` 평탄화(`applyPaddingStorageChange`) 및 중복 래퍼 `parsePaddingValue` 제거(499줄 → 287줄, 전 함수 `<= 27`줄·`<= 2`-depth, `GOTCHA-03`/`DEFECT-05` 불변식 유지, `npm run build`·`node --check popup.js`·`npm test` 7개 스위트 PASS).
 - **`[2026-12-04]` `[clean-code-auditor]` [`viewer-immersion`]**: `ADR-09` Step 9~12 & 전체 도메인 3계층 정적 감사 완료 & `🩹 Debugging` 전환 — `🔴 Must Fix` 0건(레이어 의존성·`ADR-09` 스펙/CSS/번들 정합성·`node --check`·`npm test` 7개 스위트 PASS), `🟡 Should Fix` 3건(`REFACTOR-06` `popup.js` 499줄/함수 길이/3-키 중복, `REFACTOR-07` `overlay_bindings.js`·`viewer_controller.js` 줌 잠금/`fullscreen_controller.js` `fullscreenerror` 종료 고착/`storage_sync.js` 에러·에코·`immersion_controller.js` `WeakSet` 가드, `REFACTOR-08` `TC-BD-07` 중복 ID/목 중복/미검증 분기) 발행.
