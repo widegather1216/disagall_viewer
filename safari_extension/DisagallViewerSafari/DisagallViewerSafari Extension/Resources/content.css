@@ -205,12 +205,14 @@
   transform: scale(1.18) rotate(-6deg);
 }
 
+.disagall-btn-keep-nav,
 .disagall-btn-fullscreen {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
   color: #e2e8f0;
 }
 
+.disagall-btn-keep-nav.active,
 .disagall-btn-fullscreen.active {
   background: rgba(59, 130, 246, 0.3);
   border-color: rgba(96, 165, 250, 0.65);
@@ -536,6 +538,25 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
+}
+
+/* Keep photo navigation buttons subtly visible while idle or fullscreen (excluding manual H hide and single-image .disabled) */
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled),
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-ui-hidden:not(.disagall-ui-hidden-manual) .disagall-nav-btn:not(.disabled) {
+  opacity: 0.35;
+  pointer-events: auto;
+  cursor: pointer !important;
+  transition: opacity 0.25s ease, background 0.2s ease, border-color 0.2s ease, width 0.2s ease;
+}
+
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled) *,
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-ui-hidden:not(.disagall-ui-hidden-manual) .disagall-nav-btn:not(.disabled) * {
+  cursor: pointer !important;
+}
+
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled):hover,
+#disagall-viewer-overlay.disagall-keep-nav-on-hide.disagall-ui-hidden:not(.disagall-ui-hidden-manual) .disagall-nav-btn:not(.disabled):hover {
+  opacity: 1;
 }
 
 /* Floating Quick Launcher Button for Userscript / Safari */

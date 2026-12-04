@@ -476,6 +476,13 @@
           </svg>
           <span>\uAC1C\uCD94</span>
         </button>
+        <button class="disagall-btn disagall-btn-keep-nav" id="disagall-btn-keep-nav" title="UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uCF1C\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uB044\uAE30)" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 3 12 9 6"></polyline>
+            <polyline points="15 6 21 12 15 18"></polyline>
+          </svg>
+          <span>\uB118\uAE40 \uC720\uC9C0</span>
+        </button>
         <button class="disagall-btn disagall-btn-fullscreen" id="disagall-btn-fullscreen" title="\uC804\uCCB4\uD654\uBA74 \uC804\uD658 (\uB2E8\uCD95\uD0A4: F)" aria-pressed="false">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -564,6 +571,7 @@ ${buildOverlayFooterHtml()}
     state.elements.loaderEl = document.getElementById("disagall-loader");
     state.elements.toastEl = document.getElementById("disagall-toast");
     state.elements.recommendBtnEl = document.getElementById("disagall-btn-recommend");
+    state.elements.keepNavBtnEl = document.getElementById("disagall-btn-keep-nav");
     state.elements.fullscreenBtnEl = document.getElementById("disagall-btn-fullscreen");
   }
   function isUiHiddenState(overlayEl) {
@@ -607,6 +615,20 @@ ${buildOverlayFooterHtml()}
     const { sliderEl, sliderValEl } = state.elements;
     if (sliderEl) sliderEl.value = displayPadding;
     if (sliderValEl) sliderValEl.textContent = `${displayPadding}px`;
+  }
+  function syncKeepNavUi() {
+    const { overlayEl } = state.elements;
+    const enabled = Boolean(state.keepNavButtonsOnHide);
+    if (overlayEl && overlayEl.classList) {
+      overlayEl.classList.toggle("disagall-keep-nav-on-hide", enabled);
+    }
+    const keepNavBtnEl = state.elements.keepNavBtnEl || (overlayEl && typeof document !== "undefined" ? document.getElementById("disagall-btn-keep-nav") : null);
+    if (!keepNavBtnEl) return;
+    if (keepNavBtnEl.classList) keepNavBtnEl.classList.toggle("active", enabled);
+    if (typeof keepNavBtnEl.setAttribute === "function") {
+      keepNavBtnEl.setAttribute("aria-pressed", enabled ? "true" : "false");
+    }
+    keepNavBtnEl.title = enabled ? "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uCF1C\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uB044\uAE30)" : "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uAEBC\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uCF1C\uAE30)";
   }
   function applyFittedImageDimensions(mainImgEl, nw, nh, headerHeight, footerHeight) {
     const effectivePadding = getEffectivePadding();
@@ -1874,14 +1896,7 @@ ${buildOverlayFooterHtml()}
     applyFittingAndPadding();
   }
   function syncKeepNavOverlayState() {
-    const { overlayEl } = state.elements;
-    const enabled = Boolean(state.keepNavButtonsOnHide);
-    if (overlayEl?.classList) overlayEl.classList.toggle("disagall-keep-nav-on-hide", enabled);
-    const keepNavBtnEl = state.elements.keepNavBtnEl || (overlayEl && typeof document !== "undefined" ? document.getElementById("disagall-btn-keep-nav") : null);
-    if (!keepNavBtnEl) return;
-    keepNavBtnEl.classList?.toggle("active", enabled);
-    if (typeof keepNavBtnEl.setAttribute === "function") keepNavBtnEl.setAttribute("aria-pressed", enabled ? "true" : "false");
-    keepNavBtnEl.title = enabled ? "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uCF1C\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uB044\uAE30)" : "UI \uC228\uAE40 \uC2DC \uC0AC\uC9C4 \uB118\uAE40 \uBC84\uD2BC \uC720\uC9C0 \uAEBC\uC9D0 (\uD074\uB9AD\uD558\uC5EC \uCF1C\uAE30)";
+    syncKeepNavUi();
   }
   function showUi() {
     state.isUiHidden = false;
