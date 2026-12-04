@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-09` 신규 5개 시나리오 검증 대기 · Baseline `0건 OPEN DEFECT` · `0건 OPEN REFACTOR`)
+- **검증 상태**: `⏳ Pending` (`ADR-09` 5개 시나리오 QA 대기 · `REFACTOR-06`~`08` `🟡 Should Fix` 3건 해결 대기)
 - **인수 조건 통과율**: `16 / 21 Scenarios PASS (76.2%)`
-- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 3건`
 
 ---
 
@@ -61,11 +61,11 @@
 | `TC-NG-03` | Negative | 전체화면 진입·해제 반복 및 `closeViewer` 호출 시 사용자 저장 여백(`state.currentPadding`) 훼손 방지 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 24~25) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`defaultPadding=44` 보존 및 해제 후 `622px` 복원·`closeViewer` 정리 검증) |
 | `TC-BD-06` | Boundary | 한글 IME(`key='ㄹ'`, `code='KeyF'`) 및 패딩 슬라이더(`type="range"`) 포커스 상태에서 `F` 전체화면 토글 검증 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 26) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (한글 IME `KeyF`/`KeyH`·슬라이더 포커스 통과·텍스트 `input` 차단 유지·수동 `F` 폴백 토글 검증) |
 | `TC-HP-07` | Happy | 전체화면 진입 시 슬라이더 `0px` 표시 동기화, 전체화면 도중 슬라이더 드래그 시 오버라이드 즉시 해제·리피팅·저장 및 재진입 시 `0px` 복귀 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 32) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`0px` 표시→`40px` 드래그 `630px` 리피팅·`defaultPadding=40` 저장→유휴 `720px`→해제 유지→재진입 `0px` 초기화 검증) |
-| `TC-HP-08` | Happy | `keepNavButtonsOnHide === true` 기본 상태에서 유휴(`.disagall-idle`)·전체화면(`F`) 시 헤더·푸터만 숨기고 `.disagall-nav-btn:not(.disabled)` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer` 유지 및 클릭 시 뷰어 닫힘·헤더 복귀 없이 사진 이동 | `AC-07` | `⏳ Pending` | `Step 11~12` 구현 후 검증 예정 |
-| `TC-HP-09` | Happy | 팝업 `#keep-nav-on-hide-toggle` 및 뷰어 헤더 `#disagall-btn-keep-nav` 양방향 토글·`onChanged` 실시간 동기화·`GM_setValue`/`GM.setValue` 저장 및 `OFF` 시 완전 숨김 복귀 | `AC-07` | `⏳ Pending` | `Step 10~12` 구현 후 검증 예정 |
-| `TC-BD-07` | Boundary | 수동 `H` 키 숨김(`.disagall-ui-hidden-manual`) 시 `keepNavButtonsOnHide === true`여도 좌우 버튼까지 완전 숨김(전체화면 진입 → `H` 표시 → `H` 재숨김 2단계 전환 포함) | `AC-07` | `⏳ Pending` | `Step 11~12` 구현 후 검증 예정 |
-| `TC-BD-08` | Boundary | 사진 1장 게시글(`.disagall-nav-btn.disabled`)에서 UI 숨김 시 버튼 완전 숨김(`opacity: 0`, `pointer-events: none`, `cursor: none`) 및 다중 사진 끝→처음 순환 유지 | `AC-07` | `⏳ Pending` | `Step 12` 구현 후 검증 예정 |
-| `TC-NG-04` | Negative | 네비 버튼 위 `mousemove`/연속 클릭 시 숨겨진 헤더·푸터 미복귀(사진/배경 이동 시에만 복귀) 및 느린 초기 `storage.sync.get`의 헤더 토글 덮어쓰기 차단 | `AC-07` | `⏳ Pending` | `Step 10~12` 구현 후 검증 예정 |
+| `TC-HP-08` | Happy | `keepNavButtonsOnHide === true` 기본 상태에서 유휴(`.disagall-idle`)·전체화면(`F`) 시 헤더·푸터만 숨기고 `.disagall-nav-btn:not(.disabled)` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer` 유지 및 클릭 시 뷰어 닫힘·헤더 복귀 없이 사진 이동 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
+| `TC-HP-09` | Happy | 팝업 `#keep-nav-on-hide-toggle` 및 뷰어 헤더 `#disagall-btn-keep-nav` 양방향 토글·`onChanged` 실시간 동기화·`GM_setValue`/`GM.setValue` 저장 및 `OFF` 시 완전 숨김 복귀 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
+| `TC-BD-07` | Boundary | 수동 `H` 키 숨김(`.disagall-ui-hidden-manual`) 시 `keepNavButtonsOnHide === true`여도 좌우 버튼까지 완전 숨김(전체화면 진입 → `H` 표시 → `H` 재숨김 2단계 전환 포함) | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
+| `TC-BD-08` | Boundary | 사진 1장 게시글(`.disagall-nav-btn.disabled`)에서 UI 숨김 시 버튼 완전 숨김(`opacity: 0`, `pointer-events: none`, `cursor: none`) 및 다중 사진 끝→처음 순환 유지 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
+| `TC-NG-04` | Negative | 네비 버튼 위 `mousemove`/연속 클릭 시 숨겨진 헤더·푸터 미복귀(사진/배경 이동 시에만 복귀) 및 느린 초기 `storage.sync.get`의 헤더 토글 덮어쓰기 차단 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
 
 ---
 
@@ -123,3 +123,50 @@
   - **수정 파일**: [`tests/immersion.test.js#L2867-L2987`](../../../tests/immersion.test.js#L2867-L2987), [`popup.js#L108-L410`](../../../popup.js#L108-L410), [`./spec.md#L39-L56`](../../../docs/features/viewer-immersion/spec.md#L39-L56), [`./architecture.md#L28-L45`](../../../docs/features/viewer-immersion/architecture.md#L28-L45)
   - **원인 및 조치**: ① `tests/immersion.test.js` Test 36을 신설해 전체화면 중 외부 `onChanged({ defaultPadding })` 수신 시 분기 A(`isLockedZero === true`: `state.currentPadding` 갱신, 슬라이더 `0px` 잠금·임시 `0px` 피팅 유지, 해제 시 `48px` 복원)와 분기 B(`isLockedZero === false`: 슬라이더 `52px` 갱신 및 비확대 즉시 `applyFittingAndPadding()` 리피팅)를 모두 검증함. ② `popup.js` `loadSettings` JSDoc `@param`에 `onAutoFullscreenLoaded` 및 선택적 표기를 반영하고 `saveBooleanSetting`/`addEventListeners` JSDoc 보강 및 `initPopup` nullable 시그니처를 일치시킴. ③ 사용자 컨펌에 따라 `spec.md` Userscript 스토리지 계약을 현행 읽기 전용 동작(`GM_getValue`/`GM.getValue` 3키 읽기, `defaultPadding`만 `GM_setValue`/`GM.setValue` 저장)으로 역갱신하고 `§2`/`§3`에 `ADR-08`(`!isLockedZero`, `syncPaddingSliderUi()`)을 반영했으며, `architecture.md` 파일 트리에 `overlay_bindings.js`, `viewer_shortcuts.js`, `overlay_template.js`, `dom_guards.js` 분리 구조를 반영함.
   - **회귀 테스트 결과**: `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 36/36, `immersion_e2e` 17/17 및 7개 스위트 전수 통과)
+
+### [REFACTOR-06] `popup.js` 499줄(300줄 초과)·함수 길이 초과 및 3-키 불리언 보일러플레이트 중복 정리
+- **심각도**: 🟡 Should Fix (권장 조치)
+- **위치**: [`popup.js :: bindPopupSlider, handleStorageChange, applyInitialSettings, loadSettings, parsePaddingValue`](../../../popup.js#L97-L417)
+- **위반 규칙**: 파일 300줄 상한 / 함수 30줄 상한 / 중복 로직 / 불필요 래퍼 제거
+- **발견된 문제**:
+  - `popup.js`가 **499줄**로 300줄 상한을 초과(`popup.html` 미번들 `<script src="popup.js">` 로드)하며, `bindPopupSlider`(63줄, L276–338)와 `handleStorageChange`(31줄, L387–417, 3-depth 중첩 L410–416)가 30줄 상한을 초과함.
+  - `loadSettings`(L129–142), `applyInitialSettings`(L217–234), `handleStorageChange`(L391–407)에 3개 불리언 키(`autoHideUi`, `autoFullscreen`, `keepNavButtonsOnHide`) 처리 블록이 3중 중복되고, `parsePaddingValue`(L97–99, L487)가 `normalizePaddingValue`를 그대로 위임하는 불필요 래퍼로 잔존함.
+- **권장 개선안 (Suggested Diff)**:
+  ```text
+  // Before: loadSettings / applyInitialSettings / handleStorageChange 각각 3개 불리언 키 if 블록 3중 반복 + 63줄 bindPopupSlider
+  // After: BOOLEAN_TOGGLE_SPECS 매핑 테이블로 3키 로드·초기화·onChanged 통합, bindPopupSlider 드래그/디바운스 헬퍼 분리, parsePaddingValue 제거 → 파일 <= 300줄·함수 <= 30줄
+  ```
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+
+### [REFACTOR-07] 컨트롤러·스토리지 방어 가드(줌 잠금·Safari 에러 복구·고속 토글 에코·리스너 멱등성) 보강
+- **심각도**: 🟡 Should Fix (권장 조치)
+- **위치**: [`overlay_bindings.js :: applySliderPaddingInput`](../../../src/controller/overlay_bindings.js#L35-L48), [`viewer_controller.js :: bindResizeHandler`](../../../src/controller/viewer_controller.js#L223-L233), [`fullscreen_controller.js :: handleFullscreenError`](../../../src/controller/fullscreen_controller.js#L132-L141), [`storage_sync.js`](../../../src/controller/storage_sync.js#L84-L263), [`immersion_controller.js :: bindImmersionEvents`](../../../src/controller/immersion_controller.js#L182-L283)
+- **위반 규칙**: `ADR-05` 확대 중 크기 고정 일관성 / `GOTCHA-02` WebKit 에러 복구 / `GOTCHA-03` 스토리지 예외·자기 에코 / 함수 30줄·리스너 멱등성
+- **발견된 문제**:
+  - `applySliderPaddingInput`(L46)과 `bindResizeHandler`(L230)가 `state.zoom.scale <= CONFIG.ZOOM_EPSILON` 가드 없이 `applyFittingAndPadding()`을 호출해, 확대(`scale > 1.001`) 중 슬라이더/리사이즈 시 이미지 크기가 변하고 `#disagall-info-badge`가 `🔍 확대: ...%`에서 `세로/가로 사진`으로 덮어써짐(또한 `applySliderPaddingInput`이 `applyPaddingSetting()`과 중복됨).
+  - `fullscreen_controller.js` `handleFullscreenError()`(L132–141)가 `inFlightRequestSeq`만 초기화해 Safari `webkitExitFullscreen()` 실패(`webkitfullscreenerror`) 시 `inFlightExitSeq`가 남아 이후 `exitFullscreenSafely()`가 영구 차단됨(현재 296/300줄이므로 Test 31 상한 준수 필수).
+  - `storage_sync.js` `loadInitialSettings()`(31줄, L193–223)에 동기 `chrome.storage.sync.get`/`GM_getValue` `try/catch`가 없고, `persistPaddingSetting()` L112 `writeUserscriptValue(..., rollbackEntry)`는 `recordedEntry`가 `hasChromeSyncSet()` 분기에만 있어 Dead Wiring이며 반대로 `chrome.storage.sync.set` Promise rejection 시에는 롤백 미연결; `keepNavButtonsOnHide`는 고속 연타 토글(`true→false→true`) 시 시퀀스/에코 방어가 없어 첫 번째 `onChanged(false)` 에코로 일시 역전 가능.
+  - `immersion_controller.js` `bindImmersionEvents`(L277–283)가 `bindSliderInteractionEvents`(L207 `WeakSet`)와 달리 `overlayEl`/`headerEl` 중복 바인딩 `WeakSet` 가드가 없음.
+- **권장 개선안 (Suggested Diff)**:
+  ```text
+  // 1) applySliderPaddingInput: state.isFullscreenPaddingZero = false 후 applyPaddingSetting() 위임; bindResizeHandler: state.zoom.scale <= CONFIG.ZOOM_EPSILON 가드 추가
+  // 2) handleFullscreenError: inFlightExitSeq = 0 초기화 추가 (<= 300줄 유지)
+  // 3) storage_sync.js: loadInitialSettings 분할(<=30줄) + try/catch, chrome.storage.sync.set Promise .catch(rollbackEntry) & Dead Wiring 제거, keepNav self-write 시퀀스 가드
+  // 4) bindImmersionEvents: WeakSet으로 overlayEl/headerEl 중복 리스너 차단
+  ```
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)
+
+### [REFACTOR-08] 테스트 ID 충돌(`TC-BD-07` 중복), `immersion.test.js` 목 셋업 8중 중복 및 미검증 엣지 케이스 보강
+- **심각도**: 🟡 Should Fix (권장 조치)
+- **위치**: [`tests/immersion_e2e.test.js :: TC-BD-07`](../../../tests/immersion_e2e.test.js#L1097-L1384), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L1259-L3665)
+- **위반 규칙**: 테스트 추적성(ID 유일성) / 테스트 중복 제거(DRY) / `spec.md`·방어 분기 커버리지
+- **발견된 문제**:
+  - `tests/immersion_e2e.test.js`에 `TC-BD-07` ID가 2회 충돌 선언됨(L1097 전체화면 전환 지터 억제 vs L1346 `ADR-09` 수동 `H` 2단계 전환 — [`verification.md`](./verification.md#L66)은 후자에 할당).
+  - `tests/immersion.test.js`에 `makeBodyImg`/`writeDiv`/`global.Image` 목 셋업이 8회(Test 25·27·29·30·33·35·36·39) 중복되고 Test 39(L3402)에 미사용 `stageNode`가 잔존함.
+  - `overlay.js` `syncKeepNavUi()` `overlayEl === null`/`keepNavBtnEl === null`(`getElementById` 폴백) 분기, `spec.md` §5 숨김+확대(`scale > 1.0`) 중 `#disagall-next-btn` 클릭 리피팅, `storage_sync.js` `persistPaddingSetting()` 동기 throw 롤백, `TC-HP-08` 네비 버튼 `stopPropagation()` 스파이가 미검증됨.
+- **권장 개선안 (Suggested Diff)**:
+  ```text
+  // 1) immersion_e2e.test.js L1097 TC-BD-07 -> TC-BD-06b 개명, TC-HP-08 navBtn stopPropagation 스파이 추가
+  // 2) immersion.test.js 공용 mockPostImages 헬퍼 추출·미사용 stageNode 제거 및 누락 3개 분기 + REFACTOR-07 회귀 케이스 추가
+  ```
+- **현재 상태**: 🟡 OPEN (`systematic-debugger` 위임 대기)

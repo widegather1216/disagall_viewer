@@ -1,16 +1,16 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `clean-code-developer` — `viewer-immersion` Step 12 완료 · `auditing` 전환)
+> **최종 업데이트**: 2026-12-04 (by `clean-code-auditor` — `viewer-immersion` 클린코드 품질 감사 · `REFACTOR-06`~`08` 발행 · `debugging` 전환)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) ([Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `🧐 Auditing` (`viewer-immersion` `ADR-09` Step 12 완료 · 4/4 구현 완료 / `core-viewer` `ADR-05` Step 5 대기)
-- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **Step 12 (`ADR-09` UI & Integration / Overlay, CSS, Build & E2E)** 완료 — `src/ui/overlay_template.js` `#disagall-btn-keep-nav` 버튼 추가, `src/ui/overlay.js` `keepNavBtnEl` 캐시·`syncKeepNavUi()` 구현 및 `immersion_controller.js`(283줄) 위임 정리, `content.css` `.disagall-keep-nav-on-hide` 반투명(`0.35`)/호버(`1`)/`cursor: pointer !important` 스타일 반영, `tests/immersion.test.js` Test 40·`tests/immersion_e2e.test.js` 5개 E2E(`TC-HP-08`~`TC-NG-04`) 추가 및 위키 승격(`spec.md`·`architecture.md`·`status: auditing`) 완료
+- **현재 단계 (Stage)**: `🩹 Debugging` (`viewer-immersion` `REFACTOR-06`~`08` `🟡 Should Fix` 3건 해결 대기 / `core-viewer` `ADR-05` Step 5 대기)
+- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **클린코드 품질 감사(`ADR-09` Step 9~12 및 전체 도메인 정합성)** 완료 — 3계층(Layer A/B/C) 분할 감사 및 교차 검증 결과 `🔴 Must Fix` 0건(레이어 의존성·`ADR-09` 스펙/CSS/번들 정합성 통과, `node --check`·`npm test` 7개 스위트 PASS), `🟡 Should Fix` 3건(`REFACTOR-06` `popup.js` 499줄/중복 정리, `REFACTOR-07` 컨트롤러·스토리지 줌 잠금/`webkitfullscreenerror`/에코 가드, `REFACTOR-08` `TC-BD-07` 중복 ID/목 중복/미검증 분기) 발행
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"viewer-immersion 도메인 클린코드 품질 감사 진행해줘"` (또는 `"core-viewer 도메인 Step 5 개발 진행해줘"`)
+  > `"viewer-immersion 도메인의 REFACTOR-06 티켓 해결해줘"` (또는 `"core-viewer 도메인 Step 5 개발 진행해줘"`)
 
 ---
 
@@ -25,7 +25,7 @@
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🧐 Auditing | `[■■■■] 4/4` | `16/21 (76%)` | `0 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-04 / clean-code-developer / viewer-immersion Step 12 (... |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `16/21 (76%)` | `0 / 3` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-04 / clean-code-auditor / viewer-immersion 클린코드 품질 감사... |
 <!-- AUTO:PROGRESS_TABLE:END -->
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
@@ -67,6 +67,7 @@ flowchart LR
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
 
+- **`[2026-12-04]` `[clean-code-auditor]` [`viewer-immersion`]**: `ADR-09` Step 9~12 & 전체 도메인 3계층 정적 감사 완료 & `🩹 Debugging` 전환 — `🔴 Must Fix` 0건(레이어 의존성·`ADR-09` 스펙/CSS/번들 정합성·`node --check`·`npm test` 7개 스위트 PASS), `🟡 Should Fix` 3건(`REFACTOR-06` `popup.js` 499줄/함수 길이/3-키 중복, `REFACTOR-07` `overlay_bindings.js`·`viewer_controller.js` 줌 잠금/`fullscreen_controller.js` `fullscreenerror` 종료 고착/`storage_sync.js` 에러·에코·`immersion_controller.js` `WeakSet` 가드, `REFACTOR-08` `TC-BD-07` 중복 ID/목 중복/미검증 분기) 발행.
 - **`[2026-12-04]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 12` (`ADR-09` UI & Integration) 완료 & `🧐 Auditing` 전환 — `src/ui/overlay_template.js` `#disagall-btn-keep-nav` 마크업, `src/ui/overlay.js` `keepNavBtnEl` 캐시·`syncKeepNavUi()` 및 `immersion_controller.js`(283줄) 위임 정리, `content.css` `.disagall-keep-nav-on-hide`(`opacity: 0.35`, `:hover` `1`, `cursor: pointer !important`) 스타일 추가, `tests/immersion.test.js` Test 40·`tests/immersion_e2e.test.js` `TC-HP-08~TC-NG-04` 및 `spec.md`/`architecture.md` 위키 승격 완료 (`npm run build`·`immersion.test.js` 40/40·`immersion_e2e` 22/22·`npm test` 7개 스위트·`node --check` PASS).
 - **`[2026-12-04]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 11` (`ADR-09` Immersion & Fullscreen) 완료 — `src/controller/immersion_controller.js`(290줄) `hideUi(isManual, { hideNav })`·`.disagall-ui-hidden-manual`/`.disagall-keep-nav-on-hide`·`syncKeepNavOverlayState()`·`toggleKeepNavOnHide()`·네비 버튼 `mousemove` 비복귀 가드, `fullscreen_controller.js`(296줄) `hideNav: false`, `overlay_bindings.js`·`viewer_controller.js` 버튼 바인딩·초기화 연동 및 `tests/immersion.test.js` Test 39 추가 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 39/39·`node --check` PASS).
 - **`[2026-12-04]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 10` (`ADR-09` Storage Sync & Popup) 완료 — `src/controller/storage_sync.js`(278줄) 4키 로드·`persistKeepNavSetting()`(`chrome.storage.sync`/`GM_setValue`/`GM.setValue`)·`markLocalKeepNavModified()`·`onChanged`/지연 `get` 가드, `popup.html` `#keep-nav-on-hide-toggle` 및 `popup.js` 양방향 동기화 구현과 `tests/immersion.test.js` Test 38 추가 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 38/38·`node --check` PASS).

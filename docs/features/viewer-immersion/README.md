@@ -1,7 +1,7 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: auditing
+status: debugging
 depends_on: [00_core_foundation, core-viewer]
 exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
@@ -10,9 +10,9 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🧐 Auditing`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `16/21 (76%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 3건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,12 +68,14 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `clean-code-developer` / `viewer-immersion` **Step 12 (`ADR-09` UI & Integration / Overlay, CSS, Build & E2E) 완료** — [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js) `#disagall-btn-recommend`와 `#disagall-btn-fullscreen` 사이에 `#disagall-btn-keep-nav`(`넘김 유지`) 추가, [`src/ui/overlay.js`](../../../src/ui/overlay.js) `cacheOverlayElements()` `keepNavBtnEl` 캐시 및 `syncKeepNavUi()` 구현, [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js)(283줄 `<= 300`줄) `syncKeepNavOverlayState()` `syncKeepNavUi()` 위임 간소화, [`content.css`](../../../content.css) `.disagall-btn-keep-nav` 공유 스타일 및 `.disagall-keep-nav-on-hide` 네비 버튼 유지(`opacity: 0.35`, `:hover` `1`, `cursor: pointer !important`, `:not(.disabled)`/`not(.disagall-ui-hidden-manual)`) 규칙 추가, [`tests/immersion.test.js`](../../../tests/immersion.test.js) Test 40 및 [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) `ADR-09` E2E 5개 시나리오(`TC-HP-08`, `TC-HP-09`, `TC-BD-07 (ADR-09)`, `TC-BD-08`, `TC-NG-04`) 추가·번들 재빌드·3단 검증 통과 및 위키 승격(`spec.md`·`architecture.md`·`status: auditing`) 완료
-- **생성/수정된 핵심 파일 목록**:
-  - [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js), [`src/ui/overlay.js`](../../../src/ui/overlay.js), [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`content.css`](../../../content.css), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js), [`spec.md`](./spec.md), [`architecture.md`](./architecture.md), [`README.md`](./README.md), [`docs/README.md`](../../README.md)
+- **직전 완료 작업**: 2026-12-04 / `clean-code-auditor` / `viewer-immersion` **클린코드 품질 감사 완료 (`ADR-09` Step 9~12 및 전체 도메인 정합성)** — 3계층(Layer A/B/C) 분할 정적 분석 및 교차 검증 결과 `🔴 Must Fix` 0건(레이어 의존성·`ADR-09` 스펙/CSS/번들 정합성 통과), `🟡 Should Fix` 3건([`REFACTOR-06`](./verification.md#refactor-06-popupjs-499줄300줄-초과함수-길이-초과-및-3-키-불리언-보일러플레이트-중복-정리), [`REFACTOR-07`](./verification.md#refactor-07-컨트롤러스토리지-방어-가드줌-잠금safari-에러-복구고속-토글-에코-및-리스너-멱등성-보강), [`REFACTOR-08`](./verification.md#refactor-08-테스트-id-충돌tc-bd-07-중복목-셋업-8중-중복-및-미검증-엣지-케이스-보강)) 발행 및 `status: debugging` 전환
+- **감사 대상 핵심 파일 목록**:
+  - Layer A: [`src/config.js`](../../../src/config.js), [`src/state.js`](../../../src/state.js), [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js), [`popup.html`](../../../popup.html), [`popup.js`](../../../popup.js)
+  - Layer B: [`src/controller/immersion_controller.js`](../../../src/controller/immersion_controller.js), [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js), [`src/controller/overlay_bindings.js`](../../../src/controller/overlay_bindings.js), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js), [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js)
+  - Layer C: [`src/ui/overlay_template.js`](../../../src/ui/overlay_template.js), [`src/ui/overlay.js`](../../../src/ui/overlay.js), [`content.css`](../../../content.css), [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`tests/immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js)
 - **표준 검증 실행 명령어**:
-  - `npm run build && node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test && node --check src/ui/overlay_template.js src/ui/overlay.js src/controller/immersion_controller.js tests/immersion.test.js tests/immersion_e2e.test.js` (`PASS` — `immersion.test.js` 40/40, `immersion_e2e.test.js` 22/22, 전체 7개 스위트 통과, 구문 오류 0건)
+  - `node --check src/config.js src/state.js src/controller/storage_sync.js src/controller/immersion_controller.js src/controller/fullscreen_controller.js src/controller/overlay_bindings.js src/controller/viewer_controller.js src/ui/overlay_template.js src/ui/overlay.js popup.js tests/immersion.test.js tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 40/40, `immersion_e2e.test.js` 22/22)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`clean-code-auditor` 품질 감사 진행 차례** (`Step 9~12` `ADR-09` 구현 4/4 완료, `status: auditing`):
-    - `"viewer-immersion 도메인 클린코드 품질 감사 진행해줘"`로 Layer 1–4 코드 품질 감사 수행 후, `user-journey-tester`로 [`verification.md`](./verification.md)의 `TC-HP-08`~`TC-NG-04`(`⏳ Pending`) 공식 QA 검증 진행 예정.
-  - 참고: 실제 오버레이 패딩 슬라이더 DOM ID는 `#disagall-slider`이며, `immersion_controller.js`는 Test 31의 300줄 상한 검증 대상(현재 283줄)임.
+  - **`systematic-debugger` 리팩토링 해결 차례** (`REFACTOR-06` → `REFACTOR-07` → `REFACTOR-08`):
+    - `"viewer-immersion 도메인의 REFACTOR-06 티켓 해결해줘"`로 착수 후 `REFACTOR-07`, `REFACTOR-08` 순차 해결, 완료 뒤 `user-journey-tester`로 [`verification.md`](./verification.md)의 `TC-HP-08`~`TC-NG-04`(`⏳ Pending`) 공식 QA 검증 진행 예정.
+  - 주의: `popup.js`는 `popup.html`에서 미번들로 직접 로드되므로 단일 파일 내 테이블/헬퍼 정리로 `<= 300`줄 달성 필요; `fullscreen_controller.js`는 현재 296/300줄이므로 Test 31 라인 상한 주의.
