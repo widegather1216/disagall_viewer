@@ -8,10 +8,12 @@ const ROOT = path.resolve(__dirname, '..');
 
 const { createFakeTimerEnv } = require('./helpers/fake_timer_env');
 
-function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPadding: 24 }) {
+function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPadding: 24 }, options = {}) {
+  const { imageCount = 2, deferInitialGet = false } = options;
   const syncStore = { ...initialSyncData };
   const storageListeners = [];
   const runtimeListeners = [];
+  const pendingInitialGets = [];
   const windowListeners = {};
   const documentListeners = {};
   const allElements = [];
@@ -82,7 +84,21 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
         const event = { target: el, preventDefault() {}, stopPropagation() {}, ...payload };
         (listeners[type] || []).forEach((fn) => fn(event));
       },
-      closest: () => null,
+      closest: (sel) => {
+        if (!sel) return null;
+        const parts = String(sel).split(',').map((s) => s.trim()).filter(Boolean);
+        let cur = el;
+        while (cur) {
+          if (parts.some((p) => {
+            const tokens = p.split(/\s+/);
+            return matchesSingleSelector(cur, tokens[tokens.length - 1]);
+          })) {
+            return cur;
+          }
+          cur = cur.parentNode || cur.parentElement || null;
+        }
+        return null;
+      },
       matches: () => false,
       contains: (other) => {
         if (other === el) return true;
@@ -104,7 +120,7 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
 
   function matchesSingleSelector(el, sel) {
     if (sel.startsWith('#')) return el.id === sel.slice(1);
-    if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+    if (sel.startsWith('.')) return Boolean(el.classList && el.classList.contains(sel.slice(1)));
     if (sel === 'img') return el.tagName === 'IMG';
     if (sel === 'dialog[open]') return el.tagName === 'DIALOG' && el.hasAttribute('open');
     if (sel === '[role="dialog"][aria-modal="true"]') {
@@ -133,16 +149,17 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
 
   const body = createElement('body');
   const writeDiv = createElement('div', '', 'write_div');
-  const img1 = createElement('img');
-  img1.src = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1600&q=80';
-  img1.alt = 'Sample 1';
-  img1.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-  const img2 = createElement('img');
-  img2.src = 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=1200&q=80';
-  img2.alt = 'Sample 2';
-  img2.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-  writeDiv.appendChild(img1);
-  writeDiv.appendChild(img2);
+  const sampleUrls = [
+    'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1600&q=80',
+    'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=1200&q=80',
+  ];
+  for (let i = 0; i < imageCount; i++) {
+    const img = createElement('img');
+    img.src = sampleUrls[i] || `https://images.unsplash.com/photo-sample-${i + 1}?w=1200&q=80`;
+    img.alt = `Sample ${i + 1}`;
+    img.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+    writeDiv.appendChild(img);
+  }
   body.appendChild(writeDiv);
 
   const doc = {
@@ -194,6 +211,8 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
           const slider = createElement('input', 'disagall-slider', 'disagall-slider');
           const sliderVal = createElement('span', 'disagall-slider-val', 'disagall-padding-val');
           const recBtn = createElement('button', 'disagall-btn-recommend', 'disagall-btn disagall-btn-recommend');
+          const keepNavBtn = createElement('button', 'disagall-btn-keep-nav', 'disagall-btn disagall-btn-keep-nav');
+          keepNavBtn.setAttribute('aria-pressed', 'true');
           const fullscreenBtn = createElement('button', 'disagall-btn-fullscreen', 'disagall-btn disagall-btn-fullscreen');
           const fullscreenLabel = createElement('span', '', 'disagall-fullscreen-label');
           fullscreenLabel.textContent = '전체화면';
@@ -205,15 +224,18 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
           header.appendChild(slider);
           header.appendChild(sliderVal);
           header.appendChild(recBtn);
+          header.appendChild(keepNavBtn);
           header.appendChild(fullscreenBtn);
           header.appendChild(closeBtn);
 
           const stage = createElement('div', 'disagall-stage', 'disagall-stage');
           const prevBtn = createElement('div', 'disagall-prev-btn', 'disagall-nav-btn disagall-nav-btn-prev');
+          prevBtn.appendChild(createElement('svg'));
           const loader = createElement('div', 'disagall-loader', 'disagall-loader');
           const wrapper = createElement('div', 'disagall-img-wrapper', 'disagall-img-wrapper');
           const mainImg = createElement('img', 'disagall-main-img', 'disagall-img');
           const nextBtn = createElement('div', 'disagall-next-btn', 'disagall-nav-btn disagall-nav-btn-next');
+          nextBtn.appendChild(createElement('svg'));
           wrapper.appendChild(mainImg);
           stage.appendChild(prevBtn);
           stage.appendChild(loader);
@@ -259,15 +281,22 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
     storage: {
       sync: {
         get(keys, cb) {
-          const out = {};
-          if (Array.isArray(keys)) {
-            keys.forEach((k) => { if (k in syncStore) out[k] = syncStore[k]; });
-          } else if (keys && typeof keys === 'object') {
-            for (const [k, def] of Object.entries(keys)) {
-              out[k] = k in syncStore ? syncStore[k] : def;
+          const resolveGet = () => {
+            const out = {};
+            if (Array.isArray(keys)) {
+              keys.forEach((k) => { if (k in syncStore) out[k] = syncStore[k]; });
+            } else if (keys && typeof keys === 'object') {
+              for (const [k, def] of Object.entries(keys)) {
+                out[k] = k in syncStore ? syncStore[k] : def;
+              }
             }
+            cb(out);
+          };
+          if (deferInitialGet) {
+            pendingInitialGets.push(resolveGet);
+            return;
           }
-          cb(out);
+          resolveGet();
         },
         set(items, cb) {
           const changes = {};
@@ -290,7 +319,20 @@ function createDomEnvironment(initialSyncData = { autoHideUi: true, defaultPaddi
     },
   };
 
-  return { doc, win, chrome, syncStore };
+  return {
+    doc,
+    win,
+    chrome,
+    syncStore,
+    flushInitialGet: () => {
+      let count = 0;
+      while (pendingInitialGets.length > 0) {
+        pendingInitialGets.shift()();
+        count++;
+      }
+      return count;
+    },
+  };
 }
 
 function loadContentBundle(env, timers, extraGlobals = {}) {
@@ -1175,6 +1217,279 @@ async function run() {
     assert.strictEqual(sliderVal.textContent, '40px');
     assert.strictEqual(mainImg.style.maxHeight, '630px');
     console.log('✅ TC-HP-07 PASS: Built content.js fullscreen temp 0px display, live slider unlock & persistence verified');
+  }
+
+  // --- TC-HP-08 (ADR-09): Default keepNavButtonsOnHide=true keeps nav buttons clickable in idle & fullscreen ---
+  {
+    const timers = createFakeTimerEnv();
+    const env = createDomEnvironment({ autoHideUi: true, defaultPadding: 24 });
+    loadContentBundle(env, timers);
+
+    env.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlay = env.doc.getElementById('disagall-viewer-overlay');
+    const keepNavBtn = env.doc.getElementById('disagall-btn-keep-nav');
+    const nextBtn = env.doc.getElementById('disagall-next-btn');
+    const counter = env.doc.getElementById('disagall-counter');
+
+    assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), true, 'TC-HP-08: Overlay must default to .disagall-keep-nav-on-hide');
+    assert.strictEqual(keepNavBtn.classList.contains('active'), true, 'TC-HP-08: #disagall-btn-keep-nav must have .active');
+    assert.strictEqual(keepNavBtn.getAttribute('aria-pressed'), 'true', 'TC-HP-08: #disagall-btn-keep-nav must have aria-pressed="true"');
+    assert.strictEqual(counter.textContent, '1 / 2');
+
+    // 1. Idle hide (2500ms) -> clicking #disagall-next-btn advances photo without closing viewer or waking header
+    timers.advanceBy(2500);
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false);
+
+    nextBtn.dispatchEvent({ type: 'click' });
+    assert.strictEqual(counter.textContent, '2 / 2', 'TC-HP-08: Clicking #disagall-next-btn during idle must move to 2 / 2');
+    assert.strictEqual(overlay.classList.contains('active'), true, 'TC-HP-08: Clicking #disagall-next-btn must not close viewer');
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'TC-HP-08: Clicking #disagall-next-btn must not wake hidden header');
+
+    // 2. Fullscreen entry (F) -> .disagall-ui-hidden without .disagall-ui-hidden-manual -> nav click advances 2 / 2 -> 1 / 2
+    env.win.dispatchEvent({ type: 'keydown', key: 'f', code: 'KeyF' });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.strictEqual(env.doc.fullscreenElement, overlay);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false, 'TC-HP-08: Fullscreen hide must not set .disagall-ui-hidden-manual');
+
+    nextBtn.dispatchEvent({ type: 'click' });
+    assert.strictEqual(counter.textContent, '1 / 2', 'TC-HP-08: Clicking #disagall-next-btn in fullscreen must advance cyclically to 1 / 2');
+    assert.strictEqual(overlay.classList.contains('active'), true);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
+
+    const cssText = fs.readFileSync(path.join(ROOT, 'content.css'), 'utf8');
+    assert(
+      /#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-idle\s+\.disagall-nav-btn:not\(\.disabled\),\s*#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-ui-hidden:not\(\.disagall-ui-hidden-manual\)\s+\.disagall-nav-btn:not\(\.disabled\)\s*\{[^}]*opacity:\s*0\.35;[^}]*pointer-events:\s*auto;[^}]*cursor:\s*pointer\s*!important;/s.test(cssText),
+      'TC-HP-08: content.css must keep non-disabled nav buttons at opacity 0.35 with cursor: pointer !important'
+    );
+    assert(
+      /#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-idle\s+\.disagall-nav-btn:not\(\.disabled\):hover,\s*#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-ui-hidden:not\(\.disagall-ui-hidden-manual\)\s+\.disagall-nav-btn:not\(\.disabled\):hover\s*\{[^}]*opacity:\s*1;/s.test(cssText),
+      'TC-HP-08: content.css must restore opacity: 1 on :hover'
+    );
+    console.log('✅ TC-HP-08 PASS: Default keepNavButtonsOnHide=true idle/fullscreen nav click, non-wake & CSS rules verified');
+  }
+
+  // --- TC-HP-09 (ADR-09): Bidirectional sync between #disagall-btn-keep-nav & popup.js #keep-nav-on-hide-toggle ---
+  {
+    const timers = createFakeTimerEnv();
+    const env = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true });
+    loadContentBundle(env, timers);
+
+    const popup = require('../popup.js');
+    const origGlobalChrome = global.chrome;
+    const origGlobalWindow = global.window;
+    const toggleListeners = [];
+    const mockKeepNavToggle = {
+      checked: true,
+      addEventListener: (ev, fn) => {
+        if (ev === 'change') toggleListeners.push(fn);
+      },
+    };
+    const mockPopupDoc = {
+      visibilityState: 'visible',
+      getElementById(id) {
+        if (id === 'keep-nav-on-hide-toggle') return mockKeepNavToggle;
+        return null;
+      },
+      addEventListener() {},
+    };
+
+    try {
+      global.chrome = env.chrome;
+      global.window = env.win;
+      popup.initPopup(mockPopupDoc, env.chrome.storage.sync);
+      assert.strictEqual(mockKeepNavToggle.checked, true);
+
+      env.win.postMessage({ action: 'disagall_test_open' }, '*');
+      const overlay = env.doc.getElementById('disagall-viewer-overlay');
+      const keepNavBtn = env.doc.getElementById('disagall-btn-keep-nav');
+      const toast = env.doc.getElementById('disagall-toast');
+
+      // 1. Header button OFF -> updates storage, toast, and popup toggle via onChanged
+      keepNavBtn.dispatchEvent({ type: 'click' });
+      assert.strictEqual(env.syncStore.keepNavButtonsOnHide, false, 'TC-HP-09: Header click must persist keepNavButtonsOnHide=false');
+      assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), false);
+      assert.strictEqual(keepNavBtn.classList.contains('active'), false);
+      assert.strictEqual(keepNavBtn.getAttribute('aria-pressed'), 'false');
+      assert.strictEqual(toast.textContent, 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐');
+      assert.strictEqual(mockKeepNavToggle.checked, false, 'TC-HP-09: onChanged must sync popup #keep-nav-on-hide-toggle to false');
+
+      // 2. Header button ON -> updates storage, toast, and popup toggle via onChanged
+      keepNavBtn.dispatchEvent({ type: 'click' });
+      assert.strictEqual(env.syncStore.keepNavButtonsOnHide, true);
+      assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), true);
+      assert.strictEqual(keepNavBtn.classList.contains('active'), true);
+      assert.strictEqual(keepNavBtn.getAttribute('aria-pressed'), 'true');
+      assert.strictEqual(toast.textContent, 'UI 숨김 시 사진 넘김 버튼 유지 켜짐');
+      assert.strictEqual(mockKeepNavToggle.checked, true, 'TC-HP-09: onChanged must sync popup #keep-nav-on-hide-toggle to true');
+
+      // 3. Wait for idle hide -> popup toggle OFF removes .disagall-keep-nav-on-hide without waking idle UI
+      timers.advanceBy(2500);
+      assert.strictEqual(overlay.classList.contains('disagall-idle'), true);
+      assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), true);
+
+      mockKeepNavToggle.checked = false;
+      toggleListeners.forEach((fn) => fn({ target: { checked: false } }));
+      assert.strictEqual(env.syncStore.keepNavButtonsOnHide, false);
+      assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), false, 'TC-HP-09: Popup OFF during idle must remove .disagall-keep-nav-on-hide');
+      assert.strictEqual(keepNavBtn.classList.contains('active'), false);
+      assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'TC-HP-09: Popup onChanged must keep .disagall-idle hidden');
+      console.log('✅ TC-HP-09 PASS: Bidirectional #disagall-btn-keep-nav <-> popup #keep-nav-on-hide-toggle sync & toast verified');
+    } finally {
+      global.chrome = origGlobalChrome;
+      global.window = origGlobalWindow;
+    }
+  }
+
+  // --- TC-BD-07 (ADR-09): Manual H sets .disagall-ui-hidden-manual & fullscreen 2-step H transition ---
+  {
+    const timers = createFakeTimerEnv();
+    const env = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true });
+    loadContentBundle(env, timers);
+
+    env.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlay = env.doc.getElementById('disagall-viewer-overlay');
+    assert.strictEqual(overlay.classList.contains('disagall-keep-nav-on-hide'), true);
+
+    // 1. Normal state manual H -> .disagall-ui-hidden + .disagall-ui-hidden-manual
+    env.win.dispatchEvent({ type: 'keydown', key: 'h', code: 'KeyH' });
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), true, 'TC-BD-07 (ADR-09): Manual H must add .disagall-ui-hidden-manual even when keepNav=true');
+    env.win.dispatchEvent({ type: 'keydown', key: 'h', code: 'KeyH' });
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), false);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false);
+
+    // 2. Fullscreen entry -> 1st H restores UI -> 2nd H adds .disagall-ui-hidden-manual -> 3rd H restores UI
+    env.win.dispatchEvent({ type: 'keydown', key: 'f', code: 'KeyF' });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.strictEqual(env.doc.fullscreenElement, overlay);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false, 'TC-BD-07 (ADR-09): Fullscreen entry must keep nav buttons (.disagall-ui-hidden-manual absent)');
+
+    env.win.dispatchEvent({ type: 'keydown', key: 'h', code: 'KeyH' });
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), false, 'TC-BD-07 (ADR-09): 1st H in fullscreen must restore UI');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false);
+
+    env.win.dispatchEvent({ type: 'keydown', key: 'h', code: 'KeyH' });
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true, 'TC-BD-07 (ADR-09): 2nd H in fullscreen must hide UI');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), true, 'TC-BD-07 (ADR-09): 2nd H in fullscreen must set .disagall-ui-hidden-manual');
+
+    env.win.dispatchEvent({ type: 'keydown', key: 'h', code: 'KeyH' });
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), false, 'TC-BD-07 (ADR-09): 3rd H in fullscreen must restore UI');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false);
+    console.log('✅ TC-BD-07 (ADR-09) PASS: Manual H .disagall-ui-hidden-manual & fullscreen 2-step H transition verified');
+  }
+
+  // --- TC-BD-08 (ADR-09): Single-image .disabled exclusion vs multi-image cyclic navigation ---
+  {
+    // 1. Single photo -> both prev/next buttons receive .disabled (excluded from :not(.disabled))
+    const timers1 = createFakeTimerEnv();
+    const env1 = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true }, { imageCount: 1 });
+    loadContentBundle(env1, timers1);
+    env1.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlay1 = env1.doc.getElementById('disagall-viewer-overlay');
+    const prevBtn1 = env1.doc.getElementById('disagall-prev-btn');
+    const nextBtn1 = env1.doc.getElementById('disagall-next-btn');
+    assert.strictEqual(env1.doc.getElementById('disagall-counter').textContent, '1 / 1');
+    assert.strictEqual(prevBtn1.classList.contains('disabled'), true, 'TC-BD-08: Single photo must add .disabled to prev button');
+    assert.strictEqual(nextBtn1.classList.contains('disabled'), true, 'TC-BD-08: Single photo must add .disabled to next button');
+
+    const cssText = fs.readFileSync(path.join(ROOT, 'content.css'), 'utf8');
+    assert(cssText.includes('.disagall-nav-btn:not(.disabled)'), 'TC-BD-08: ADR-09 rule must exclude .disabled');
+    assert(
+      /#disagall-viewer-overlay\.disagall-idle\s+\.disagall-nav-btn,\s*#disagall-viewer-overlay\.disagall-ui-hidden\s+\.disagall-nav-btn\s*\{[^}]*opacity:\s*0;\s*pointer-events:\s*none;/s.test(cssText),
+      'TC-BD-08: Base hide rule must fully hide .disabled nav buttons'
+    );
+    timers1.advanceBy(2500);
+    assert.strictEqual(overlay1.classList.contains('disagall-idle'), true);
+
+    // 2. Multi-photo -> both buttons active & cyclic wrap-around (1/2 -> 2/2 -> 1/2)
+    const timers2 = createFakeTimerEnv();
+    const env2 = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true }, { imageCount: 2 });
+    loadContentBundle(env2, timers2);
+    env2.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const prevBtn2 = env2.doc.getElementById('disagall-prev-btn');
+    const nextBtn2 = env2.doc.getElementById('disagall-next-btn');
+    const counter2 = env2.doc.getElementById('disagall-counter');
+    assert.strictEqual(prevBtn2.classList.contains('disabled'), false);
+    assert.strictEqual(nextBtn2.classList.contains('disabled'), false);
+    assert.strictEqual(counter2.textContent, '1 / 2');
+
+    nextBtn2.dispatchEvent({ type: 'click' });
+    assert.strictEqual(counter2.textContent, '2 / 2');
+    nextBtn2.dispatchEvent({ type: 'click' });
+    assert.strictEqual(counter2.textContent, '1 / 2', 'TC-BD-08: Multi-photo next must wrap cyclically to 1 / 2');
+    prevBtn2.dispatchEvent({ type: 'click' });
+    assert.strictEqual(counter2.textContent, '2 / 2', 'TC-BD-08: Multi-photo prev must wrap cyclically to 2 / 2');
+    console.log('✅ TC-BD-08 PASS: Single-image .disabled exclusion & multi-image cyclic navigation verified');
+  }
+
+  // --- TC-NG-04 (ADR-09): Nav mousemove/click non-wake, running timer non-reset & deferred initial get guard ---
+  {
+    // 1. Nav button & child <svg> mousemove + clicks during idle hide, mainImg wake, and running timer non-reset
+    const timers = createFakeTimerEnv();
+    const env = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true });
+    loadContentBundle(env, timers);
+
+    env.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlay = env.doc.getElementById('disagall-viewer-overlay');
+    const nextBtn = env.doc.getElementById('disagall-next-btn');
+    const nextSvg = nextBtn.children[0];
+    const mainImg = env.doc.getElementById('disagall-main-img');
+    const counter = env.doc.getElementById('disagall-counter');
+    assert(nextSvg && nextSvg.tagName === 'SVG', 'TC-NG-04: nextBtn must have child <svg> element');
+
+    timers.advanceBy(2500);
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true);
+
+    overlay.dispatchEvent({ type: 'mousemove', target: nextBtn, screenX: 1200, screenY: 400 });
+    overlay.dispatchEvent({ type: 'mousemove', target: nextSvg, screenX: 1205, screenY: 405 });
+    nextBtn.dispatchEvent({ type: 'click' });
+    nextBtn.dispatchEvent({ type: 'click' });
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'TC-NG-04: Nav/SVG mousemove & consecutive clicks must NOT wake hidden UI');
+    assert.strictEqual(overlay.classList.contains('active'), true);
+    assert.strictEqual(counter.textContent, '1 / 2');
+
+    // Moving onto #disagall-main-img wakes UI & starts 2500ms timer
+    overlay.dispatchEvent({ type: 'mousemove', target: mainImg, screenX: 640, screenY: 400 });
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), false, 'TC-NG-04: #disagall-main-img mousemove must restore UI');
+
+    // Advance 2000ms, hover/move on #disagall-next-btn & <svg> -> must NOT reset running idle timer
+    timers.advanceBy(2000);
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), false);
+    overlay.dispatchEvent({ type: 'mousemove', target: nextBtn, screenX: 1210, screenY: 410 });
+    overlay.dispatchEvent({ type: 'mousemove', target: nextSvg, screenX: 1215, screenY: 415 });
+    timers.advanceBy(500);
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'TC-NG-04: Nav mousemove while UI visible must NOT reset running 2500ms idle timer');
+
+    // 2. Deferred initial storage.sync.get (true) must NOT overwrite earlier header toggle click (false)
+    const timersRace = createFakeTimerEnv();
+    const envRace = createDomEnvironment(
+      { autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true },
+      { deferInitialGet: true }
+    );
+    loadContentBundle(envRace, timersRace);
+
+    envRace.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlayRace = envRace.doc.getElementById('disagall-viewer-overlay');
+    const keepNavBtnRace = envRace.doc.getElementById('disagall-btn-keep-nav');
+    assert.strictEqual(overlayRace.classList.contains('disagall-keep-nav-on-hide'), true);
+
+    keepNavBtnRace.dispatchEvent({ type: 'click' });
+    assert.strictEqual(envRace.syncStore.keepNavButtonsOnHide, false);
+    assert.strictEqual(overlayRace.classList.contains('disagall-keep-nav-on-hide'), false);
+    assert.strictEqual(keepNavBtnRace.classList.contains('active'), false);
+    assert.strictEqual(keepNavBtnRace.getAttribute('aria-pressed'), 'false');
+
+    // Flush delayed initial storage.sync.get returning keepNavButtonsOnHide: true
+    assert.strictEqual(envRace.flushInitialGet(), 1, 'TC-NG-04: Deferred initial get must be pending and flushed');
+    assert.strictEqual(overlayRace.classList.contains('disagall-keep-nav-on-hide'), false, 'TC-NG-04: Delayed initial get must NOT overwrite local header toggle');
+    assert.strictEqual(keepNavBtnRace.classList.contains('active'), false);
+    assert.strictEqual(keepNavBtnRace.getAttribute('aria-pressed'), 'false');
+    console.log('✅ TC-NG-04 PASS: Nav/SVG mousemove non-wake, running timer non-reset & deferred get overwrite guard verified');
   }
 
   console.log('\n🎉 ALL VIEWER IMMERSION E2E TESTS (HAPPY PATH + BOUNDARY & NEGATIVE) PASSED! 🎉');

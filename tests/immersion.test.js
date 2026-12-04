@@ -3664,6 +3664,77 @@ async function run() {
   });
   console.log('✅ Test 39: ADR-09 Step 11 hideUi({hideNav}), fullscreen 2-step H, keepNav toggle/sync, nav mousemove guard & GOTCHA-01 verified');
 
+  // 40. ADR-09 Step 12: #disagall-btn-keep-nav template, overlay.js syncKeepNavUi(), content.css & built userscript CSS
+  {
+    const html = buildOverlayHtml();
+    const recIdx = html.indexOf('id="disagall-btn-recommend"');
+    const keepNavIdx = html.indexOf('id="disagall-btn-keep-nav"');
+    const fsIdx = html.indexOf('id="disagall-btn-fullscreen"');
+    assert(recIdx !== -1 && keepNavIdx !== -1 && fsIdx !== -1, 'Overlay HTML must include recommend, keep-nav, and fullscreen buttons');
+    assert(recIdx < keepNavIdx && keepNavIdx < fsIdx, '#disagall-btn-keep-nav must be rendered between #disagall-btn-recommend and #disagall-btn-fullscreen');
+    assert(html.includes('class="disagall-btn disagall-btn-keep-nav"'), 'Keep-nav button must have disagall-btn disagall-btn-keep-nav classes');
+    assert(html.includes('aria-pressed="true"'), 'Keep-nav button must default aria-pressed="true"');
+    assert(html.includes('<span>넘김 유지</span>'), 'Keep-nav button must render <span>넘김 유지</span>');
+    assert(
+      html.includes('<polyline points="9 18 3 12 9 6"></polyline>') &&
+        html.includes('<polyline points="15 6 21 12 15 18"></polyline>'),
+      'Keep-nav button must include left/right chevron SVG polylines'
+    );
+
+    const overlayMod = await import('../src/ui/overlay.js');
+    assert.strictEqual(typeof overlayMod.syncKeepNavUi, 'function', 'overlay.js must export syncKeepNavUi()');
+
+    await withControllerHarness(async ({ controller, overlayNode, keepNavBtnNode }) => {
+      controller.createOverlay();
+      assert.strictEqual(state.elements.keepNavBtnEl, keepNavBtnNode, 'cacheOverlayElements() must cache state.elements.keepNavBtnEl');
+
+      state.keepNavButtonsOnHide = true;
+      overlayMod.syncKeepNavUi();
+      assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), true);
+      assert.strictEqual(keepNavBtnNode.classList.contains('active'), true);
+      assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'true');
+      assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)');
+
+      state.keepNavButtonsOnHide = false;
+      immersionCtrl.syncKeepNavOverlayState();
+      assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), false);
+      assert.strictEqual(keepNavBtnNode.classList.contains('active'), false);
+      assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'false');
+      assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐 (클릭하여 켜기)');
+
+      state.keepNavButtonsOnHide = true;
+      immersionCtrl.syncKeepNavOverlayState();
+      assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), true);
+      assert.strictEqual(keepNavBtnNode.classList.contains('active'), true);
+      assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'true');
+    });
+
+    const latestCss = fs.readFileSync(path.join(__dirname, '../content.css'), 'utf8');
+    assert(
+      /\.disagall-btn-keep-nav\.active,\s*\.disagall-btn-fullscreen\.active\s*\{[^}]*background:\s*rgba\(59,\s*130,\s*246,\s*0\.3\)/s.test(latestCss),
+      'content.css must style .disagall-btn-keep-nav.active alongside .disagall-btn-fullscreen.active'
+    );
+    assert(
+      /#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-idle\s+\.disagall-nav-btn:not\(\.disabled\),\s*#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-ui-hidden:not\(\.disagall-ui-hidden-manual\)\s+\.disagall-nav-btn:not\(\.disabled\)\s*\{[^}]*opacity:\s*0\.35;[^}]*pointer-events:\s*auto;[^}]*cursor:\s*pointer\s*!important;/s.test(latestCss),
+      'content.css must keep non-disabled nav buttons at opacity 0.35 with pointer-events: auto and cursor: pointer !important during idle/non-manual hidden UI'
+    );
+    assert(
+      /#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-idle\s+\.disagall-nav-btn:not\(\.disabled\)\s*\*,\s*#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-ui-hidden:not\(\.disagall-ui-hidden-manual\)\s+\.disagall-nav-btn:not\(\.disabled\)\s*\*\s*\{[^}]*cursor:\s*pointer\s*!important;/s.test(latestCss),
+      'content.css must override child * cursor to pointer !important inside kept nav buttons'
+    );
+    assert(
+      /#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-idle\s+\.disagall-nav-btn:not\(\.disabled\):hover,\s*#disagall-viewer-overlay\.disagall-keep-nav-on-hide\.disagall-ui-hidden:not\(\.disagall-ui-hidden-manual\)\s+\.disagall-nav-btn:not\(\.disabled\):hover\s*\{[^}]*opacity:\s*1;/s.test(latestCss),
+      'content.css must restore opacity: 1 on :hover for kept nav buttons'
+    );
+
+    const latestUserscript = fs.readFileSync(path.join(__dirname, '../disagall_viewer.user.js'), 'utf8');
+    assert(
+      latestUserscript.includes('.disagall-keep-nav-on-hide.disagall-idle .disagall-nav-btn:not(.disabled)'),
+      'Built disagall_viewer.user.js must include ADR-09 injected CSS rule'
+    );
+  }
+  console.log('✅ Test 40: ADR-09 Step 12 #disagall-btn-keep-nav markup, syncKeepNavUi(), content.css & built userscript CSS verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
