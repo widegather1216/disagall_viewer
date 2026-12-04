@@ -3435,6 +3435,10 @@ async function run() {
         await Promise.resolve();
         state.autoFullscreen = false;
 
+        // ADR-05 schedules a 1400ms last-image toast timer on index 1/2 before the 2500ms idle timer
+        assert.strictEqual(timers.getAll()[0].delay, CONFIG.LAST_IMAGE_TOAST_DURATION);
+        timers.runNext();
+        assert.strictEqual(timers.getAll()[0].delay, CONFIG.UI_IDLE_TIMEOUT);
         timers.runNext();
         assert.strictEqual(overlayNode.classList.contains('disagall-idle'), true);
         overlayNode.dispatchEvent('mousemove', { target: nextBtnNode, screenX: 1120, screenY: 410 });

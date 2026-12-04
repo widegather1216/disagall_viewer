@@ -1972,6 +1972,224 @@ async function run() {
     console.log('✅ Test 12: REFACTOR-04 image_parser.js hasDcIconAttributes, getAnchorImageUrl, dataset & isNestedContainer verified');
   }
 
+  // 13. ADR-05 Step 5: CONFIG.LAST_IMAGE_TOAST_DURATION constant specification
+  {
+    const { CONFIG } = await import('../src/config.js');
+    assert.strictEqual(
+      typeof CONFIG.LAST_IMAGE_TOAST_DURATION,
+      'number',
+      'ADR-05 Step 5: CONFIG.LAST_IMAGE_TOAST_DURATION must be a number'
+    );
+    assert.strictEqual(
+      Number.isInteger(CONFIG.LAST_IMAGE_TOAST_DURATION),
+      true,
+      'ADR-05 Step 5: CONFIG.LAST_IMAGE_TOAST_DURATION must be an integer (ms)'
+    );
+    assert.strictEqual(
+      CONFIG.LAST_IMAGE_TOAST_DURATION,
+      1400,
+      'ADR-05 Step 5: CONFIG.LAST_IMAGE_TOAST_DURATION must be 1400ms'
+    );
+    assert.strictEqual(
+      CONFIG.TOAST_DURATION,
+      1800,
+      'ADR-05 Step 5: existing CONFIG.TOAST_DURATION (1800ms) must remain unchanged'
+    );
+    assert(
+      CONFIG.LAST_IMAGE_TOAST_DURATION > 0 && CONFIG.LAST_IMAGE_TOAST_DURATION < CONFIG.TOAST_DURATION,
+      'ADR-05 Step 5: LAST_IMAGE_TOAST_DURATION must be shorter than default TOAST_DURATION'
+    );
+    console.log('✅ Test 13: ADR-05 Step 5 CONFIG.LAST_IMAGE_TOAST_DURATION (1400ms) verified');
+  }
+
+  // 14. ADR-05 Step 7: image_loader.js navigate() last-image toast trigger & dismissal
+  {
+    const { createFakeTimerEnv } = require('./helpers/fake_timer_env.js');
+    const timerEnv = createFakeTimerEnv();
+
+    const origWindow = global.window;
+    const origDocument = global.document;
+    const origImage = global.Image;
+    const origEvent = global.Event;
+    const origRAF = global.requestAnimationFrame;
+    const origCAF = global.cancelAnimationFrame;
+    const origSetTimeout = global.setTimeout;
+    const origClearTimeout = global.clearTimeout;
+
+    global.Event = class { constructor(type) { this.type = type; } };
+    global.requestAnimationFrame = timerEnv.requestAnimationFrameFn;
+    global.cancelAnimationFrame = timerEnv.cancelAnimationFrameFn;
+    global.setTimeout = timerEnv.setTimeoutFn;
+    global.clearTimeout = timerEnv.clearTimeoutFn;
+    global.Image = class {
+      set src(v) {
+        this._src = v;
+        if (typeof this.onload === 'function') this.onload();
+      }
+      get src() { return this._src; }
+    };
+
+    try {
+      const { CONFIG } = await import('../src/config.js');
+      const { state } = await import('../src/state.js');
+      const controller = await import('../src/controller/viewer_controller.js');
+
+      const resetStateForDom = (urls) => {
+        const dom = createMockDom();
+        const writeDiv = dom.createElement('div', '', ['write_div']);
+        const imgs = urls.map((url) => {
+          const img = dom.createElement('img');
+          img.src = url;
+          writeDiv.appendChild(img);
+          return img;
+        });
+        dom.body.appendChild(writeDiv);
+
+        global.window = dom.win;
+        global.document = dom.doc;
+
+        Object.keys(state.elements).forEach((k) => { state.elements[k] = null; });
+        state.previousBodyOverflow = '';
+        state.postImages = [];
+        state.currentIndex = 0;
+        state.currentPadding = CONFIG.DEFAULT_PADDING;
+        state.lastRightClickedImgSrc = null;
+        state.autoHideUi = true;
+        state.autoFullscreen = false;
+        state.isFullscreenMode = false;
+        state.isUiHidden = false;
+        state.resizeRafId = null;
+        state.toastTimer = null;
+        state.idleTimer = null;
+        state.zoom.scale = 1.0;
+        state.zoom.panX = 0;
+        state.zoom.panY = 0;
+        state.zoom.isDragging = false;
+        state.zoom.pendingDragRelease = false;
+        state.zoom.transformRafId = null;
+        state.zoom.suppressNextBackdropClick = false;
+        state.zoom.suppressClickTimer = null;
+
+        return { dom, imgs };
+      };
+
+      // Case A~F: Multi-image post (3 images)
+      const multiUrls = [
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05&no=1',
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05&no=2',
+        'https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05&no=3',
+      ];
+      resetStateForDom(multiUrls);
+
+      // Case A: Forward navigate(1) to last image shows "마지막 사진입니다 (3 / 3)" for 1400ms
+      controller.openViewer(multiUrls[0]);
+      const { overlayEl, counterEl, toastEl } = state.elements;
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(counterEl.textContent, '2 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(counterEl.textContent, '3 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.textContent, '마지막 사진입니다 (3 / 3)');
+      assert.notStrictEqual(state.toastTimer, null);
+
+      timerEnv.advanceBy(CONFIG.LAST_IMAGE_TOAST_DURATION - 1);
+      assert.strictEqual(toastEl.classList.contains('show'), true, 'ADR-05 Step 7: toast must remain visible at 1399ms');
+      timerEnv.advanceBy(1);
+      assert.strictEqual(toastEl.classList.contains('show'), false, 'ADR-05 Step 7: toast must auto-hide at 1400ms');
+      assert.strictEqual(state.toastTimer, null);
+
+      // Case B: Reverse wrap navigate(-1) from index 0 to last image shows identical toast
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(counterEl.textContent, '3 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+      assert.strictEqual(toastEl.textContent, '마지막 사진입니다 (3 / 3)');
+      assert.notStrictEqual(state.toastTimer, null);
+
+      // Case C: Leaving last image via navigate(1) (wrap to 0) or navigate(-1) (to 1) dismisses toast immediately
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 0, 'ADR-05 Step 7: circular wrap to index 0 must remain intact');
+      assert.strictEqual(counterEl.textContent, '1 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('show'), true);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 1);
+      assert.strictEqual(counterEl.textContent, '2 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // Case D: Direct openViewer(last image URL) must NOT show toast
+      controller.closeViewer();
+      controller.openViewer(multiUrls[2]);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(counterEl.textContent, '3 / 3');
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // Case E: navigate() when overlay is inactive (!active) must NOT show toast
+      controller.closeViewer();
+      assert.strictEqual(overlayEl.classList.contains('active'), false);
+      state.currentIndex = 1;
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      state.currentIndex = 0;
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 2);
+      assert.strictEqual(toastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      // Case F: Single-image post (total === 1) navigate() must NOT show toast
+      resetStateForDom(['https://dcimg7.dcinside.co.kr/viewimage.php?id=adr05&no=99']);
+      controller.openViewer();
+      const singleToastEl = state.elements.toastEl;
+      assert.strictEqual(state.postImages.length, 1);
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(singleToastEl.classList.contains('show'), false);
+
+      controller.navigate(1);
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(singleToastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      controller.navigate(-1);
+      assert.strictEqual(state.currentIndex, 0);
+      assert.strictEqual(singleToastEl.classList.contains('show'), false);
+      assert.strictEqual(state.toastTimer, null);
+
+      controller.closeViewer();
+      timerEnv.advanceBy(0);
+      console.log('✅ Test 14: ADR-05 Step 7 navigate() last-image toast trigger, dismissal & boundary guards verified');
+    } finally {
+      global.window = origWindow;
+      global.document = origDocument;
+      global.Image = origImage;
+      global.Event = origEvent;
+      global.requestAnimationFrame = origRAF;
+      global.cancelAnimationFrame = origCAF;
+      global.setTimeout = origSetTimeout;
+      global.clearTimeout = origClearTimeout;
+    }
+  }
+
   console.log('\n🎉 ALL CORE VIEWER TESTS PASSED SUCCESSFULLY! 🎉');
 }
 
