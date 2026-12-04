@@ -9,6 +9,7 @@
   - `DEFAULT_PADDING`: `24` (px)
   - `STORAGE_KEY_PADDING`: `'defaultPadding'`
   - `TOAST_DURATION`: `1800` (ms)
+  - `LAST_IMAGE_TOAST_DURATION`: `1400` (ms, 마지막 사진 도달 컴팩트 토스트 노출 시간 — `ADR-05`)
 - **`state` 스키마 규격**:
   - `postImages`: `Array<{ url: string, element: HTMLImageElement, alt: string }>`
   - `currentIndex`: `number` (현재 표시 중인 이미지 인덱스, 0-based)
@@ -17,8 +18,8 @@
   - `previousBodyOverflow`: `string` (뷰어 오픈 전 원본 overflow 백업값)
   - `zoom`: `{ scale: number, panX: number, panY: number, isDragging: boolean, pendingDragRelease: boolean, startX: number, startY: number, transformRafId: number | null, suppressNextBackdropClick: boolean, suppressClickTimer: number | null }`
 
-### 🟡 [To-Be 신규/변경 대상 — `ADR-05`]
-- `CONFIG.LAST_IMAGE_TOAST_DURATION`: `1400` (ms, 마지막 사진 도달 컴팩트 토스트 노출 시간)
+### 🟡 [To-Be]
+- 현재 예정된 추가 변경사항 없음
 
 ## 2. 인터페이스 및 통신 계약 (Interface & Communication Contracts)
 
@@ -50,16 +51,15 @@
 - **드래그 이동**: 좌클릭 드래그 시 `panX`, `panY` 갱신 (`cursor: grabbing`)
 - **임계값 복원**: `scale <= 1.001` 시 오차 방지를 위해 `scale = 1.0, panX = 0, panY = 0`으로 강제 초기화
 
-### 🟡 [To-Be 신규/변경 대상 — `ADR-05`]
-### 3.3 사진 탐색 및 컴팩트 토스트 알림 계약 (`image_loader.js`, `overlay.js`)
+### 3.3 사진 탐색 및 컴팩트 토스트 알림 계약 (`image_loader.js`, `overlay.js` — `ADR-05`)
 - **`navigate(direction)`**:
   1. `showImage(state.currentIndex + direction)`으로 순환 이동(`(index + total) % total`) 수행
   2. `total = state.postImages.length`; `isOverlayActive() && total >= 2 && state.currentIndex === total - 1`이면 `` `showViewerToast(`마지막 사진입니다 (${total} / ${total})`, CONFIG.LAST_IMAGE_TOAST_DURATION, { compact: true, tag: 'last-image' })` `` 호출
   3. 그 외 인덱스(마지막 사진 이탈)일 때는 `dismissViewerToast('last-image')` 호출
 - **`showViewerToast(message, duration = CONFIG.TOAST_DURATION, options = {})`**:
   - 기존 1~2인자 호출과 100% 하위 호환되며, `options = { compact = false, tag = null }` 지원
-  - `toastEl.classList.toggle('disagall-toast-compact', Boolean(options.compact))` 적용(후속 일반 토스트 호출 시 컴팩트 클래스 자동 제거)
-  - 모듈 로컬 `activeToastTag = options.tag ?? null` 보관(타이머 만료 시 `null` 초기화) 및 기존 `toastSeq` 레이스 가드·`state.toastTimer` 등록 유지
+  - `toastEl.classList.toggle('disagall-toast-compact', Boolean(options?.compact))` 적용(후속 일반 토스트 호출 시 컴팩트 클래스 자동 제거)
+  - 모듈 로컬 `activeToastTag = options?.tag ?? null` 보관(타이머 만료 시 `null` 초기화 및 `.show`/`.disagall-toast-compact` 제거) 및 기존 `toastSeq` 레이스 가드·`state.toastTimer` 등록 유지
 - **`dismissViewerToast(onlyTag = null)`**:
   - `onlyTag && activeToastTag !== onlyTag`이면 조기 리턴하여 무관한 토스트(개추·게시글 이동 등) 보호
   - 일치하거나 `onlyTag == null`이면 `state.toastTimer` 해제, `toastSeq += 1`, `activeToastTag = null`, `.show`·`.disagall-toast-compact` 제거
@@ -70,9 +70,7 @@
 - **Loading**: 고화질 원본 비동기 로딩 중 중앙 스피너(`.disagall-spinner`) 노출
 - **Empty**: 수집된 이미지가 0개일 경우 `alert("디시 사진 뷰어: 게시글 본문에서 감상 가능한 이미지를 찾지 못했습니다.")` 조기 리턴
 - **Success (Active)**: `.active` 클래스 추가로 화면 페이드인, `document.body.style.overflow = 'hidden'` 적용
-
-### 🟡 [To-Be 신규/변경 대상 — `ADR-05`]
-- **컴팩트 토스트 스타일 (`content.css`)**:
+- **컴팩트 토스트 스타일 (`content.css` — `ADR-05`)**:
   - `.disagall-toast.disagall-toast-compact`: `padding: 5px 12px; font-size: 12px; border-radius: 16px; background: rgba(15, 23, 42, 0.84); border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);`
   - 기존 `#disagall-toast` 배치(`top: 72px; left: 50%; pointer-events: none; z-index: 100;`)를 재사용해 `.disagall-idle`/`.disagall-ui-hidden` 숨김 상태에서도 헤더·푸터를 깨우지 않고 클릭 방해 없이 표시
   - 문구 규격: ``마지막 사진입니다 (${total} / ${total})``
@@ -83,9 +81,7 @@
 - **이미지 프리로드 실패**: 고화질 로드 실패 시 원본 태그의 `src`로 자동 폴백
 - **입력 폼 포커스 방어**: `<input>`, `<textarea>` 활성화 상태에서는 ESC 제외 단축키 차단
 - **뷰어 닫기 배경 클릭**: 스테이지 빈 공간 클릭 시만 닫히며, 헤더/푸터 클릭 시 전파 방지
-
-### 🟡 [To-Be 신규/변경 대상 — `ADR-05`]
-- **단일 이미지 (`total <= 1`) 및 최초 뷰어 오픈 (`openViewer`) 미노출**: `openViewer()`는 `showImage(targetIndex)`를 직접 호출하므로 마지막 사진으로 뷰어를 열어도 토스트를 띄우지 않음(`autoFullscreen` 폴백 토스트와 충돌 방지)
-- **타 토스트 보호 및 일반 토스트 복귀**: 마지막 사진에서 다른 토스트가 뜬 직후 사진 이동 시 `dismissViewerToast('last-image')`가 타 토스트를 보존하며, 후속 일반 토스트는 `compact: false`로 `.disagall-toast-compact`를 자동 해제
-- **`closeViewer()` 무조건 정리**: `dismissViewerToast()`(무인자) 호출로 타이머, `.show`, `.disagall-toast-compact`, `activeToastTag` 전량 정리
+- **단일 이미지 (`total <= 1`) 및 최초 뷰어 오픈 (`openViewer`) 미노출 (`ADR-05`)**: `openViewer()`는 `showImage(targetIndex)`를 직접 호출하므로 마지막 사진으로 뷰어를 열어도 토스트를 띄우지 않음(`autoFullscreen` 폴백 토스트와 충돌 방지)
+- **타 토스트 보호 및 일반 토스트 복귀 (`ADR-05`)**: 마지막 사진에서 다른 토스트가 뜬 직후 사진 이동 시 `dismissViewerToast('last-image')`가 타 토스트를 보존하며, 후속 일반 토스트는 `compact: false`로 `.disagall-toast-compact`를 자동 해제
+- **`closeViewer()` 무조건 정리 (`ADR-05`)**: `dismissViewerToast()`(무인자) 호출로 타이머, `.show`, `.disagall-toast-compact`, `activeToastTag` 전량 정리
 - **명시적 제외 범위 (Out-of-Scope)**: 별도 팝업/헤더 설정 토글 추가(상시 활성), 첫 번째 사진 도달/순환 토스트, 마지막 사진에서 순환 차단(정지) 모드

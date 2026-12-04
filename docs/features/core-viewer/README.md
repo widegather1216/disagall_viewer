@@ -1,7 +1,7 @@
 ---
 domain: core-viewer
 title: 코어 뷰어 및 이미지 피팅 엔진
-status: implementing
+status: auditing
 depends_on: [00_core_foundation]
 exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast, dismissViewerToast]
 ---
@@ -10,8 +10,8 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast, dism
 # 📦 [core-viewer] 코어 뷰어 및 이미지 피팅 엔진 (Core Viewer)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🛠️ Implementing (3/4)`
-- **구현 진척도**: `[■■■□] 3/4` Steps
+- **현재 상태 (Lifecycle)**: `🧐 Auditing`
+- **구현 진척도**: `[■■■■] 8/8` Steps
 - **QA 통과율**: `9/13 (69%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
@@ -25,13 +25,14 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast, dism
 
 ## 🗺️ 2. 계층별 구현 로드맵 (Layer-Chunked Roadmap)
 
-### 🚀 Active Iteration: 마지막 사진 도달 컴팩트 토스트 알림 (`ADR-05` To-Be)
+### ✅ Completed Iteration: 마지막 사진 도달 컴팩트 토스트 알림 (`ADR-05` As-Is)
 - [x] **Step 5 [Schema & Types / Config]**: `CONFIG.LAST_IMAGE_TOAST_DURATION`(`1400`ms) 상수 정의 및 단위 테스트
   - 📂 구현: [`src/config.js :: CONFIG`](../../../src/config.js) | 🧪 테스트: [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js) (`PASS` — Test 13)
 - [x] **Step 6 [Data Access & API]**: [N/A - 변경 없음] (별도 스토리지·설정 토글·네트워크 변경 없음)
 - [x] **Step 7 [Domain Service & State / Navigation Trigger]**: `image_loader.js` `navigate()` 마지막 사진(`total >= 2 && currentIndex === total - 1 && isOverlayActive()`) 도달 시 컴팩트 토스트 표시 및 이탈 시 `dismissViewerToast('last-image')` 조건부 해제 구현
   - 📂 구현: [`src/controller/image_loader.js :: notifyLastImageStatus`](../../../src/controller/image_loader.js) | 🧪 테스트: [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js) (`PASS` — Test 14), [`tests/immersion.test.js`](../../../tests/immersion.test.js) (`PASS` — Test 39.4)
-- [ ] **Step 8 [UI & Integration / Compact Toast, CSS, Build & Tests]**: `overlay.js` `showViewerToast(msg, duration, { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast-compact` 스타일 추가, `npm run build` 및 `tests/core_viewer.test.js` 단위·회귀 테스트 검증
+- [x] **Step 8 [UI & Integration / Compact Toast, CSS, Build & Tests]**: `overlay.js` `showViewerToast(msg, duration, { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast.disagall-toast-compact` 스타일 추가, `npm run build` 및 `tests/core_viewer.test.js` Test 15 검증 완료
+  - 📂 구현: [`src/ui/overlay.js :: showViewerToast, dismissViewerToast`](../../../src/ui/overlay.js), [`content.css`](../../../content.css), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js) | 🧪 테스트: [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js) (`PASS` — Test 15)
 
 ### ✅ Baseline (As-Is 기구현 완료)
 
@@ -48,12 +49,11 @@ exposes: [openViewer, closeViewer, applyFittingAndPadding, showViewerToast, dism
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `clean-code-developer` / `core-viewer` **Step 7 (`ADR-05` Navigation Trigger) 완료** — `src/controller/image_loader.js` `notifyLastImageStatus()` 구현 및 `navigate()` 연동, `tests/core_viewer.test.js` Test 14(6개 케이스) 추가, `tests/immersion.test.js` Test 39.4 `1400ms` 토스트 타이머 공존 정렬 및 `npm run build`·7개 테스트 스위트 통과
+- **직전 완료 작업**: 2026-12-04 / `clean-code-developer` / `core-viewer` **Step 8 (`ADR-05` Compact Toast, CSS, Build & Tests) 완료 & `🧐 Auditing` 전환** — `src/ui/overlay.js` `activeToastTag`·`showViewerToast(message, duration, { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast.disagall-toast-compact` 스타일 추가, `tests/core_viewer.test.js` Test 15(`TC-HP-06`, `TC-BD-03`, `TC-BD-04`, `TC-NG-03`·CSS/번들 검증) 추가, `npm run build`·7개 테스트 스위트·`spec.md`/`architecture.md` 위키 승격 병합 완료
 - **생성/수정된 핵심 파일**:
-  - [`src/controller/image_loader.js`](../../../src/controller/image_loader.js), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js), [`tests/immersion.test.js`](../../../tests/immersion.test.js), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js)
+  - [`src/ui/overlay.js`](../../../src/ui/overlay.js), [`content.css`](../../../content.css), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js), [`content.js`](../../../content.js), [`disagall_viewer.user.js`](../../../disagall_viewer.user.js)
 - **표준 검증 실행 명령어**:
-  - `npm run build && node tests/core_viewer.test.js && npm test && node --check src/controller/image_loader.js tests/core_viewer.test.js tests/immersion.test.js` (`PASS` — `core_viewer.test.js` 14/14 및 7개 스위트 전수 통과)
+  - `npm run build && node tests/core_viewer.test.js && npm test && node --check src/ui/overlay.js tests/core_viewer.test.js` (`PASS` — `core_viewer.test.js` 15/15 및 7개 스위트 전수 통과)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 다음은 **Step 8 [UI & Integration / Compact Toast, CSS, Build & Tests]** 진행 (`ADR-05` 최종 구현 Step).
-  - **Step 8 범위 및 승격 주의**: `src/ui/overlay.js`의 `showViewerToast(message, duration = CONFIG.TOAST_DURATION, options = {})` (`{ compact = false, tag = null }`, `activeToastTag`) 및 `dismissViewerToast(onlyTag = null)` 확장, `closeViewer()` 정리(`dismissViewerToast()`), `content.css` `.disagall-toast.disagall-toast-compact` 스타일 추가, `tests/core_viewer.test.js` 컴팩트 클래스/`onlyTag` 보호/CSS 검증 추가 후 `npm run build`를 실행할 것.
-  - Step 8 완료 시 `docs/features/core-viewer/spec.md` 및 `architecture.md`의 `🟡 [To-Be]` → `🟢 [As-Is]` 승격 병합을 수행할 것.
+  - **`core-viewer` `ADR-05` 모든 구현 Step(Step 5~8) 완료** — 다음은 `"core-viewer 도메인 클린코드 품질 감사 진행해줘"` (`clean-code-auditor`)를 거쳐 `user-journey-tester`로 `TC-HP-06`, `TC-BD-03`, `TC-BD-04`, `TC-NG-03` 공식 QA를 수행할 차례.
+  - 주의: `tests/recommend.test.js`의 모의 `classList`는 `toggle` 메서드가 없으므로 `overlay.js`는 `typeof toastEl.classList.toggle === 'function'` 가드를 유지하며, `dismissViewerToast('last-image')`는 `activeToastTag === 'last-image'`일 때만 해제해 타 토스트를 보존함.
