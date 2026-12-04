@@ -227,7 +227,7 @@ function bindResizeHandler() {
     const rafId = requestAnimationFrame(() => {
       fired = true;
       state.resizeRafId = null;
-      if (isOverlayActive()) applyFittingAndPadding();
+      if (isOverlayActive() && state.zoom.scale <= CONFIG.ZOOM_EPSILON) applyFittingAndPadding();
     });
     state.resizeRafId = fired ? null : rafId;
   });

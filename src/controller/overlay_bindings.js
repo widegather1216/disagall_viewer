@@ -1,11 +1,11 @@
 // Overlay Control Event Bindings (Buttons, Slider, Backdrop) for Disagall Viewer
 import { state } from '../state.js';
-import { applyFittingAndPadding, syncPaddingSliderUi } from '../ui/overlay.js';
 import { consumeSuppressedBackdropClick } from '../ui/zoom_pan.js';
 import { triggerPostRecommend } from './recommend_controller.js';
 import { navigate } from './image_loader.js';
 import { resetIdleTimer, toggleFullscreen, toggleKeepNavOnHide, normalizePaddingValue } from './immersion_controller.js';
 import {
+  applyPaddingSetting,
   persistPaddingSetting,
   clearPaddingSaveTimer,
   schedulePaddingSave,
@@ -37,13 +37,11 @@ function applySliderPaddingInput(rawValue, sliderValEl) {
   const nextPadding = normalizePaddingValue(numeric);
   if (nextPadding === null) return null;
   state.isFullscreenPaddingZero = false;
-  state.currentPadding = nextPadding;
-  syncPaddingSliderUi();
+  applyPaddingSetting(nextPadding, { refit: true });
   if (sliderValEl && sliderValEl !== state.elements.sliderValEl) {
     sliderValEl.textContent = `${state.currentPadding}px`;
   }
   markLocalPaddingModified();
-  applyFittingAndPadding();
   return state.currentPadding;
 }
 

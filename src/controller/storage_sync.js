@@ -13,6 +13,8 @@ let boundStorageOnChanged = null;
 let initialSettingsLoadSeq = 0;
 let hasLocalPaddingEditSinceLoad = false;
 let hasLocalKeepNavEditSinceLoad = false;
+let inFlightKeepNavWrites = 0;
+let latestKeepNavWriteValue = null;
 let hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
 
 let syncCallbacks = {
@@ -81,16 +83,12 @@ function hasChromeSyncSet() {
   return typeof chrome !== 'undefined' && typeof chrome.storage?.sync?.set === 'function';
 }
 
-function writeUserscriptValue(key, value, onReject) {
-  if (typeof GM_setValue === 'function') {
-    GM_setValue(key, value);
-    return;
-  }
-  if (typeof GM !== 'undefined' && typeof GM?.setValue === 'function') {
-    const ret = GM.setValue(key, value);
-    if (typeof ret?.then === 'function' && typeof ret?.catch === 'function') {
-      ret.catch(() => { if (onReject) onReject(); });
-    }
+function writeUserscriptValue(key, value) {
+  if (typeof GM_setValue === 'function') { GM_setValue(key, value); return; }
+  if (typeof GM === 'undefined' || typeof GM?.setValue !== 'function') return;
+  const ret = GM.setValue(key, value);
+  if (typeof ret?.then === 'function' && typeof ret?.catch === 'function') {
+    ret.catch(() => { /* Non-fatal: userscript async storage write rejected */ });
   }
 }
 
@@ -106,10 +104,11 @@ export function persistPaddingSetting() {
       if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
         recordedEntry = recordSelfPaddingWrite(normalized);
       }
-      chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
+      const ret = chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
+      if (typeof ret?.then === 'function' && typeof ret?.catch === 'function') ret.catch(rollbackEntry);
       return;
     }
-    writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave, rollbackEntry);
+    writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
   } catch (err) {
     rollbackEntry();
     // Non-fatal: Chrome extension context invalidated or storage write blocked
@@ -120,7 +119,13 @@ export function persistKeepNavSetting(value = state.keepNavButtonsOnHide) {
   const valueToSave = Boolean(value);
   try {
     if (hasChromeSyncSet()) {
-      chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
+      const ret = chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
+      if (typeof ret?.then === 'function') {
+        inFlightKeepNavWrites += 1;
+        latestKeepNavWriteValue = valueToSave;
+        const finishWrite = () => { inFlightKeepNavWrites = Math.max(0, inFlightKeepNavWrites - 1); };
+        ret.then(finishWrite, finishWrite);
+      }
       return;
     }
     writeUserscriptValue(CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, valueToSave);
@@ -190,27 +195,34 @@ const DEFAULT_SETTINGS = [
   [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, true],
 ];
 
-export function loadInitialSettings() {
-  const seq = ++initialSettingsLoadSeq;
+function resetInitialLoadState() {
   hasLocalPaddingEditSinceLoad = false;
   hasLocalKeepNavEditSinceLoad = false;
   hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
   pendingSelfPaddingWrites = [];
   confirmedSyncPadding = null;
   hasExternalSyncWriteSinceSelfWrite = false;
+  inFlightKeepNavWrites = 0;
+  latestKeepNavWriteValue = null;
+  return ++initialSettingsLoadSeq;
+}
 
+export function loadInitialSettings() {
+  const seq = resetInitialLoadState();
   if (hasChromeSyncGet()) {
-    chrome.storage.sync.get(Object.fromEntries(DEFAULT_SETTINGS), (result) => {
-      if (result && seq === initialSettingsLoadSeq) applyInitialSettingsResult(result);
-    });
+    try {
+      chrome.storage.sync.get(Object.fromEntries(DEFAULT_SETTINGS), (result) => {
+        if (result && seq === initialSettingsLoadSeq) applyInitialSettingsResult(result);
+      });
+    } catch (err) { /* Non-fatal: Chrome extension context invalidated or storage read blocked */ }
     return;
   }
-
   if (typeof GM_getValue === 'function') {
-    applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k, d]) => [k, GM_getValue(k, d)])));
+    try {
+      applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k, d]) => [k, GM_getValue(k, d)])));
+    } catch (err) { /* Non-fatal: Userscript synchronous storage read unavailable */ }
     return;
   }
-
   if (typeof GM !== 'undefined' && typeof GM?.getValue === 'function') {
     Promise.all(DEFAULT_SETTINGS.map(([k, d]) => GM.getValue(k, d)))
       .then((vals) => {
@@ -218,7 +230,7 @@ export function loadInitialSettings() {
           applyInitialSettingsResult(Object.fromEntries(DEFAULT_SETTINGS.map(([k], i) => [k, vals[i]])));
         }
       })
-      .catch(() => {});
+      .catch(() => { /* Non-fatal: userscript async storage read rejected */ });
   }
 }
 
@@ -255,12 +267,19 @@ function applyBooleanSyncChange(change, syncKey, callback) {
   callback(change.newValue);
 }
 
+function handleSyncKeepNavChange(change) {
+  if (!change || typeof change.newValue !== 'boolean') return;
+  if (inFlightKeepNavWrites > 0 && change.newValue !== latestKeepNavWriteValue) return;
+  hasOnChangedSync.keepNavButtonsOnHide = true;
+  syncCallbacks.onKeepNavChange(change.newValue);
+}
+
 function handleStorageSyncChanges(changes, areaName) {
   if (areaName !== 'sync' || !changes) return;
   handleSyncPaddingChange(changes[CONFIG.STORAGE_KEY_PADDING]);
   applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI], 'autoHideUi', (v) => syncCallbacks.onAutoHideChange(v));
   applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN], 'autoFullscreen', (v) => syncCallbacks.onAutoFullscreenChange(v));
-  applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE], 'keepNavButtonsOnHide', (v) => syncCallbacks.onKeepNavChange(v));
+  handleSyncKeepNavChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]);
 }
 
 export function bindImmersionStorageListener() {

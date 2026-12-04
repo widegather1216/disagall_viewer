@@ -130,14 +130,18 @@ function syncFullscreenState() {
 }
 
 function handleFullscreenError() {
+  const shouldExitVisual = (inFlightExitSeq !== 0 || hasObservedOsFullscreen) && state.isFullscreenMode;
   inFlightRequestSeq = 0;
+  inFlightExitSeq = 0;
   if (pendingEventRequest) {
     const pending = pendingEventRequest;
     clearFullscreenFallbackTimer();
     handleRequestFailure(pending.seq, false, new Error('Fullscreen error'), pending.onFailure);
     return;
   }
-  if (!isOverlayFullscreenElement()) { osFullscreenWanted = false; hasObservedOsFullscreen = false; }
+  if (isOverlayFullscreenElement()) return;
+  osFullscreenWanted = false; hasObservedOsFullscreen = false;
+  if (shouldExitVisual) exitFullscreenVisualState();
 }
 
 export function bindFullscreenChangeListener() {

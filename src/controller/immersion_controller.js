@@ -22,6 +22,8 @@ let isHeaderHovered = false;
 let isSliderInteracting = false;
 let boundSliderWin = null;
 const boundSliderEls = new WeakSet();
+const boundOverlayEls = new WeakSet();
+const boundHeaderEls = new WeakSet();
 let lastPointerScreenX = null;
 let lastPointerScreenY = null;
 let lastPointerClientX = null;
@@ -182,7 +184,8 @@ export function initImmersionSettings() {
 function bindHeaderHoverEvents(overlayEl) {
   if (typeof overlayEl.querySelector !== 'function') return;
   const headerEl = overlayEl.querySelector('.disagall-header');
-  if (!headerEl) return;
+  if (!headerEl || (typeof headerEl === 'object' && boundHeaderEls.has(headerEl))) return;
+  if (typeof headerEl === 'object') boundHeaderEls.add(headerEl);
   headerEl.addEventListener('mouseenter', () => { isHeaderHovered = true; });
   headerEl.addEventListener('mouseleave', () => {
     isHeaderHovered = false;
@@ -277,7 +280,10 @@ function handleOverlayMouseMove(overlayEl, e) {
 export function bindImmersionEvents(overlayEl, sliderEl) {
   if (!overlayEl) return;
   bindFullscreenChangeListener();
-  overlayEl.addEventListener('mousemove', (e) => handleOverlayMouseMove(overlayEl, e));
+  if (typeof overlayEl === 'object' && !boundOverlayEls.has(overlayEl)) {
+    boundOverlayEls.add(overlayEl);
+    overlayEl.addEventListener('mousemove', (e) => handleOverlayMouseMove(overlayEl, e));
+  }
   bindHeaderHoverEvents(overlayEl);
   bindSliderInteractionEvents(sliderEl);
 }
