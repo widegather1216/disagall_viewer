@@ -2,8 +2,8 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-09` Happy Path 2건 PASS · Boundary & Negative 3건 QA 대기 · 미해결 티켓 0건)
-- **인수 조건 통과율**: `18 / 21 Scenarios PASS (85.7%)`
+- **검증 상태**: `🟢 Sign-Off` (`ADR-09` 포함 전체 21개 시나리오 전수 PASS · 미해결 티켓 0건)
+- **인수 조건 통과율**: `21 / 21 Scenarios PASS (100%)`
 - **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
@@ -63,9 +63,9 @@
 | `TC-HP-07` | Happy | 전체화면 진입 시 슬라이더 `0px` 표시 동기화, 전체화면 도중 슬라이더 드래그 시 오버라이드 즉시 해제·리피팅·저장 및 재진입 시 `0px` 복귀 | `AC-06` | `✅ PASS` | [`immersion.test.js`](../../../tests/immersion.test.js) (Test 32) + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`0px` 표시→`40px` 드래그 `630px` 리피팅·`defaultPadding=40` 저장→유휴 `720px`→해제 유지→재진입 `0px` 초기화 검증) |
 | `TC-HP-08` | Happy | `keepNavButtonsOnHide === true` 기본 상태에서 유휴(`.disagall-idle`)·전체화면(`F`) 시 헤더·푸터만 숨기고 `.disagall-nav-btn:not(.disabled)` 반투명(`0.35`)/호버(`1.0`)/`cursor: pointer` 유지 및 클릭 시 뷰어 닫힘·헤더 복귀 없이 사진 이동 | `AC-07` | `✅ PASS` | Chrome 158 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`>2500ms` 유휴·`F` 전체화면 중 헤더/푸터 `opacity:0`/`none`, 네비 `0.35`/호버 `1.0`(`64px`)/`cursor:pointer` 및 클릭 `1/3→2/3→3/3` 비복귀 확인; [`tc-hp-08-idle-keep-nav.png`](./evidence/tc-hp-08-idle-keep-nav.png), [`tc-hp-08-nav-hover.png`](./evidence/tc-hp-08-nav-hover.png), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)) |
 | `TC-HP-09` | Happy | 팝업 `#keep-nav-on-hide-toggle` 및 뷰어 헤더 `#disagall-btn-keep-nav` 양방향 토글·`onChanged` 실시간 동기화·`GM_setValue`/`GM.setValue` 저장 및 `OFF` 시 완전 숨김 복귀 | `AC-07` | `✅ PASS` | Chrome 158 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) + [`immersion.test.js`](../../../tests/immersion.test.js) Test 38 (양방향 `onChanged` 동기화·1인자 `storage.sync.set`·토스트·OFF 시 `opacity:0`/`none`/`cursor:none`·`GM_setValue`/`GM.setValue` 확인; [`tc-hp-09-popup-keep-nav.png`](./evidence/tc-hp-09-popup-keep-nav.png), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)) |
-| `TC-BD-07` | Boundary | 수동 `H` 키 숨김(`.disagall-ui-hidden-manual`) 시 `keepNavButtonsOnHide === true`여도 좌우 버튼까지 완전 숨김(전체화면 진입 → `H` 표시 → `H` 재숨김 2단계 전환 포함) | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
-| `TC-BD-08` | Boundary | 사진 1장 게시글(`.disagall-nav-btn.disabled`)에서 UI 숨김 시 버튼 완전 숨김(`opacity: 0`, `pointer-events: none`, `cursor: none`) 및 다중 사진 끝→처음 순환 유지 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
-| `TC-NG-04` | Negative | 네비 버튼 위 `mousemove`/연속 클릭 시 숨겨진 헤더·푸터 미복귀(사진/배경 이동 시에만 복귀) 및 느린 초기 `storage.sync.get`의 헤더 토글 덮어쓰기 차단 | `AC-07` | `⏳ Pending` | Step 12 구현 완료 · 공식 QA 대기 |
+| `TC-BD-07` | Boundary | 수동 `H` 키 숨김(`.disagall-ui-hidden-manual`) 시 `keepNavButtonsOnHide === true`여도 좌우 버튼까지 완전 숨김(전체화면 진입 → `H` 표시 → `H` 재숨김 2단계 전환 포함) | `AC-07` | `✅ PASS` | Chrome 158 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (수동 `H` `.disagall-ui-hidden-manual` 헤더/푸터/네비 `opacity:0`·`none`·`cursor:none`, `F` 전체화면/폴백 네비 `0.35` 유지 → `H` 1회 복원 → `H` 2회 완전 숨김 → `H` 3회 복원 확인; [`tc-bd-07-manual-h-full-hide.png`](./evidence/tc-bd-07-manual-h-full-hide.png), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)) |
+| `TC-BD-08` | Boundary | 사진 1장 게시글(`.disagall-nav-btn.disabled`)에서 UI 숨김 시 버튼 완전 숨김(`opacity: 0`, `pointer-events: none`, `cursor: none`) 및 다중 사진 끝→처음 순환 유지 | `AC-07` | `✅ PASS` | Chrome 158 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (1장 `.disabled`·`1 / 1`·`>2500ms` 유휴 시 `opacity:0`·`none`·`cursor:none`, 3장 순환 `1/3→2/3→3/3→1/3→3/3` 확인; [`tc-bd-08-single-image-hidden.png`](./evidence/tc-bd-08-single-image-hidden.png), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)) |
+| `TC-NG-04` | Negative | 네비 버튼 위 `mousemove`/연속 클릭 시 숨겨진 헤더·푸터 미복귀(사진/배경 이동 시에만 복귀) 및 느린 초기 `storage.sync.get`의 헤더 토글 덮어쓰기 차단 | `AC-07` | `✅ PASS` | Chrome 158 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`#disagall-next-btn`/자식 SVG `mouseMoved`·연속 클릭 `1/3→3/3` 유휴 유지, `#disagall-main-img` 이동 즉시 복귀, 실행 중 타이머 `mouseMoved` 반복 비리셋 만료, 지연 `get` 덮어쓰기 차단 및 콘솔 에러 `0건` 확인; [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)) |
 
 ---
 

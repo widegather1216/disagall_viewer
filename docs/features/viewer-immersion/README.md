@@ -1,7 +1,7 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: qa
+status: sign-off
 depends_on: [00_core_foundation, core-viewer]
 exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
@@ -10,9 +10,9 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🧪 QA Testing`
-- **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `18/21 (86%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **구현 진척도**: `[■■■■] 12/12` Steps
+- **QA 통과율**: `21/21 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -26,7 +26,7 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🗺️ 2. 계층별 구현 로드맵 (Layer-Chunked Roadmap)
 
-### 🚀 Active Iteration: UI 숨김 시 사진 넘김 버튼 유지 (`ADR-09` To-Be)
+### ✅ Completed Iteration: UI 숨김 시 사진 넘김 버튼 유지 (`ADR-09` As-Is)
 - [x] **Step 9 [Schema & Types / Config & State]**: `CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE`(`'keepNavButtonsOnHide'`), `state.keepNavButtonsOnHide`(기본 `true`), `state.elements.keepNavBtnEl` 정의 및 단위 테스트
   - 📂 구현: [`src/config.js :: CONFIG`](../../../src/config.js), [`src/state.js :: state`](../../../src/state.js) | 🧪 테스트: [`tests/immersion.test.js`](../../../tests/immersion.test.js) (`PASS` — Test 37)
 - [x] **Step 10 [Data Access & API / Storage Sync & Popup]**: `storage_sync.js` 4키 통합 로드·`persistKeepNavSetting()`(`chrome.storage.sync`/`GM_setValue`/`GM.setValue`)·`onChanged`/지연 `get` 가드, `popup.html` `#keep-nav-on-hide-toggle` 및 `popup.js` 양방향 동기화 구현 완료
@@ -68,11 +68,10 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `user-journey-tester` / `viewer-immersion` **Dimension A (Happy Path: `TC-HP-08`, `TC-HP-09`) QA 통과** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 유휴/전체화면 네비 `0.35`→호버 `1.0`/`64px`→클릭 `1/3→2/3→3/3` 비복귀, 팝업↔헤더 양방향 `onChanged` 동기화·1인자 `storage.sync.set`·OFF 시 `opacity:0`/`cursor:none`) 및 자동화 7개 스위트 전수 통과, 증적([`tc-hp-08-idle-keep-nav.png`](./evidence/tc-hp-08-idle-keep-nav.png), [`tc-hp-08-nav-hover.png`](./evidence/tc-hp-08-nav-hover.png), [`tc-hp-09-popup-keep-nav.png`](./evidence/tc-hp-09-popup-keep-nav.png), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)) 확보 (`18/21 PASS`, 미해결 티켓 `0건`)
-- **수정 및 검증 파일**: [`verification.md`](./verification.md), [`README.md`](./README.md), [`adr09-happy-path-qa.log`](./evidence/adr09-happy-path-qa.log)
+- **직전 완료 작업**: 2026-12-04 / `user-journey-tester` / `viewer-immersion` **Dimension B & C (Boundary & Negative: `TC-BD-07`, `TC-BD-08`, `TC-NG-04`) QA 통과 → `🟢 Sign-Off` 확정 (`21 / 21 Scenarios PASS (100%)`, 미해결 티켓 `0건`)** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 수동 `H` `.disagall-ui-hidden-manual` 완전 숨김 및 전체화면+`H` 2단계 전환, 1장 `.disabled` 완전 숨김 및 3장 순환 `1/3→2/3→3/3→1/3→3/3`, 네비/`<svg>` `mouseMoved`·연속 클릭 비복귀·실행 중 타이머 비리셋·지연 초기 `get` 덮어쓰기 차단) 및 `npm test` 7개 스위트 전수 통과, 증적([`tc-bd-07-manual-h-full-hide.png`](./evidence/tc-bd-07-manual-h-full-hide.png), [`tc-bd-08-single-image-hidden.png`](./evidence/tc-bd-08-single-image-hidden.png), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)) 확보
+- **수정 및 검증 파일**: [`verification.md`](./verification.md), [`README.md`](./README.md), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)
 - **표준 검증 실행 명령어**:
-  - `node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41, `immersion_e2e.test.js` 23/23) + Chrome 158 Headless CDP (`TC-HP-08`, `TC-HP-09` `PASS`)
+  - `node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41, `immersion_e2e.test.js` 23/23) + Chrome 158 Headless CDP (`TC-HP-08`~`TC-NG-04` 전수 `PASS`)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`user-journey-tester` Dimension B & C (Boundary & Negative QA) 차례** (`ADR-09` `TC-BD-07`, `TC-BD-08`, `TC-NG-04`):
-    - `"viewer-immersion 도메인 Boundary & Negative QA 검증 진행해줘"`로 [`verification.md`](./verification.md)의 잔여 3개 시나리오를 검증할 것.
+  - **`viewer-immersion` 도메인 `🟢 Sign-Off` 완료** — 다음 Active 도메인은 [`core-viewer`](../core-viewer/README.md) (`ADR-05` Step 5)이며, `"core-viewer 도메인 Step 5 개발 진행해줘"`로 진행할 수 있음.
   - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한 주의.

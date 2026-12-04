@@ -1,0 +1,27 @@
+=== [TC-BD-07] Manual H Full Hide & Fullscreen 2-Step H Chrome CDP Verification ===
+BD-07 initial: {"classes":["disagall-keep-nav-on-hide","active"],"counter":"1 / 3","headerOpacity":"1"}
+BD-07 after manual H: {"classes":["disagall-keep-nav-on-hide","active","disagall-ui-hidden","disagall-ui-hidden-manual"],"header":{"opacity":"0","pointerEvents":"none","cursor":"none"},"footer":{"opacity":"0","pointerEvents":"none","cursor":"none"},"prev":{"opacity":"0","pointerEvents":"none","cursor":"none"},"next":{"opacity":"0","pointerEvents":"none","cursor":"none"}}
+Saved screenshot: docs/features/viewer-immersion/evidence/tc-bd-07-manual-h-full-hide.png
+BD-07 after restore H: {"classes":["disagall-keep-nav-on-hide","active"],"headerOpacity":"1"}
+BD-07 after F fullscreen/fallback: {"classes":["disagall-keep-nav-on-hide","active","disagall-fullscreen","disagall-ui-hidden"],"fullscreenElId":null,"header":{"opacity":"0","pointerEvents":"none","cursor":"none"},"next":{"opacity":"0.35","pointerEvents":"auto","cursor":"pointer"}}
+BD-07 fullscreen H #1 (restore): {"classes":["disagall-keep-nav-on-hide","active","disagall-fullscreen"],"headerOpacity":"1"}
+BD-07 fullscreen H #2 (full hide): {"classes":["disagall-keep-nav-on-hide","active","disagall-fullscreen","disagall-ui-hidden","disagall-ui-hidden-manual"],"next":{"opacity":"0","pointerEvents":"none","cursor":"none"}}
+BD-07 fullscreen H #3 (restore): {"classes":["disagall-keep-nav-on-hide","active","disagall-fullscreen"],"headerOpacity":"1"}
+PASS: TC-BD-07
+=== [TC-BD-08] Single-Image .disabled Full Hide & Multi-Image Cyclic Navigation ===
+BD-08 single photo initial: {"keepNavClass":true,"prevDisabled":true,"nextDisabled":true,"counter":"1 / 1"}
+BD-08 single photo >2500ms idle: {"classes":["disagall-keep-nav-on-hide","active","disagall-idle"],"prev":{"opacity":"0","pointerEvents":"none","cursor":"none"},"next":{"opacity":"0","pointerEvents":"none","cursor":"none"}}
+Saved screenshot: docs/features/viewer-immersion/evidence/tc-bd-08-single-image-hidden.png
+BD-08 multi-image cyclic sequence: 1 / 3 -> 2 / 3 -> 3 / 3 -> 1 / 3 -> 3 / 3
+PASS: TC-BD-08
+=== [TC-NG-04] Nav Mousemove/Click Non-Wake, Running Timer Non-Reset & Slow Get Guard ===
+NG-04 elementFromPoint over SVG center: svg
+NG-04 after mouseMoved(btn+svg) & 2 clicks during idle: {"active":true,"idle":true,"headerOpacity":"0","footerOpacity":"0","counter":"3 / 3"}
+NG-04 after mouseMoved onto #disagall-main-img: {"idle":false,"headerOpacity":"1"}
+NG-04 running timer non-reset (repeated nav mouseMoved up to 2400ms): {"idleAt2750":true,"idleAfterTransition":true,"headerOpacity":"0"}
+NG-04 slow-get initial: {"pendingGets":1,"keepNavClass":true,"ariaPressed":"true"}
+NG-04 after #disagall-btn-keep-nav click (before delayed get): {"keepNavClass":false,"ariaPressed":"false"}
+NG-04 after delayed stale get({keepNavButtonsOnHide:true}): {"keepNavClass":false,"ariaPressed":"false"}
+PASS: TC-NG-04
+Console/Runtime errors: 0
+ALL CHROME HEADLESS CDP BOUNDARY & NEGATIVE SCENARIOS (TC-BD-07, TC-BD-08, TC-NG-04) PASSED!
