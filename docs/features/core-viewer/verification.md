@@ -2,8 +2,8 @@
 
 # 🧪 [core-viewer] Verification & Ticket Logs
 
-- **검증 상태**: `⏳ Pending` (`ADR-05` 신규 4개 시나리오 검증 대기 · Baseline `0건 OPEN DEFECT` · `0건 OPEN REFACTOR`)
-- **인수 조건 통과율**: `9 / 13 Scenarios PASS (69.2%)`
+- **검증 상태**: `🟢 PASS (ADR-05 13/13 100%)`
+- **인수 조건 통과율**: `13 / 13 Scenarios PASS (100%)`
 - **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
@@ -50,10 +50,10 @@
 | `TC-BD-02` | Boundary | 지연 로딩(`data-original`) 사진 사전 강제 로드 및 다운스케일 쿼리 제거 | `AC-01` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-bindcontextmenutracker-%EC%A7%80%EC%97%B0-%EB%A1%9C%EB%94%A9-%EC%9D%B4%EB%AF%B8%EC%A7%80-url-%EC%A0%80%EC%9E%A5%EC%9C%BC%EB%A1%9C-%EC%9A%B0%ED%81%B4%EB%A6%AD-%EB%8C%80%EC%83%81-%EC%9D%B8%EB%8D%B1%EC%8A%A4-%EB%A7%A4%EC%B9%AD-%EC%8B%A4%ED%8C%A8) |
 | `TC-NG-01` | Negative | 본문 사진 0장일 때 조기 리턴 및 알림 표시 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
 | `TC-NG-02` | Negative | 댓글창 디시콘, 사이드바 배너 등 비본문 이미지 오탐 배제 | `AC-01` | `PASS (Fixed in DEFECT-05)` | [`DEFECT-05`](#defect-05-%EC%8B%A4%EC%A0%9C-dc-dom%EC%97%90%EC%84%9C-extractpostimages-%EC%B5%9C%EC%99%B8%EA%B3%BD-%EB%9E%98%ED%8D%BC-%EC%9A%B0%EC%84%A0-%EB%B0%8F-%EB%AC%B4%EC%A0%9C%ED%95%9C-%ED%8F%B4%EB%B0%B1%EC%9C%BC%EB%A1%9C-%EC%82%AC%EC%9D%B4%EB%93%9C%EB%B0%94%EC%BA%A1%EC%B0%A8img-src-%EC%98%A4%EC%88%98%EC%A7%91) |
-| `TC-HP-06` | Happy | 사진 2장 이상에서 `navigate()`(`→`/`←`)로 마지막 사진(`N / N`) 도달 시 `.disagall-toast-compact`로 `"마지막 사진입니다 (N / N)"` `1400ms` 노출 후 자동 소멸 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
-| `TC-BD-03` | Boundary | 마지막 사진에서 다른 사진(`→` 1번 순환 / `←` 이전 사진) 이동 시 `'last-image'` 토스트 즉시 해제 및 기존 순환 이동 유지 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
-| `TC-BD-04` | Boundary | 사진 1장 게시글(`total === 1`) 탐색 및 마지막 사진 직접 우클릭 진입(`openViewer`) 시 마지막 사진 토스트 미노출 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
-| `TC-NG-03` | Negative | 마지막 사진에서 일반 토스트(개추/게시글 이동 등) 노출 직후 사진 이동 시 비-`'last-image'` 토스트 보존·`.disagall-toast-compact` 해제 및 `closeViewer()`·`!active` 정리 보장 | `AC-06` | `⏳ Pending` | `Step 7~8` 구현 후 검증 예정 |
+| `TC-HP-06` | Happy | 사진 2장 이상에서 `navigate()`(`→`/`←`)로 마지막 사진(`N / N`) 도달 시 `.disagall-toast-compact`로 `"마지막 사진입니다 (N / N)"` `1400ms` 노출 후 자동 소멸 | `AC-06` | `PASS` | ✅ Chrome 158 CDP 실측 (`1/3→2/3→3/3` & `←` 역순환·`.disagall-idle` 비복귀·`12px`/`5px 12px`/`16px`/`1400ms` 자동 소멸·에러 0건): [`tc-hp-06-last-image-compact-toast.png`](./evidence/tc-hp-06-last-image-compact-toast.png) · [`adr05-happy-path-qa.log`](./evidence/adr05-happy-path-qa.log) |
+| `TC-BD-03` | Boundary | 마지막 사진에서 다른 사진(`→` 1번 순환 / `←` 이전 사진) 이동 시 `'last-image'` 토스트 즉시 해제 및 기존 순환 이동 유지 | `AC-06` | `PASS` | ✅ Chrome 158 CDP 실측 (`3/3` 도달 후 `1400ms` 이내 `→` `1/3` 순환 및 `←` `3/3→2/3` 이탈 시 `.show`/`.disagall-toast-compact` 즉시 해제, 에러 0건): [`tc-bd-03-leave-last-image-dismiss.png`](./evidence/tc-bd-03-leave-last-image-dismiss.png) · [`adr05-boundary-negative-qa.log`](./evidence/adr05-boundary-negative-qa.log) |
+| `TC-BD-04` | Boundary | 사진 1장 게시글(`total === 1`) 탐색 및 마지막 사진 직접 우클릭 진입(`openViewer`) 시 마지막 사진 토스트 미노출 | `AC-06` | `PASS` | ✅ Chrome 158 CDP 실측 (`1/1` `←`/`→` 및 3장 `open_viewer(lastImgUrl)`·우클릭 폴백 `3/3` 진입 시 토스트 미노출, 에러 0건): [`adr05-boundary-negative-qa.log`](./evidence/adr05-boundary-negative-qa.log) |
+| `TC-NG-03` | Negative | 마지막 사진에서 일반 토스트(개추/게시글 이동 등) 노출 직후 사진 이동 시 비-`'last-image'` 토스트 보존·`.disagall-toast-compact` 해제 및 `closeViewer()`·`!active` 정리 보장 | `AC-06` | `PASS` | ✅ Chrome 158 CDP 실측 (`#disagall-btn-keep-nav`·`R` 키 일반 토스트 전환 시 `.disagall-toast-compact` 해제·이동 중 토스트 보존·`ESC` 정리·`!active` 방향키 무반응·에러 0건): [`tc-ng-03-preserve-other-toast.png`](./evidence/tc-ng-03-preserve-other-toast.png) · [`adr05-boundary-negative-qa.log`](./evidence/adr05-boundary-negative-qa.log) |
 
 ---
 
@@ -104,3 +104,8 @@
   - **수정 파일**: [`src/parser/image_parser.js :: collectImgUrlCandidates`](../../../src/parser/image_parser.js#L70-L84), [`src/controller/overlay_bindings.js :: bindPaddingSlider`](../../../src/controller/overlay_bindings.js#L48-L64), [`src/controller/viewer_controller.js :: closeViewer`](../../../src/controller/viewer_controller.js#L126-L148), [`tests/core_viewer.test.js`](../../../tests/core_viewer.test.js#L1046-L1051), [`#L1684-L1971`](../../../tests/core_viewer.test.js#L1684-L1971), [`spec.md`](./spec.md)
   - **원인 및 조치**: `image_parser.js` `collectImgUrlCandidates()`의 `if (img.dataset) { for (...) { if (...) } }` 3-depth 중첩을 `img.dataset?.[key]` 기반 2-depth 이하로 평탄화하고, `overlay_bindings.js#L51`을 `e?.target?.value ?? sliderEl.value` 가드로 일관화했으며, `viewer_controller.js` `closeViewer()` 내 중복 `cancelResizeRaf()` 2회 호출을 1회(선행 정리 구간)로 정리함. `tests/core_viewer.test.js`에 Test 12(`hasDcIconAttributes` 7종 조건, `getAnchorImageUrl` placeholder 복구 vs 비이미지/`javascript:` 앵커 무시, `img.dataset` `original`/`src`/`url` 및 `undefined` 안전성, `isNestedContainer` 중첩 `.write_div` 및 `.view_content_wrap > .write_div`/`.gallview_contents` 단일 스캔 검증)와 Test 8 `e.target` 누락 폴백 검증을 추가하고, `spec.md`의 `state.zoom` 스키마·`getEffectivePadding()` 피팅 공식·`EXCLUDED_CONTAINER_SELECTORS`(31종)·`DC_ICON_URL_SUBSTRINGS`(14종, `kcaptcha` 포함)를 실제 코드와 동기화함.
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/image_parser.js src/controller/overlay_bindings.js src/controller/viewer_controller.js tests/core_viewer.test.js` (`core_viewer` 12/12 포함 7개 전체 스위트 `PASS`), `check_wiki_health.py docs --sync` (`exit code 0`)
+
+### 🟢 [AUDIT-2026-12-04] `ADR-05` Step 5~8 및 `core-viewer` 도메인 전수 클린코드 감사 (`🟢 Audit Passed`)
+- **감사 일시 / 범위**: 2026-12-04 / `src/config.js`(26줄), `src/state.js`(61줄), `src/parser/image_parser.js`(191줄), `src/ui/overlay.js`(197줄), `src/ui/overlay_template.js`(123줄), `src/ui/zoom_pan.js`(176줄), `src/controller/image_loader.js`(172줄), `src/controller/overlay_bindings.js`(83줄), `src/controller/viewer_shortcuts.js`(83줄), `src/controller/viewer_controller.js`(271줄), `src/extension.js`(19줄), `src/userscript.js`(75줄), `background.js`(52줄), `content.css`(601줄), `tests/core_viewer.test.js`
+- **판정 결과**: **`🟢 Audit Passed`** (신규 `DEFECT` 0건 · 신규 `REFACTOR` 0건 · `🧪 QA Testing` 진입 승인)
+- **정적·동적 검증**: `node --check` 11개 파일 PASS · `npm test` 7개 전체 스위트(`core_viewer.test.js` 15/15 포함) PASS · 300줄 파일 상한/≤30줄 함수/≤2-depth 중첩/단방향 레이어 의존성/타이머·rAF 누수 방지/`spec.md`·`architecture.md`·번들 정합성 7대 매트릭스 전수 준수 확인.

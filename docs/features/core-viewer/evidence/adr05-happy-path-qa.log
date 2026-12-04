@@ -1,0 +1,13 @@
+=== [TC-HP-06] ADR-05 Last Image Compact Toast Chrome CDP Verification ===
+Browser: Chrome/158.0.8127.108
+Initial viewer open state (1/3, no toast): {"counter":"1 / 3","toastShow":false,"toastCompact":false}
+After 1st ArrowRight (2/3, no toast): {"counter":"2 / 3","toastShow":false,"toastCompact":false}
+After 2nd ArrowRight to 3/3 (computed styles at +300ms): {"counter":"3 / 3","text":"마지막 사진입니다 (3 / 3)","classes":["disagall-toast","disagall-toast-compact","show"],"fontSize":"12px","padding":"5px 12px","paddingTop":"5px","paddingRight":"12px","paddingBottom":"5px","paddingLeft":"12px","borderRadius":"16px","pointerEvents":"none","opacity":"1","visibility":"visible","backgroundColor":"rgba(15, 23, 42, 0.84)"}
+After 1400ms auto-dismiss: {"classes":["disagall-toast"],"elapsedMsApprox":true}
+Wrapped 3/3 -> 1/3, waiting for .disagall-idle (2500ms)...
+After ArrowLeft (1/3 -> 3/3) during .disagall-idle + screenshot: {"counter":"3 / 3","overlayIdle":true,"headerOpacity":"0","headerPE":"none","footerOpacity":"0","footerPE":"none","toastText":"마지막 사진입니다 (3 / 3)","toastClasses":["disagall-toast","disagall-toast-compact","show"],"toastFontSize":"12px","toastPadding":"5px 12px","toastBorderRadius":"16px","toastPointerEvents":"none","toastOpacity":"1","toastVisibility":"visible"}
+Reverse wrap 1400ms auto-dismiss verified: toast classes=["disagall-toast"]
+PASS: TC-HP-06
+Console/Runtime errors: 0
+Screenshot saved: docs/features/core-viewer/evidence/tc-hp-06-last-image-compact-toast.png
+ALL CHROME HEADLESS CDP HAPPY PATH SCENARIOS (TC-HP-06) PASSED!

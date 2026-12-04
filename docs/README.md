@@ -1,16 +1,16 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `clean-code-developer` — `core-viewer` Step 8 `ADR-05` Compact Toast, CSS, Build & Tests 완료 · `🧐 Auditing` 전환)
+> **최종 업데이트**: 2026-12-04 (by `user-journey-tester` — `core-viewer` `ADR-05` Dimension B & C 공식 QA `PASS` & **`🟢 Sign-Off` 확정 (`13/13 100%`)** · 전 5개 도메인 `100% Sign-Off`)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
-  - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
+  - [`core-viewer`](./features/core-viewer/README.md) (`🟢 Sign-Off` · [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🟢 Sign-Off` · [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `🧐 Auditing` (`core-viewer` `ADR-05` Step 5~8 구현 완료 · 클린코드 감사 대기)
-- **직전 완료 작업**: 2026-12-04 `core-viewer` Step 8 (`ADR-05` Compact Toast, CSS, Build & Tests) 완료 — `src/ui/overlay.js` `activeToastTag`·`showViewerToast(msg, duration, { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast.disagall-toast-compact` 스타일 추가, `tests/core_viewer.test.js` Test 15 추가, `npm run build`·7개 테스트 스위트 PASS 및 `spec.md`/`architecture.md` 위키 승격 완료
+- **현재 단계 (Stage)**: `🟢 Sign-Off` (`core-viewer` `ADR-05` 13/13 100% Sign-Off · 전 5개 도메인 100% `🟢 Sign-Off` 달성)
+- **직전 완료 작업**: 2026-12-04 `core-viewer` `ADR-05` Dimension B & C (`TC-BD-03`, `TC-BD-04`, `TC-NG-03`) 공식 QA 완료(`PASS`, `13/13 (100%)`, 미해결 티켓 `0건`, `🟢 Sign-Off`) — Chrome 158 Headless CDP 실측(`3/3` 이탈 즉시 해제·`1/1` 및 직접 진입 미노출·타 토스트 보존 및 `.disagall-toast-compact` 해제·`ESC` 정리/`!active` 무반응·에러 `0건`), 증적 3건 확보 및 `npm test` 7개 전체 스위트 PASS
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"core-viewer 도메인 클린코드 품질 감사 진행해줘"`
+  > `"신규 기능 기획하고 싶어"` (또는 `npm run pack`으로 웹스토어/Safari 배포 패키징 진행)
 
 ---
 
@@ -21,7 +21,7 @@
 | 도메인 | 상태 | 구현 | QA | 티켓 (`🚨D/🧐R`) | 빠른 이동 | 최근 작업 요약 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
-| [`core-viewer`](./features/core-viewer/README.md) | 🧐 Auditing | `[■■■■] 8/8` | `9/13 (69%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / clean-code-developer / core-viewer Step 8 (ADR-05... |
+| [`core-viewer`](./features/core-viewer/README.md) | 🟢 Sign-Off | `[■■■■] 8/8` | `13/13 (100%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / user-journey-tester / core-viewer ADR-05 Dimensio... |
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
@@ -66,6 +66,12 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-04]` `[user-journey-tester]` [`core-viewer`]**: `ADR-05` Dimension B & C (Boundary & Negative: `TC-BD-03`, `TC-BD-04`, `TC-NG-03`) 공식 QA **PASS** & **`🟢 Sign-Off` 확정 (`13/13 (100%)`, 미해결 티켓 `0건`, 전 5개 도메인 100% Sign-Off)** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, `3/3` 1400ms 이내 `→`/`←` 이탈 즉시 `.show`/`.disagall-toast-compact` 해제 및 순환 유지, `1/1` 및 마지막 사진 직접 `open_viewer`/우클릭 폴백 미노출, `#disagall-btn-keep-nav`·`R` 일반 토스트 `.disagall-toast-compact` 해제 및 이동 중 보존, `ESC` 전량 정리·`!active` 방향키 무반응) 및 `npm test` 7개 스위트 전수 통과, 증적 3건(`tc-bd-03-leave-last-image-dismiss.png`, `tc-ng-03-preserve-other-toast.png`, `adr05-boundary-negative-qa.log`) 확보.
+
+- **`[2026-12-04]` `[user-journey-tester]` [`core-viewer`]**: `ADR-05` Dimension A (Happy Path: `TC-HP-06`) 공식 QA **PASS** (`10/13 (76.9%)`, 미해결 티켓 `0건`) — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, `ArrowRight` `1/3→2/3→3/3` 및 `.disagall-idle` 중 `ArrowLeft` 역순환 `1/3→3/3` 시 `#disagall-toast.show.disagall-toast-compact` `"마지막 사진입니다 (3 / 3)"`·`12px`/`5px 12px`/`16px`/`pointer-events: none`/`opacity: 1`·헤더/푸터 `opacity: 0` 비복귀·`1400ms` 자동 소멸) 및 `npm test` 7개 스위트 전수 통과, 증적 2건(`tc-hp-06-last-image-compact-toast.png`, `adr05-happy-path-qa.log`) 확보.
+
+- **`[2026-12-04]` `[clean-code-auditor]` [`core-viewer`]**: `ADR-05` Step 5~8 및 전체 코어 도메인(13개 모듈 + `content.css` + `tests/core_viewer.test.js`) 클린코드 품질 감사 완료 — **`🟢 Audit Passed`**(신규 `REFACTOR`/`DEFECT` 0건) & **`🧪 QA Testing`** 전환 (`<= 271`줄·함수 `<= 30`줄·`<= 2`-depth·단방향 의존성·타이머/태그 가드·`spec.md`/번들 정합성 PASS, `node --check` 11개 파일·`npm test` 7개 스위트 전수 통과).
 
 - **`[2026-12-04]` `[clean-code-developer]` [`core-viewer`]**: `Step 8` (`ADR-05` Compact Toast, CSS, Build & Tests) 완료 & `🧐 Auditing` 전환 — `src/ui/overlay.js` `activeToastTag`·`showViewerToast(..., { compact, tag })`·`dismissViewerToast(onlyTag)` 확장, `content.css` `.disagall-toast.disagall-toast-compact` 추가, `tests/core_viewer.test.js` Test 15 추가 및 `spec.md`/`architecture.md` 위키 승격 완료 (`npm run build`·`core_viewer.test.js` 15/15·`npm test` 7개 스위트·`node --check` PASS).
 
