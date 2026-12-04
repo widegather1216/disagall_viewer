@@ -42,6 +42,7 @@ export function cacheOverlayElements() {
   state.elements.loaderEl = document.getElementById('disagall-loader');
   state.elements.toastEl = document.getElementById('disagall-toast');
   state.elements.recommendBtnEl = document.getElementById('disagall-btn-recommend');
+  state.elements.keepNavBtnEl = document.getElementById('disagall-btn-keep-nav');
   state.elements.fullscreenBtnEl = document.getElementById('disagall-btn-fullscreen');
 }
 
@@ -94,6 +95,24 @@ export function syncPaddingSliderUi() {
   const { sliderEl, sliderValEl } = state.elements;
   if (sliderEl) sliderEl.value = displayPadding;
   if (sliderValEl) sliderValEl.textContent = `${displayPadding}px`;
+}
+
+export function syncKeepNavUi() {
+  const { overlayEl } = state.elements;
+  const enabled = Boolean(state.keepNavButtonsOnHide);
+  if (overlayEl && overlayEl.classList) {
+    overlayEl.classList.toggle('disagall-keep-nav-on-hide', enabled);
+  }
+  const keepNavBtnEl = state.elements.keepNavBtnEl ||
+    (overlayEl && typeof document !== 'undefined' ? document.getElementById('disagall-btn-keep-nav') : null);
+  if (!keepNavBtnEl) return;
+  if (keepNavBtnEl.classList) keepNavBtnEl.classList.toggle('active', enabled);
+  if (typeof keepNavBtnEl.setAttribute === 'function') {
+    keepNavBtnEl.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+  }
+  keepNavBtnEl.title = enabled
+    ? 'UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)'
+    : 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐 (클릭하여 켜기)';
 }
 
 function applyFittedImageDimensions(mainImgEl, nw, nh, headerHeight, footerHeight) {

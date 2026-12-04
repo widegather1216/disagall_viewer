@@ -43,6 +43,13 @@ function buildHeaderRightHtml() {
           </svg>
           <span>개추</span>
         </button>
+        <button class="disagall-btn disagall-btn-keep-nav" id="disagall-btn-keep-nav" title="UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 3 12 9 6"></polyline>
+            <polyline points="15 6 21 12 15 18"></polyline>
+          </svg>
+          <span>넘김 유지</span>
+        </button>
         <button class="disagall-btn disagall-btn-fullscreen" id="disagall-btn-fullscreen" title="전체화면 전환 (단축키: F)" aria-pressed="false">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 3 21 3 21 9"></polyline>

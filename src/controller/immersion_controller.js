@@ -1,7 +1,7 @@
 // Immersion Mode & Idle Timer Controller for Disagall Viewer
 import { CONFIG } from '../config.js';
 import { state } from '../state.js';
-import { applyFittingAndPadding, showViewerToast } from '../ui/overlay.js';
+import { applyFittingAndPadding, showViewerToast, syncKeepNavUi } from '../ui/overlay.js';
 import {
   normalizePaddingValue, applyPaddingSetting, resetStorageSyncGuards,
   initStorageSync, markLocalKeepNavModified, persistKeepNavSetting,
@@ -70,14 +70,7 @@ function syncFittingIfUnzoomed() {
 }
 
 export function syncKeepNavOverlayState() {
-  const { overlayEl } = state.elements;
-  const enabled = Boolean(state.keepNavButtonsOnHide);
-  if (overlayEl?.classList) overlayEl.classList.toggle('disagall-keep-nav-on-hide', enabled);
-  const keepNavBtnEl = state.elements.keepNavBtnEl || (overlayEl && typeof document !== 'undefined' ? document.getElementById('disagall-btn-keep-nav') : null);
-  if (!keepNavBtnEl) return;
-  keepNavBtnEl.classList?.toggle('active', enabled);
-  if (typeof keepNavBtnEl.setAttribute === 'function') keepNavBtnEl.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-  keepNavBtnEl.title = enabled ? 'UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)' : 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐 (클릭하여 켜기)';
+  syncKeepNavUi();
 }
 
 export function showUi() {
