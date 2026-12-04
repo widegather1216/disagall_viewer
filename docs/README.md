@@ -1,16 +1,16 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-03 (by `interactive-feature-planner` — `core-viewer` `ADR-05` & `viewer-immersion` `ADR-09`)
+> **최종 업데이트**: 2026-12-04 (by `clean-code-developer` — `viewer-immersion` Step 11 완료)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) ([Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `📐 Planning` (`core-viewer` `ADR-05` Step 5~8 · `viewer-immersion` `ADR-09` Step 9~12 설계 완료)
-- **직전 완료 작업**: 2026-12-03 `core-viewer` **`ADR-05` (마지막 사진 도달 컴팩트 토스트 알림)** 스펙·아키텍처·검증 시나리오(`AC-06`, `TC-HP-06`, `TC-BD-03~04`, `TC-NG-03`) 기획 완료 (`navigate()` 도달 시 `"마지막 사진입니다 (N / N)"` `1400ms` 노출, 이탈 시 `'last-image'` 조건부 해제)
+- **현재 단계 (Stage)**: `🛠️ Implementing` (`viewer-immersion` `ADR-09` Step 11 완료 · Step 12 진행 대기 / `core-viewer` `ADR-05` Step 5 대기)
+- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **Step 11 (`ADR-09` Domain Service & State / Immersion & Fullscreen)** 완료 — `src/controller/immersion_controller.js`(290줄) `hideUi(isManual, { hideNav })`·`.disagall-ui-hidden-manual`/`.disagall-keep-nav-on-hide`·`toggleKeepNavOnHide()`·네비 버튼 `mousemove` 비복귀 가드, `fullscreen_controller.js`(296줄) `hideNav: false`, `overlay_bindings.js`·`viewer_controller.js` 버튼 바인딩/초기화 연동 및 `tests/immersion.test.js` Test 39 추가 (`npm run build`·`npm test` 7개 스위트·`node --check` PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"core-viewer 도메인 Step 5 개발 진행해줘"` 또는 `"viewer-immersion 도메인 Step 9 개발 진행해줘"`
+  > `"viewer-immersion 도메인 Step 12 개발 진행해줘"` (또는 `"core-viewer 도메인 Step 5 개발 진행해줘"`)
 
 ---
 
@@ -25,7 +25,7 @@
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 📐 Planning | `[□□□□] 0/4` | `16/21 (76%)` | `0 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-03 / interactive-feature-planner / viewer-immersion AD... |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🛠️ Implementing | `[■■■□] 3/4` | `16/21 (76%)` | `0 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-04 / clean-code-developer / viewer-immersion Step 11 (... |
 <!-- AUTO:PROGRESS_TABLE:END -->
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
@@ -67,6 +67,9 @@ flowchart LR
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
 
+- **`[2026-12-04]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 11` (`ADR-09` Immersion & Fullscreen) 완료 — `src/controller/immersion_controller.js`(290줄) `hideUi(isManual, { hideNav })`·`.disagall-ui-hidden-manual`/`.disagall-keep-nav-on-hide`·`syncKeepNavOverlayState()`·`toggleKeepNavOnHide()`·네비 버튼 `mousemove` 비복귀 가드, `fullscreen_controller.js`(296줄) `hideNav: false`, `overlay_bindings.js`·`viewer_controller.js` 버튼 바인딩·초기화 연동 및 `tests/immersion.test.js` Test 39 추가 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 39/39·`node --check` PASS).
+- **`[2026-12-04]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 10` (`ADR-09` Storage Sync & Popup) 완료 — `src/controller/storage_sync.js`(278줄) 4키 로드·`persistKeepNavSetting()`(`chrome.storage.sync`/`GM_setValue`/`GM.setValue`)·`markLocalKeepNavModified()`·`onChanged`/지연 `get` 가드, `popup.html` `#keep-nav-on-hide-toggle` 및 `popup.js` 양방향 동기화 구현과 `tests/immersion.test.js` Test 38 추가 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 38/38·`node --check` PASS).
+- **`[2026-12-03]` `[clean-code-developer]` [`viewer-immersion`]**: `Step 9` (`ADR-09` Config & State) 완료 — `src/config.js` `STORAGE_KEY_KEEP_NAV_ON_HIDE`(`'keepNavButtonsOnHide'`), `src/state.js` `keepNavButtonsOnHide`(`true`)·`elements.keepNavBtnEl`(`null`) 추가 및 `tests/immersion.test.js` Test 37/하니스 리셋 반영 (`npm run build`·`npm test` 7개 스위트·`immersion.test.js` 37/37·`node --check` PASS).
 - **`[2026-12-03]` `[interactive-feature-planner]` [`core-viewer`]**: `ADR-05` (마지막 사진 도달 컴팩트 토스트 알림) 기획 완료 — `navigate()`에서 `total >= 2 && currentIndex === total - 1 && isOverlayActive()` 도달 시 `.disagall-toast-compact`로 `"마지막 사진입니다 (N / N)"` `1400ms` 노출, 이탈 시 `dismissViewerToast('last-image')` 조건부 해제, 1장·직접 오픈 미노출 스펙(`Step 5~8`) 확정.
 - **`[2026-12-03]` `[interactive-feature-planner]` [`viewer-immersion`]**: `ADR-09` (UI 숨김 시 사진 넘김 버튼 유지 모드) 기획 완료 — 유휴(`.disagall-idle`)·전체화면(`.disagall-ui-hidden`) 반투명(`0.35`, 호버 `1.0`, `cursor: pointer`) 유지, 수동 `H`(`.disagall-ui-hidden-manual`)·1장(`.disabled`) 완전 숨김, 네비 위 `mousemove` 비복귀, 팝업(`#keep-nav-on-hide-toggle`)·헤더(`#disagall-btn-keep-nav`) 이중 토글 및 `keepNavButtonsOnHide`(기본 `true`) 4키 동기화 스펙(`Step 9~12`) 확정.
 - **`[2026-12-02]` `[release-packaging]` [웹스토어 반려 대응 v1.2.1]**: Chrome Web Store `Purple Potassium`(미사용 `activeTab` 권한) 반려 사유 해소 — `manifest.json` `permissions`에서 `activeTab` 제거(`contextMenus`, `storage`만 유지) 및 `v1.2.1` 버전 일괄 상향(`manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js`), `tests/module_import.test.js` 최소 권한 회귀 가드 추가 후 `npm run pack` 재패키징 완료.
