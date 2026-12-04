@@ -4,7 +4,7 @@ import { applyFittingAndPadding, syncPaddingSliderUi } from '../ui/overlay.js';
 import { consumeSuppressedBackdropClick } from '../ui/zoom_pan.js';
 import { triggerPostRecommend } from './recommend_controller.js';
 import { navigate } from './image_loader.js';
-import { resetIdleTimer, toggleFullscreen, normalizePaddingValue } from './immersion_controller.js';
+import { resetIdleTimer, toggleFullscreen, toggleKeepNavOnHide, normalizePaddingValue } from './immersion_controller.js';
 import {
   persistPaddingSetting,
   clearPaddingSaveTimer,
@@ -22,9 +22,11 @@ function bindStopPropagationClick(el, handler) {
 
 function bindOverlayButtons(onCloseViewer) {
   const { prevBtnEl, nextBtnEl, recommendBtnEl, fullscreenBtnEl } = state.elements;
+  const keepNavBtnEl = state.elements.keepNavBtnEl || (typeof document !== 'undefined' ? document.getElementById('disagall-btn-keep-nav') : null);
   const closeBtnEl = document.getElementById('disagall-close-btn');
   if (closeBtnEl) closeBtnEl.addEventListener('click', onCloseViewer);
   bindStopPropagationClick(recommendBtnEl, triggerPostRecommend);
+  bindStopPropagationClick(keepNavBtnEl, toggleKeepNavOnHide);
   bindStopPropagationClick(fullscreenBtnEl, toggleFullscreen);
   bindStopPropagationClick(prevBtnEl, () => navigate(-1));
   bindStopPropagationClick(nextBtnEl, () => navigate(1));

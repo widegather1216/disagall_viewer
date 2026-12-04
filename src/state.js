@@ -22,6 +22,7 @@ export const state = {
     toastEl: null,
     recommendBtnEl: null,
     fullscreenBtnEl: null,
+    keepNavBtnEl: null,
   },
 
   toastTimer: null,
@@ -39,6 +40,7 @@ export const state = {
   fullscreenFallbackTimer: null,
   autoHideUi: true,
   autoFullscreen: false,
+  keepNavButtonsOnHide: true,
   isUiHidden: false,
   isFullscreenMode: false,
   isFullscreenPaddingZero: false,

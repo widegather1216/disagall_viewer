@@ -12,11 +12,13 @@ let hasExternalSyncWriteSinceSelfWrite = false;
 let boundStorageOnChanged = null;
 let initialSettingsLoadSeq = 0;
 let hasLocalPaddingEditSinceLoad = false;
-let hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+let hasLocalKeepNavEditSinceLoad = false;
+let hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
 
 let syncCallbacks = {
   onAutoHideChange: () => {},
   onAutoFullscreenChange: () => {},
+  onKeepNavChange: (enabled) => { state.keepNavButtonsOnHide = Boolean(enabled); },
   onRetroactiveAutoFullscreen: () => {},
   isOverlayActive: () => {
     const { overlayEl } = state.elements;
@@ -54,22 +56,12 @@ export function applyPaddingSetting(padding, { refit = true } = {}) {
   return true;
 }
 
-export function markLocalPaddingModified() {
-  hasLocalPaddingEditSinceLoad = true;
-}
+export function markLocalPaddingModified() { hasLocalPaddingEditSinceLoad = true; }
+export function markLocalKeepNavModified() { hasLocalKeepNavEditSinceLoad = true; }
 
 function shouldSkipDuplicateSelfPaddingRecord(normalized) {
-  if (
-    confirmedSyncPadding === normalized &&
-    (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)
-  ) {
-    return true;
-  }
-  return (
-    !hasExternalSyncWriteSinceSelfWrite &&
-    pendingSelfPaddingWrites.length > 0 &&
-    pendingSelfPaddingWrites[pendingSelfPaddingWrites.length - 1].value === normalized
-  );
+  if (confirmedSyncPadding === normalized && (pendingSelfPaddingWrites.length === 0 || hasExternalSyncWriteSinceSelfWrite)) return true;
+  return !hasExternalSyncWriteSinceSelfWrite && pendingSelfPaddingWrites.length > 0 && pendingSelfPaddingWrites[pendingSelfPaddingWrites.length - 1].value === normalized;
 }
 
 export function recordSelfPaddingWrite(padding) {
@@ -85,36 +77,54 @@ export function recordSelfPaddingWrite(padding) {
   return entry;
 }
 
+function hasChromeSyncSet() {
+  return typeof chrome !== 'undefined' && typeof chrome.storage?.sync?.set === 'function';
+}
+
+function writeUserscriptValue(key, value, onReject) {
+  if (typeof GM_setValue === 'function') {
+    GM_setValue(key, value);
+    return;
+  }
+  if (typeof GM !== 'undefined' && typeof GM?.setValue === 'function') {
+    const ret = GM.setValue(key, value);
+    if (typeof ret?.then === 'function' && typeof ret?.catch === 'function') {
+      ret.catch(() => { if (onReject) onReject(); });
+    }
+  }
+}
+
 export function persistPaddingSetting() {
   const valueToSave = state.currentPadding;
   const normalized = normalizePaddingValue(valueToSave);
   let recordedEntry = null;
+  const rollbackEntry = () => {
+    if (recordedEntry) pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((e) => e !== recordedEntry);
+  };
   try {
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync && typeof chrome.storage.sync.set === 'function') {
+    if (hasChromeSyncSet()) {
       if (normalized !== null && !shouldSkipDuplicateSelfPaddingRecord(normalized)) {
         recordedEntry = recordSelfPaddingWrite(normalized);
       }
       chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_PADDING]: valueToSave });
       return;
     }
-    if (typeof GM_setValue === 'function') {
-      GM_setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
+    writeUserscriptValue(CONFIG.STORAGE_KEY_PADDING, valueToSave, rollbackEntry);
+  } catch (err) {
+    rollbackEntry();
+    // Non-fatal: Chrome extension context invalidated or storage write blocked
+  }
+}
+
+export function persistKeepNavSetting(value = state.keepNavButtonsOnHide) {
+  const valueToSave = Boolean(value);
+  try {
+    if (hasChromeSyncSet()) {
+      chrome.storage.sync.set({ [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE]: valueToSave });
       return;
     }
-    if (typeof GM !== 'undefined' && typeof GM?.setValue === 'function') {
-      const ret = GM.setValue(CONFIG.STORAGE_KEY_PADDING, valueToSave);
-      if (typeof ret?.then === 'function' && typeof ret?.catch === 'function') {
-        ret.catch(() => {
-          if (recordedEntry) {
-            pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
-          }
-        });
-      }
-    }
+    writeUserscriptValue(CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, valueToSave);
   } catch (err) {
-    if (recordedEntry) {
-      pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry !== recordedEntry);
-    }
     // Non-fatal: Chrome extension context invalidated or storage write blocked
   }
 }
@@ -134,33 +144,17 @@ export function schedulePaddingSave() {
   }, CONFIG.PADDING_SAVE_DEBOUNCE_MS);
 }
 
-export function flushPaddingSave() {
-  if (clearPaddingSaveTimer()) persistPaddingSetting();
-}
-
-export function resetStorageSyncGuards() {
-  clearPaddingSaveTimer();
-}
+export function flushPaddingSave() { if (clearPaddingSaveTimer()) persistPaddingSetting(); }
+export function resetStorageSyncGuards() { clearPaddingSaveTimer(); }
 
 function shouldApplyInitialPadding() {
-  return (
-    !hasOnChangedSync.padding &&
-    !hasLocalPaddingEditSinceLoad &&
-    !syncCallbacks.isSliderInteracting() &&
-    !isPaddingSavePending()
-  );
+  return !hasOnChangedSync.padding && !hasLocalPaddingEditSinceLoad && !syncCallbacks.isSliderInteracting() && !isPaddingSavePending();
 }
 
 function applyInitialAutoFullscreen(savedAutoFullscreen) {
   if (hasOnChangedSync.autoFullscreen || typeof savedAutoFullscreen !== 'boolean') return;
   state.autoFullscreen = savedAutoFullscreen;
-  if (
-    savedAutoFullscreen &&
-    syncCallbacks.isOverlayActive() &&
-    !state.isFullscreenMode &&
-    !syncCallbacks.isOverlayFullscreenElement() &&
-    !syncCallbacks.hasUserToggledFullscreenInSession()
-  ) {
+  if (savedAutoFullscreen && syncCallbacks.isOverlayActive() && !state.isFullscreenMode && !syncCallbacks.isOverlayFullscreenElement() && !syncCallbacks.hasUserToggledFullscreenInSession()) {
     syncCallbacks.onRetroactiveAutoFullscreen();
   }
 }
@@ -168,12 +162,7 @@ function applyInitialAutoFullscreen(savedAutoFullscreen) {
 function applyInitialSettingsResult(result) {
   if (!result) return;
   const initialNormalized = normalizePaddingValue(result[CONFIG.STORAGE_KEY_PADDING]);
-  if (
-    initialNormalized !== null &&
-    !hasOnChangedSync.padding &&
-    !hasLocalPaddingEditSinceLoad &&
-    pendingSelfPaddingWrites.length === 0
-  ) {
+  if (initialNormalized !== null && !hasOnChangedSync.padding && !hasLocalPaddingEditSinceLoad && pendingSelfPaddingWrites.length === 0) {
     confirmedSyncPadding = initialNormalized;
   }
   if (shouldApplyInitialPadding()) {
@@ -184,6 +173,10 @@ function applyInitialSettingsResult(result) {
     syncCallbacks.onAutoHideChange(savedAutoHide);
   }
   applyInitialAutoFullscreen(result[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN]);
+  const savedKeepNav = result[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE];
+  if (!hasOnChangedSync.keepNavButtonsOnHide && !hasLocalKeepNavEditSinceLoad && typeof savedKeepNav === 'boolean') {
+    syncCallbacks.onKeepNavChange(savedKeepNav);
+  }
 }
 
 function hasChromeSyncGet() {
@@ -194,12 +187,14 @@ const DEFAULT_SETTINGS = [
   [CONFIG.STORAGE_KEY_PADDING, CONFIG.DEFAULT_PADDING],
   [CONFIG.STORAGE_KEY_AUTO_HIDE_UI, true],
   [CONFIG.STORAGE_KEY_AUTO_FULLSCREEN, false],
+  [CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE, true],
 ];
 
 export function loadInitialSettings() {
   const seq = ++initialSettingsLoadSeq;
   hasLocalPaddingEditSinceLoad = false;
-  hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false };
+  hasLocalKeepNavEditSinceLoad = false;
+  hasOnChangedSync = { padding: false, autoHideUi: false, autoFullscreen: false, keepNavButtonsOnHide: false };
   pendingSelfPaddingWrites = [];
   confirmedSyncPadding = null;
   hasExternalSyncWriteSinceSelfWrite = false;
@@ -254,41 +249,30 @@ function handleSyncPaddingChange(paddingChange) {
   applyPaddingSetting(normalized);
 }
 
+function applyBooleanSyncChange(change, syncKey, callback) {
+  if (!change || typeof change.newValue !== 'boolean') return;
+  hasOnChangedSync[syncKey] = true;
+  callback(change.newValue);
+}
+
 function handleStorageSyncChanges(changes, areaName) {
   if (areaName !== 'sync' || !changes) return;
   handleSyncPaddingChange(changes[CONFIG.STORAGE_KEY_PADDING]);
-
-  const autoHideChange = changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI];
-  if (autoHideChange && typeof autoHideChange.newValue === 'boolean') {
-    hasOnChangedSync.autoHideUi = true;
-    syncCallbacks.onAutoHideChange(autoHideChange.newValue);
-  }
-  const autoFullscreenChange = changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN];
-  if (autoFullscreenChange && typeof autoFullscreenChange.newValue === 'boolean') {
-    hasOnChangedSync.autoFullscreen = true;
-    syncCallbacks.onAutoFullscreenChange(autoFullscreenChange.newValue);
-  }
+  applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_HIDE_UI], 'autoHideUi', (v) => syncCallbacks.onAutoHideChange(v));
+  applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_AUTO_FULLSCREEN], 'autoFullscreen', (v) => syncCallbacks.onAutoFullscreenChange(v));
+  applyBooleanSyncChange(changes[CONFIG.STORAGE_KEY_KEEP_NAV_ON_HIDE], 'keepNavButtonsOnHide', (v) => syncCallbacks.onKeepNavChange(v));
 }
 
 export function bindImmersionStorageListener() {
-  const storageEvents =
-    typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null;
-  if (
-    !storageEvents ||
-    boundStorageOnChanged === storageEvents ||
-    typeof storageEvents.addListener !== 'function'
-  ) {
-    return;
-  }
+  const storageEvents = typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.onChanged : null;
+  if (!storageEvents || boundStorageOnChanged === storageEvents || typeof storageEvents.addListener !== 'function') return;
 
   boundStorageOnChanged = storageEvents;
   storageEvents.addListener(handleStorageSyncChanges);
 }
 
 export function initStorageSync(callbacks) {
-  if (callbacks) {
-    setStorageSyncCallbacks(callbacks);
-  }
+  if (callbacks) setStorageSyncCallbacks(callbacks);
   loadInitialSettings();
   bindImmersionStorageListener();
 }

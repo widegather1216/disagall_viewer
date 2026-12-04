@@ -4,12 +4,14 @@ const STORAGE_KEYS = {
   PADDING: 'defaultPadding',
   AUTO_HIDE_UI: 'autoHideUi',
   AUTO_FULLSCREEN: 'autoFullscreen',
+  KEEP_NAV_ON_HIDE: 'keepNavButtonsOnHide',
 };
 
 const DEFAULT_SETTINGS = {
   [STORAGE_KEYS.PADDING]: 24,
   [STORAGE_KEYS.AUTO_HIDE_UI]: true,
   [STORAGE_KEYS.AUTO_FULLSCREEN]: false,
+  [STORAGE_KEYS.KEEP_NAV_ON_HIDE]: true,
 };
 
 const PADDING_MIN = 0;
@@ -31,11 +33,13 @@ function createPopupSyncState() {
       [STORAGE_KEYS.PADDING]: false,
       [STORAGE_KEYS.AUTO_HIDE_UI]: false,
       [STORAGE_KEYS.AUTO_FULLSCREEN]: false,
+      [STORAGE_KEYS.KEEP_NAV_ON_HIDE]: false,
     },
     onChangedApplied: {
       [STORAGE_KEYS.PADDING]: false,
       [STORAGE_KEYS.AUTO_HIDE_UI]: false,
       [STORAGE_KEYS.AUTO_FULLSCREEN]: false,
+      [STORAGE_KEYS.KEEP_NAV_ON_HIDE]: false,
     },
     hasPendingSliderSave() {
       return this.pendingSliderValue !== null;
@@ -108,7 +112,7 @@ function applyPaddingUi(slider, valDisplay, padding) {
 /**
  * Load settings from Chrome sync storage with fallback defaults.
  * @param {object} storage - chrome.storage.sync API instance
- * @param {object} [callbacks] - { onPaddingLoaded, onAutoHideLoaded, onAutoFullscreenLoaded }
+ * @param {object} [callbacks] - { onPaddingLoaded, onAutoHideLoaded, onAutoFullscreenLoaded, onKeepNavOnHideLoaded }
  */
 function loadSettings(storage, callbacks = {}) {
   if (!storage || typeof storage.get !== 'function') return;
@@ -130,6 +134,11 @@ function loadSettings(storage, callbacks = {}) {
     const autoFullscreen = result[STORAGE_KEYS.AUTO_FULLSCREEN];
     if (typeof callbacks.onAutoFullscreenLoaded === 'function' && typeof autoFullscreen === 'boolean') {
       callbacks.onAutoFullscreenLoaded(autoFullscreen);
+    }
+
+    const keepNavOnHide = result[STORAGE_KEYS.KEEP_NAV_ON_HIDE];
+    if (typeof callbacks.onKeepNavOnHideLoaded === 'function' && typeof keepNavOnHide === 'boolean') {
+      callbacks.onKeepNavOnHideLoaded(keepNavOnHide);
     }
   });
 }
@@ -167,6 +176,16 @@ function saveAutoFullscreen(storage, enabled, callback) {
 }
 
 /**
+ * Save Keep-Nav-On-Hide setting to Chrome sync storage.
+ * @param {object} storage - chrome.storage.sync API instance
+ * @param {boolean} enabled - Whether nav buttons stay visible when UI auto-hides or enters fullscreen
+ * @param {function} [callback] - Optional completion callback
+ */
+function saveKeepNavOnHide(storage, enabled, callback) {
+  saveBooleanSetting(storage, STORAGE_KEYS.KEEP_NAV_ON_HIDE, enabled, callback);
+}
+
+/**
  * Save default padding setting to Chrome sync storage.
  * @param {object} storage - chrome.storage.sync API instance
  * @param {number} padding - Padding value in pixels
@@ -182,10 +201,10 @@ function savePadding(storage, padding, callback) {
 /**
  * Load initial storage values into popup DOM elements without overwriting newer local or onChanged state.
  * @param {object|null} storageRef - chrome.storage.sync reference
- * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
+ * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle }
  * @param {object|null} [syncState] - Optional popup sync state
  */
-function applyInitialSettings(storageRef, { slider, valDisplay, autoHideToggle, autoFullscreenToggle }, syncState = null) {
+function applyInitialSettings(storageRef, { slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle }, syncState = null) {
   if (!storageRef) return;
 
   loadSettings(storageRef, {
@@ -206,6 +225,12 @@ function applyInitialSettings(storageRef, { slider, valDisplay, autoHideToggle, 
         return;
       }
       if (autoFullscreenToggle) autoFullscreenToggle.checked = autoFullscreen;
+    },
+    onKeepNavOnHideLoaded: (keepNavOnHide) => {
+      if (syncState && (syncState.dirty[STORAGE_KEYS.KEEP_NAV_ON_HIDE] || syncState.onChangedApplied[STORAGE_KEYS.KEEP_NAV_ON_HIDE])) {
+        return;
+      }
+      if (keepNavToggle) keepNavToggle.checked = keepNavOnHide;
     },
   });
 }
@@ -356,13 +381,13 @@ function bindPopupToggle(toggleEl, storageRef, saveFn = saveAutoHideUi, settingK
  * Apply validated chrome.storage.onChanged updates to popup DOM elements.
  * @param {object} changes - Storage change map
  * @param {string} areaName - Storage area name
- * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
+ * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle }
  * @param {object|null} [syncState] - Optional popup sync state for drag/pending echo deferral
  */
 function handleStorageChange(changes, areaName, elements, syncState = null) {
   if (areaName !== 'sync' || !changes || !elements) return;
 
-  const { slider, valDisplay, autoHideToggle, autoFullscreenToggle } = elements;
+  const { slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle } = elements;
   const autoHideChange = changes[STORAGE_KEYS.AUTO_HIDE_UI];
   if (autoHideChange && autoHideToggle && typeof autoHideChange.newValue === 'boolean') {
     if (syncState) syncState.onChangedApplied[STORAGE_KEYS.AUTO_HIDE_UI] = true;
@@ -373,6 +398,12 @@ function handleStorageChange(changes, areaName, elements, syncState = null) {
   if (autoFullscreenChange && autoFullscreenToggle && typeof autoFullscreenChange.newValue === 'boolean') {
     if (syncState) syncState.onChangedApplied[STORAGE_KEYS.AUTO_FULLSCREEN] = true;
     autoFullscreenToggle.checked = autoFullscreenChange.newValue;
+  }
+
+  const keepNavChange = changes[STORAGE_KEYS.KEEP_NAV_ON_HIDE];
+  if (keepNavChange && keepNavToggle && typeof keepNavChange.newValue === 'boolean') {
+    if (syncState) syncState.onChangedApplied[STORAGE_KEYS.KEEP_NAV_ON_HIDE] = true;
+    keepNavToggle.checked = keepNavChange.newValue;
   }
 
   const paddingChange = changes[STORAGE_KEYS.PADDING];
@@ -387,7 +418,7 @@ function handleStorageChange(changes, areaName, elements, syncState = null) {
 
 /**
  * Subscribe to chrome.storage.onChanged for external sync updates.
- * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle }
+ * @param {object} elements - { slider, valDisplay, autoHideToggle, autoFullscreenToggle, keepNavToggle }
  * @param {object|null} [storageEvents] - Optional chrome.storage.onChanged instance
  * @param {object|null} [syncState] - Optional popup sync state
  * @returns {function|null} Registered listener function or null
@@ -415,6 +446,7 @@ function initPopup(documentRef = (typeof document !== 'undefined' ? document : n
     valDisplay: documentRef.getElementById('padding-val'),
     autoHideToggle: documentRef.getElementById('auto-hide-ui-toggle'),
     autoFullscreenToggle: documentRef.getElementById('auto-fullscreen-toggle'),
+    keepNavToggle: documentRef.getElementById('keep-nav-on-hide-toggle'),
   };
   const windowRef = documentRef.defaultView || (typeof window !== 'undefined' ? window : null);
   const syncState = createPopupSyncState();
@@ -430,6 +462,7 @@ function initPopup(documentRef = (typeof document !== 'undefined' ? document : n
   );
   bindPopupToggle(elements.autoHideToggle, storageRef, saveAutoHideUi, STORAGE_KEYS.AUTO_HIDE_UI, syncState);
   bindPopupToggle(elements.autoFullscreenToggle, storageRef, saveAutoFullscreen, STORAGE_KEYS.AUTO_FULLSCREEN, syncState);
+  bindPopupToggle(elements.keepNavToggle, storageRef, saveKeepNavOnHide, STORAGE_KEYS.KEEP_NAV_ON_HIDE, syncState);
   bindPopupFlushLifecycle(documentRef, windowRef, flushPendingSave);
   bindStorageSync(elements, null, syncState);
 
@@ -455,6 +488,7 @@ if (typeof module !== 'undefined' && module.exports) {
     loadSettings,
     saveAutoHideUi,
     saveAutoFullscreen,
+    saveKeepNavOnHide,
     savePadding,
     bindPopupSlider,
     bindPopupToggle,

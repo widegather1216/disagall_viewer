@@ -61,7 +61,7 @@ function enterFullscreenVisualState() {
   if (state.isFullscreenMode && overlayEl.classList.contains('disagall-fullscreen')) {
     updateFullscreenButtonUi(true);
     syncPaddingSliderUi();
-    if (!uiHooks.isAnyUiHiddenClass(overlayEl)) uiHooks.hideUi(true);
+    if (!uiHooks.isAnyUiHiddenClass(overlayEl)) uiHooks.hideUi(true, { hideNav: false });
     return;
   }
   state.isFullscreenMode = true;
@@ -69,7 +69,7 @@ function enterFullscreenVisualState() {
   overlayEl.classList.add('disagall-fullscreen');
   updateFullscreenButtonUi(true);
   syncPaddingSliderUi();
-  uiHooks.hideUi(true);
+  uiHooks.hideUi(true, { hideNav: false });
 }
 
 function clearFullscreenVisualDom() {

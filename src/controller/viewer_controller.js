@@ -35,6 +35,7 @@ import {
   showUi,
   hideUi,
   resetIdleTimer,
+  syncKeepNavOverlayState,
   getFullscreenElement,
   exitFullscreenSafely,
   enterAutoFullscreenOnOpen,
@@ -49,6 +50,7 @@ export { KEY_ACTIONS, CODE_ACTIONS, handleKeyDown, handleGlobalViewerShortcut } 
 export { cancelPendingPostNavigation, clearAutoOpenPollTimer, navigatePost, checkAutoOpen } from './post_nav_controller.js';
 export {
   isOverlayActive, clearIdleTimer, showUi, hideUi, resetIdleTimer, toggleUiManual,
+  syncKeepNavOverlayState, applyKeepNavOnHideSetting, toggleKeepNavOnHide,
   getFullscreenElement, exitFullscreenSafely, toggleFullscreen, enterAutoFullscreenOnOpen,
   resetFullscreenState, normalizePaddingValue, applyPaddingSetting,
   applyAutoHideUiSetting, applyAutoFullscreenSetting, initImmersionSettings
@@ -66,6 +68,7 @@ export function createOverlay() {
   overlay.innerHTML = buildOverlayHtml();
   document.body.appendChild(overlay);
   cacheOverlayElements();
+  syncKeepNavOverlayState();
 
   const { overlayEl, mainImgEl, sliderEl } = state.elements;
   bindOverlayControls(closeViewer);
@@ -94,7 +97,7 @@ function activateOverlayDom(overlayEl) {
 
 function syncInitialViewerMode(overlayEl, wasActive) {
   if (state.autoFullscreen) {
-    hideUi(true);
+    hideUi(true, { hideNav: false });
     enterAutoFullscreenOnOpen();
     return;
   }
@@ -119,6 +122,7 @@ export function openViewer(targetSrc, isAuto = false) {
   if (!overlayEl) return;
   const targetIndex = findTargetImageIndex(targetSrc);
   const wasActive = activateOverlayDom(overlayEl);
+  syncKeepNavOverlayState();
   updateRecommendButtonUi();
   showImage(targetIndex);
   syncInitialViewerMode(overlayEl, wasActive);
