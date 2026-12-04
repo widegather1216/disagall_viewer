@@ -1,16 +1,16 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `release-packaging` — `v1.3.0` 패키징 완료 · `viewer-immersion` `ADR-09` 포함)
+> **최종 업데이트**: 2026-12-04 (by `clean-code-developer` — `core-viewer` Step 7 `ADR-05` Navigation Trigger 완료)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🟢 Sign-Off` · [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `🟢 Sign-Off` (`viewer-immersion` `ADR-09` `21/21 (100%)` · 미해결 티켓 `0건` / 다음 Active 도메인 `core-viewer` `ADR-05` Step 5 대기)
-- **직전 완료 작업**: 2026-12-04 **`v1.3.0` 버전 업 및 배포 패키징 완료** — `viewer-immersion` `ADR-09`(UI 숨김 시 사진 넘김 버튼 유지) 포함 `manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js` `v1.3.0` 일괄 상향, 개인정보처리방침(`keepNavButtonsOnHide`) 동기화, `npm run pack` 번들/Safari 리소스/`disagall_viewer.zip` 재패키징 및 `npm test` 7개 스위트 전수 통과
+- **현재 단계 (Stage)**: `🛠️ Implementing` (`core-viewer` `ADR-05` Step 7 완료 · Step 8 대기)
+- **직전 완료 작업**: 2026-12-04 `core-viewer` Step 7 (`ADR-05` Navigation Trigger) 완료 — `src/controller/image_loader.js` `notifyLastImageStatus()` 구현 및 `navigate()` 연동, `tests/core_viewer.test.js` Test 14 추가, `tests/immersion.test.js` Test 39.4 `1400ms` 토스트 타이머 공존 정렬, `npm run build` 및 `npm test` 7개 스위트 전수 통과
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"core-viewer 도메인 Step 5 개발 진행해줘"`
+  > `"core-viewer 도메인 Step 8 개발 진행해줘"`
 
 ---
 
@@ -21,7 +21,7 @@
 | 도메인 | 상태 | 구현 | QA | 티켓 (`🚨D/🧐R`) | 빠른 이동 | 최근 작업 요약 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
-| [`core-viewer`](./features/core-viewer/README.md) | 📐 Planning | `[■□□□] 1/4` | `9/13 (69%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-03 / interactive-feature-planner / core-viewer ADR-05... |
+| [`core-viewer`](./features/core-viewer/README.md) | 🛠️ Implementing | `[■■■□] 3/4` | `9/13 (69%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / clean-code-developer / core-viewer Step 7 (ADR-05... |
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
@@ -66,6 +66,10 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-04]` `[clean-code-developer]` [`core-viewer`]**: `Step 7` (`ADR-05` Navigation Trigger) 완료 — `src/controller/image_loader.js` `notifyLastImageStatus()` 마지막 사진 도달 토스트·이탈 시 `'last-image'` 해제 구현, `tests/core_viewer.test.js` Test 14 추가 및 `tests/immersion.test.js` Test 39.4 `1400ms` 토스트 타이머 공존 정렬 (`npm run build`·`core_viewer.test.js` 14/14·`npm test` 7개 스위트·`node --check` PASS).
+
+- **`[2026-12-04]` `[clean-code-developer]` [`core-viewer`]**: `Step 5` (`ADR-05` Config) 완료 — `src/config.js` `CONFIG.LAST_IMAGE_TOAST_DURATION`(`1400`ms) 상수 추가 및 `tests/core_viewer.test.js` Test 13 단위 검증 (`npm run build`·`core_viewer.test.js` 13/13·`npm test` 7개 스위트·`node --check` PASS).
 
 - **`[2026-12-04]` `[release-packaging]` [웹스토어 배포 v1.3.0]**: `viewer-immersion` `ADR-09`(`keepNavButtonsOnHide`) `🟢 Sign-Off` 반영 `v1.3.0` 마이너 버전 업(`manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js`), `PRIVACY_POLICY.md`/`privacy_policy.html`(`keepNavButtonsOnHide`) 및 위키 동기화, `npm run pack`으로 Chrome Web Store 업로드용 `disagall_viewer.zip`·Safari 리소스·유저스크립트 패키징 및 `npm test` 7개 스위트 PASS 완료.
 
