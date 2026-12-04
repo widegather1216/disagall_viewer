@@ -1094,7 +1094,7 @@ async function run() {
     console.log('✅ TC-BD-06 PASS: Built content.js Korean IME KeyF & range slider pass-through verified');
   }
 
-  // --- TC-BD-07: Fullscreen transition suppresses synthetic/jitter mousemove, wakes on real post-transition move ---
+  // --- TC-BD-06b: Fullscreen transition suppresses synthetic/jitter mousemove, wakes on real post-transition move ---
   {
     const timers = createFakeTimerEnv();
     const env = createDomEnvironment({ autoHideUi: true, autoFullscreen: false, defaultPadding: 24 });
@@ -1120,19 +1120,19 @@ async function run() {
     // Synthetic/transition mousemove within 1s guard must NOT flicker UI back on
     fakeNow += 400;
     overlay.dispatchEvent({ type: 'mousemove', screenX: 700, screenY: 100, clientX: 700, clientY: 100, movementX: 1, movementY: 0 });
-    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true, 'TC-BD-07: Transition mousemove must not re-show UI');
-    assert.strictEqual(timers.timers.size, 0, 'TC-BD-07: Transition mousemove must not start idle timer');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true, 'TC-BD-06b: Transition mousemove must not re-show UI');
+    assert.strictEqual(timers.timers.size, 0, 'TC-BD-06b: Transition mousemove must not start idle timer');
 
     // Stationary synthetic mousemove after guard expires must still stay hidden
     fakeNow += 800;
     overlay.dispatchEvent({ type: 'mousemove', screenX: 700, screenY: 100, clientX: 700, clientY: 100, movementX: 0, movementY: 0 });
-    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true, 'TC-BD-07: Stationary synthetic mousemove after guard must stay hidden');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true, 'TC-BD-06b: Stationary synthetic mousemove after guard must stay hidden');
 
     // Real mouse move after guard wakes UI normally
     overlay.dispatchEvent({ type: 'mousemove', screenX: 760, screenY: 140, clientX: 760, clientY: 140, movementX: 60, movementY: 40 });
-    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), false, 'TC-BD-07: Real mousemove after transition must wake UI');
-    assert.strictEqual(timers.timers.size, 1, 'TC-BD-07: Real mousemove must resume idle timer');
-    console.log('✅ TC-BD-07 PASS: Built content.js fullscreen transition UI flicker suppression & post-transition wake verified');
+    assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), false, 'TC-BD-06b: Real mousemove after transition must wake UI');
+    assert.strictEqual(timers.timers.size, 1, 'TC-BD-06b: Real mousemove must resume idle timer');
+    console.log('✅ TC-BD-06b PASS: Built content.js fullscreen transition UI flicker suppression & post-transition wake verified');
   }
 
   // --- TC-HP-07 (ADR-08): Fullscreen temporary 0px slider display, live unlock refit & persistence across exit/re-enter ---
@@ -1241,7 +1241,9 @@ async function run() {
     assert.strictEqual(overlay.classList.contains('disagall-idle'), true);
     assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false);
 
-    nextBtn.dispatchEvent({ type: 'click' });
+    let nextStopPropCalls = 0;
+    nextBtn.dispatchEvent({ type: 'click', stopPropagation: () => { nextStopPropCalls += 1; } });
+    assert.strictEqual(nextStopPropCalls, 1, 'TC-HP-08: Clicking #disagall-next-btn during idle must call stopPropagation()');
     assert.strictEqual(counter.textContent, '2 / 2', 'TC-HP-08: Clicking #disagall-next-btn during idle must move to 2 / 2');
     assert.strictEqual(overlay.classList.contains('active'), true, 'TC-HP-08: Clicking #disagall-next-btn must not close viewer');
     assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'TC-HP-08: Clicking #disagall-next-btn must not wake hidden header');
@@ -1254,7 +1256,8 @@ async function run() {
     assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
     assert.strictEqual(overlay.classList.contains('disagall-ui-hidden-manual'), false, 'TC-HP-08: Fullscreen hide must not set .disagall-ui-hidden-manual');
 
-    nextBtn.dispatchEvent({ type: 'click' });
+    nextBtn.dispatchEvent({ type: 'click', stopPropagation: () => { nextStopPropCalls += 1; } });
+    assert.strictEqual(nextStopPropCalls, 2, 'TC-HP-08: Clicking #disagall-next-btn in fullscreen must call stopPropagation()');
     assert.strictEqual(counter.textContent, '1 / 2', 'TC-HP-08: Clicking #disagall-next-btn in fullscreen must advance cyclically to 1 / 2');
     assert.strictEqual(overlay.classList.contains('active'), true);
     assert.strictEqual(overlay.classList.contains('disagall-ui-hidden'), true);
@@ -1269,6 +1272,53 @@ async function run() {
       'TC-HP-08: content.css must restore opacity: 1 on :hover'
     );
     console.log('✅ TC-HP-08 PASS: Default keepNavButtonsOnHide=true idle/fullscreen nav click, non-wake & CSS rules verified');
+  }
+
+  // --- spec.md §5 (ADR-09): Zoomed (> 1.0x) + .disagall-idle #disagall-next-btn click resets zoom & refits with hidden chrome ---
+  {
+    const timers = createFakeTimerEnv();
+    const env = createDomEnvironment({ autoHideUi: true, defaultPadding: 24, keepNavButtonsOnHide: true });
+    loadContentBundle(env, timers);
+
+    env.win.postMessage({ action: 'disagall_test_open' }, '*');
+    const overlay = env.doc.getElementById('disagall-viewer-overlay');
+    const header = overlay.querySelector('.disagall-header');
+    const footer = overlay.querySelector('.disagall-footer');
+    const stage = env.doc.getElementById('disagall-stage');
+    const mainImg = env.doc.getElementById('disagall-main-img');
+    const infoBadge = env.doc.getElementById('disagall-info-badge');
+    const nextBtn = env.doc.getElementById('disagall-next-btn');
+    const counter = env.doc.getElementById('disagall-counter');
+
+    header.offsetHeight = 52;
+    footer.offsetHeight = 38;
+    mainImg.naturalWidth = 1000;
+    mainImg.naturalHeight = 2000;
+    env.win.dispatchEvent({ type: 'resize' });
+    timers.advanceBy(20);
+    assert.strictEqual(mainImg.style.maxHeight, '662px');
+
+    mainImg.dispatchEvent({ type: 'dblclick' });
+    timers.advanceBy(20);
+    assert(infoBadge.textContent.includes('🔍 확대: 200%'), 'spec.md §5: dblclick must zoom image to 200%');
+    timers.advanceBy(2500);
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'spec.md §5: 2500ms idle must hide header/footer');
+    assert.strictEqual(mainImg.style.maxHeight, '662px', 'spec.md §5: Zoomed size must remain locked during idle hide');
+    assert.strictEqual(stage.style.paddingTop, '52px');
+
+    let nextStopPropCalls = 0;
+    nextBtn.dispatchEvent({ type: 'click', stopPropagation: () => { nextStopPropCalls += 1; } });
+    timers.advanceBy(20);
+    assert.strictEqual(nextStopPropCalls, 1, 'spec.md §5: #disagall-next-btn click must call stopPropagation()');
+    assert.strictEqual(counter.textContent, '2 / 2');
+    assert.strictEqual(mainImg.style.transform, 'translate(0px, 0px) scale(1)', 'spec.md §5: #disagall-next-btn click must reset zoom transform');
+    assert.strictEqual(overlay.classList.contains('disagall-idle'), true, 'spec.md §5: Header & footer must remain hidden (.disagall-idle)');
+    assert.strictEqual(stage.style.paddingTop, '0px', 'spec.md §5: Hidden state must refit with headerHeight=0');
+    assert.strictEqual(stage.style.paddingBottom, '0px', 'spec.md §5: Hidden state must refit with footerHeight=0');
+    assert.strictEqual(mainImg.style.maxHeight, '752px', 'spec.md §5: Hidden refit must expand to 800 - 48 = 752px');
+    assert.strictEqual(mainImg.style.maxWidth, '376px');
+    assert.strictEqual(infoBadge.textContent, '세로 사진 (1000x2000)', 'spec.md §5: Info badge must reset to image orientation label');
+    console.log('✅ spec.md §5 PASS: Idle + zoomed #disagall-next-btn click resets zoom & refits with hidden chrome');
   }
 
   // --- TC-HP-09 (ADR-09): Bidirectional sync between #disagall-btn-keep-nav & popup.js #keep-nav-on-hide-toggle ---

@@ -419,6 +419,7 @@ async function run() {
     const sliderNode = createMockDomNode('disagall-slider');
     const sliderValNode = createMockDomNode('disagall-slider-val');
     const mainImgNode = createMockDomNode('disagall-main-img');
+    const infoBadgeNode = createMockDomNode('disagall-info-badge');
     const fullscreenBtnNode = createMockDomNode('disagall-btn-fullscreen');
     const fullscreenLabelNode = createMockDomNode('disagall-fullscreen-label');
     fullscreenBtnNode.querySelector = (sel) => (sel === 'span' ? fullscreenLabelNode : null);
@@ -457,6 +458,7 @@ async function run() {
       'disagall-viewer-overlay': overlayNode,
       'disagall-stage': stageNode,
       'disagall-main-img': mainImgNode,
+      'disagall-info-badge': infoBadgeNode,
       'disagall-slider': sliderNode,
       'disagall-slider-val': sliderValNode,
       'disagall-prev-btn': prevBtnNode,
@@ -535,6 +537,7 @@ async function run() {
     state.elements.overlayEl = null;
     state.elements.stageEl = null;
     state.elements.mainImgEl = null;
+    state.elements.infoBadgeEl = null;
     state.elements.sliderEl = null;
     state.elements.sliderValEl = null;
     state.elements.prevBtnEl = null;
@@ -553,6 +556,7 @@ async function run() {
         footerNode,
         stageNode,
         mainImgNode,
+        infoBadgeNode,
         prevBtnNode,
         nextBtnNode,
         keepNavBtnNode,
@@ -572,6 +576,7 @@ async function run() {
       controller.clearIdleTimer();
       state.elements.overlayEl = null;
       state.elements.stageEl = null;
+      state.elements.infoBadgeEl = null;
       state.elements.prevBtnEl = null;
       state.elements.nextBtnEl = null;
       state.elements.fullscreenBtnEl = null;
@@ -591,6 +596,45 @@ async function run() {
       global.chrome = origChrome;
       global.GM_getValue = origGmGetValue;
       global.GM_setValue = origGmSetValue;
+    }
+  }
+
+  async function withMockPostImages(mockDocument, images, fn) {
+    const origQuerySelectorAll = mockDocument.querySelectorAll;
+    const origImage = global.Image;
+    let activeImgs = [];
+    const writeDiv = { querySelectorAll: () => activeImgs };
+    const makeBodyImg = ({ id, url, alt = id, naturalWidth = 1000, naturalHeight = 2000 }) => {
+      const img = createMockDomNode(id);
+      img.tagName = 'IMG';
+      img.src = url;
+      img.currentSrc = url;
+      img.alt = alt;
+      img.naturalWidth = naturalWidth;
+      img.naturalHeight = naturalHeight;
+      img.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
+      img.getAttribute = () => null;
+      return img;
+    };
+    const createdImgs = images.map(makeBodyImg);
+    activeImgs = [...createdImgs];
+    mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? activeImgs : [writeDiv]);
+    global.Image = class {
+      set src(val) {
+        this._src = val;
+        if (typeof this.onload === 'function') this.onload();
+      }
+      get src() { return this._src; }
+    };
+
+    try {
+      return await fn({
+        images: createdImgs,
+        setImages: (nextImgs) => { activeImgs = nextImgs; },
+      });
+    } finally {
+      mockDocument.querySelectorAll = origQuerySelectorAll;
+      global.Image = origImage;
     }
   }
 
@@ -1255,29 +1299,11 @@ async function run() {
     getFullscreenCalls,
     setRejectFullscreen,
   }) => {
-    // Prepare a body image in mockDocument for openViewer()
-    const origQuerySelectorAll = mockDocument.querySelectorAll;
-    const sampleBodyImg = createMockDomNode('sample-body-img');
-    sampleBodyImg.tagName = 'IMG';
-    sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=123';
-    sampleBodyImg.currentSrc = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=123';
-    sampleBodyImg.alt = 'sample';
-    sampleBodyImg.naturalWidth = 1000;
-    sampleBodyImg.naturalHeight = 2000;
-    const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-    sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-    sampleBodyImg.getAttribute = () => null;
-    mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-    const origImage = global.Image;
-    global.Image = class {
-      set src(val) {
-        this._src = val;
-        if (typeof this.onload === 'function') this.onload();
-      }
-      get src() { return this._src; }
-    };
-
-    try {
+    await withMockPostImages(mockDocument, [{
+      id: 'sample-body-img',
+      url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=123',
+      alt: 'sample',
+    }], async () => {
       mainImgNode.naturalWidth = 1000;
       mainImgNode.naturalHeight = 2000;
       state.currentPadding = 24;
@@ -1317,10 +1343,7 @@ async function run() {
       await Promise.resolve();
       assert.strictEqual(mockDocument.fullscreenElement, overlayNode, 'Pressing F in fallback must retry OS fullscreen');
       assert.strictEqual(state.isFullscreenMode, true);
-    } finally {
-      mockDocument.querySelectorAll = origQuerySelectorAll;
-      global.Image = origImage;
-    }
+    });
   });
   console.log('✅ Test 25: autoFullscreen on openViewer (OS allowed + rejected fallback) & closeViewer cleanup verified');
 
@@ -1400,27 +1423,6 @@ async function run() {
     toastNode,
     mockDocument,
   }) => {
-    const origQuerySelectorAll = mockDocument.querySelectorAll;
-    const sampleBodyImg = createMockDomNode('defect01-body-img');
-    sampleBodyImg.tagName = 'IMG';
-    sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=456';
-    sampleBodyImg.currentSrc = sampleBodyImg.src;
-    sampleBodyImg.alt = 'defect01';
-    sampleBodyImg.naturalWidth = 1000;
-    sampleBodyImg.naturalHeight = 2000;
-    const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-    sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-    sampleBodyImg.getAttribute = () => null;
-    mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-    const origImage = global.Image;
-    global.Image = class {
-      set src(val) {
-        this._src = val;
-        if (typeof this.onload === 'function') this.onload();
-      }
-      get src() { return this._src; }
-    };
-
     const createDeferred = () => {
       let resolve;
       let reject;
@@ -1431,7 +1433,11 @@ async function run() {
       return { promise, resolve, reject };
     };
 
-    try {
+    await withMockPostImages(mockDocument, [{
+      id: 'defect01-body-img',
+      url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=456',
+      alt: 'defect01',
+    }], async () => {
       mainImgNode.naturalWidth = 1000;
       mainImgNode.naturalHeight = 2000;
       controller.initViewerBase();
@@ -1608,10 +1614,7 @@ async function run() {
       assert.strictEqual(state.isFullscreenMode, true);
       assert.strictEqual(toastNode.textContent, '', 'Case F: P2 reject when already fullscreen must NOT show fallback toast');
       controller.closeViewer();
-    } finally {
-      mockDocument.querySelectorAll = origQuerySelectorAll;
-      global.Image = origImage;
-    }
+    });
   });
   console.log('✅ Test 27: DEFECT-01 async fullscreen Promise vs closeViewer/openViewer & rapid toggle races verified');
 
@@ -1716,28 +1719,11 @@ async function run() {
       sliderValNode,
       mockDocument,
     }) => {
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const sampleBodyImg = createMockDomNode('defect03-body-img');
-      sampleBodyImg.tagName = 'IMG';
-      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=789';
-      sampleBodyImg.currentSrc = sampleBodyImg.src;
-      sampleBodyImg.alt = 'defect03';
-      sampleBodyImg.naturalWidth = 1000;
-      sampleBodyImg.naturalHeight = 2000;
-      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      sampleBodyImg.getAttribute = () => null;
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-      const origImage = global.Image;
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
-      try {
+      await withMockPostImages(mockDocument, [{
+        id: 'defect03-body-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=789',
+        alt: 'defect03',
+      }], async () => {
         mainImgNode.naturalWidth = 1000;
         mainImgNode.naturalHeight = 2000;
 
@@ -1927,10 +1913,7 @@ async function run() {
         controller.initImmersionSettings();
         assert.strictEqual(state.currentPadding, 100, 'GM_getValue > 100 must clamp to 100');
         global.chrome = savedChrome;
-      } finally {
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+      });
     });
   });
   console.log('✅ Test 29: DEFECT-03 defaultPadding live sync, guards & async storage race defense verified');
@@ -1945,32 +1928,16 @@ async function run() {
       mockDocument,
     }) => {
       const origDateNow = Date.now;
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const origImage = global.Image;
       let fakeNow = 100000;
       Date.now = () => fakeNow;
 
-      const sampleBodyImg = createMockDomNode('fs-guard-body-img');
-      sampleBodyImg.tagName = 'IMG';
-      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=999';
-      sampleBodyImg.currentSrc = sampleBodyImg.src;
-      sampleBodyImg.alt = 'fs-guard';
-      sampleBodyImg.naturalWidth = 1000;
-      sampleBodyImg.naturalHeight = 2000;
-      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      sampleBodyImg.getAttribute = () => null;
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
-      try {
-        mainImgNode.naturalWidth = 1000;
+      await withMockPostImages(mockDocument, [{
+        id: 'fs-guard-body-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=999',
+        alt: 'fs-guard',
+      }], async () => {
+        try {
+          mainImgNode.naturalWidth = 1000;
         mainImgNode.naturalHeight = 2000;
         controller.initViewerBase();
         controller.createOverlay();
@@ -2023,11 +1990,10 @@ async function run() {
         controller.handleKeyDown({ key: 'h', preventDefault() {}, stopPropagation() {} });
         assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false, 'Manual H must still wake UI immediately even during transition guard');
         assert.strictEqual(timers.count, 1);
-      } finally {
-        Date.now = origDateNow;
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+        } finally {
+          Date.now = origDateNow;
+        }
+      });
     });
   });
   console.log('✅ Test 30: Fullscreen transition mousemove guard, stationary event defense & autoFullscreen no-flash verified');
@@ -2236,28 +2202,11 @@ async function run() {
       toastNode,
       mockDocument,
     }) => {
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const origImage = global.Image;
-      const sampleBodyImg = createMockDomNode('defect04-body-img');
-      sampleBodyImg.tagName = 'IMG';
-      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=404';
-      sampleBodyImg.currentSrc = sampleBodyImg.src;
-      sampleBodyImg.alt = 'defect04';
-      sampleBodyImg.naturalWidth = 1000;
-      sampleBodyImg.naturalHeight = 2000;
-      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      sampleBodyImg.getAttribute = () => null;
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
-      try {
+      await withMockPostImages(mockDocument, [{
+        id: 'defect04-body-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=404',
+        alt: 'defect04',
+      }], async () => {
         controller.initViewerBase();
         controller.createOverlay();
         overlayNode.classList.add('active');
@@ -2439,10 +2388,7 @@ async function run() {
 
         overlayNode.requestFullscreen = origReqFs;
         mockDocument.exitFullscreen = origExitFs;
-      } finally {
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+      });
     });
   });
   console.log('✅ Test 33: DEFECT-04 Safari WebKit non-Promise Fullscreen API, exit failure & 300ms timeout verified');
@@ -2727,27 +2673,6 @@ async function run() {
       mockWindow,
     }) => {
       const immersionCtrl = await import('../src/controller/immersion_controller.js');
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const origImage = global.Image;
-      const sampleBodyImg = createMockDomNode('defect06-body-img');
-      sampleBodyImg.tagName = 'IMG';
-      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=606';
-      sampleBodyImg.currentSrc = sampleBodyImg.src;
-      sampleBodyImg.alt = 'defect06';
-      sampleBodyImg.naturalWidth = 1000;
-      sampleBodyImg.naturalHeight = 2000;
-      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      sampleBodyImg.getAttribute = () => null;
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
       const runDebounceTask = () => {
         const task = timers.getAll().find((t) => t.delay === CONFIG.PADDING_SAVE_DEBOUNCE_MS);
         assert(task, 'Expected a pending 250ms padding debounce timer');
@@ -2755,7 +2680,11 @@ async function run() {
         task.cb();
       };
 
-      try {
+      await withMockPostImages(mockDocument, [{
+        id: 'defect06-body-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=606',
+        alt: 'defect06',
+      }], async () => {
         let onChangedListener = null;
         const syncWrites = [];
         global.chrome = {
@@ -2899,10 +2828,7 @@ async function run() {
         immersionCtrl.bindImmersionEvents(overlayNode, sliderNode);
         mockWindow.addEventListener = origWinAdd;
         assert.strictEqual(winAddCount, 0, 'Case 3: repeated bindImmersionEvents must not add duplicate window listeners');
-      } finally {
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+      });
     });
   });
   console.log('✅ Test 35: DEFECT-06 orphan self-echo suppression, closeViewer() echo preservation & touchcancel/window release verified');
@@ -2917,28 +2843,11 @@ async function run() {
       sliderValNode,
       mockDocument,
     }) => {
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const origImage = global.Image;
-      const sampleBodyImg = createMockDomNode('refactor05-body-img');
-      sampleBodyImg.tagName = 'IMG';
-      sampleBodyImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=707';
-      sampleBodyImg.currentSrc = sampleBodyImg.src;
-      sampleBodyImg.alt = 'refactor05';
-      sampleBodyImg.naturalWidth = 1000;
-      sampleBodyImg.naturalHeight = 2000;
-      const writeDiv = { querySelectorAll: () => [sampleBodyImg] };
-      sampleBodyImg.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      sampleBodyImg.getAttribute = () => null;
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? [sampleBodyImg] : [writeDiv]);
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
-      try {
+      await withMockPostImages(mockDocument, [{
+        id: 'refactor05-body-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=707',
+        alt: 'refactor05',
+      }], async () => {
         mainImgNode.naturalWidth = 1000;
         mainImgNode.naturalHeight = 2000;
         let onChangedListener = null;
@@ -3021,10 +2930,7 @@ async function run() {
 
         controller.closeViewer();
         timers.clearAll();
-      } finally {
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+      });
     });
   });
   console.log('✅ Test 36: REFACTOR-05 ADR-08 fullscreen external onChanged isLockedZero true/false branches verified');
@@ -3399,7 +3305,6 @@ async function run() {
       controller,
       overlayNode,
       headerNode,
-      stageNode,
       mainImgNode,
       prevBtnNode,
       nextBtnNode,
@@ -3407,35 +3312,11 @@ async function run() {
       toastNode,
       mockDocument,
     }) => {
-      const origQuerySelectorAll = mockDocument.querySelectorAll;
-      const origImage = global.Image;
-      const makeBodyImg = (id, url) => {
-        const img = createMockDomNode(id);
-        img.tagName = 'IMG';
-        img.src = url;
-        img.currentSrc = url;
-        img.alt = id;
-        img.naturalWidth = 1000;
-        img.naturalHeight = 2000;
-        img.getAttribute = () => null;
-        return img;
-      };
-      const img1 = makeBodyImg('step11-img-1', 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=101');
-      const img2 = makeBodyImg('step11-img-2', 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=102');
-      let bodyImgs = [img1, img2];
-      const writeDiv = { querySelectorAll: () => bodyImgs };
-      img1.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      img2.closest = (sel) => (sel.includes('.write_div') ? writeDiv : null);
-      mockDocument.querySelectorAll = (sel) => (sel.endsWith('img') ? bodyImgs : [writeDiv]);
-      global.Image = class {
-        set src(val) {
-          this._src = val;
-          if (typeof this.onload === 'function') this.onload();
-        }
-        get src() { return this._src; }
-      };
-
-      const savedKeepNavCalls = [];
+      await withMockPostImages(mockDocument, [
+        { id: 'step11-img-1', url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=101' },
+        { id: 'step11-img-2', url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=102' },
+      ], async ({ images, setImages }) => {
+        const savedKeepNavCalls = [];
       let pendingGetCb = null;
       let onChangedListener = null;
       global.chrome = {
@@ -3453,9 +3334,8 @@ async function run() {
         },
       };
 
-      try {
-        mainImgNode.naturalWidth = 1000;
-        mainImgNode.naturalHeight = 2000;
+      mainImgNode.naturalWidth = 1000;
+      mainImgNode.naturalHeight = 2000;
 
         // Inactive guard
         assert.strictEqual(controller.toggleKeepNavOnHide(), false, 'toggleKeepNavOnHide must return false when overlay is inactive');
@@ -3646,7 +3526,7 @@ async function run() {
         // Exception (3): Single image (.disagall-nav-btn.disabled) wakes UI on nav mousemove even when keepNavButtonsOnHide === true
         controller.closeViewer();
         state.keepNavButtonsOnHide = true;
-        bodyImgs = [img1];
+        setImages([images[0]]);
         controller.openViewer();
         assert.strictEqual(nextBtnNode.classList.contains('disabled'), true);
         controller.hideUi(false);
@@ -3656,10 +3536,7 @@ async function run() {
 
         timers.clearAll();
         controller.closeViewer();
-      } finally {
-        mockDocument.querySelectorAll = origQuerySelectorAll;
-        global.Image = origImage;
-      }
+      });
     });
   });
   console.log('✅ Test 39: ADR-09 Step 11 hideUi({hideNav}), fullscreen 2-step H, keepNav toggle/sync, nav mousemove guard & GOTCHA-01 verified');
@@ -3734,6 +3611,368 @@ async function run() {
     );
   }
   console.log('✅ Test 40: ADR-09 Step 12 #disagall-btn-keep-nav markup, syncKeepNavUi(), content.css & built userscript CSS verified');
+
+  // 41. REFACTOR-08: Coverage gaps & REFACTOR-06/REFACTOR-07 regressions
+  // (1) popup.js line cap <= 300 & parsePaddingValue removal
+  {
+    const popupLineCount = fs.readFileSync(path.join(__dirname, '../popup.js'), 'utf8').trimEnd().split('\n').length;
+    assert(popupLineCount <= 300, `popup.js must stay <= 300 lines (actual: ${popupLineCount})`);
+    assert.strictEqual(popup.parsePaddingValue, undefined, 'popup.parsePaddingValue must be removed (REFACTOR-06)');
+  }
+
+  // (2) overlay.js syncKeepNavUi() null overlayEl guard & keepNavBtnEl === null getElementById fallback
+  {
+    const overlayMod = await import('../src/ui/overlay.js');
+    await withControllerHarness(async ({ overlayNode, keepNavBtnNode }) => {
+      state.elements.overlayEl = null;
+      state.elements.keepNavBtnEl = null;
+      state.keepNavButtonsOnHide = false;
+      assert.doesNotThrow(() => overlayMod.syncKeepNavUi(), 'syncKeepNavUi must safely handle overlayEl === null');
+
+      state.elements.overlayEl = overlayNode;
+      state.elements.keepNavBtnEl = null;
+      state.keepNavButtonsOnHide = false;
+      overlayMod.syncKeepNavUi();
+      assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), false);
+      assert.strictEqual(keepNavBtnNode.classList.contains('active'), false, 'getElementById fallback must sync .active to false');
+      assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'false');
+      assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 꺼짐 (클릭하여 켜기)');
+
+      state.keepNavButtonsOnHide = true;
+      overlayMod.syncKeepNavUi();
+      assert.strictEqual(overlayNode.classList.contains('disagall-keep-nav-on-hide'), true);
+      assert.strictEqual(keepNavBtnNode.classList.contains('active'), true, 'getElementById fallback must sync .active to true');
+      assert.strictEqual(keepNavBtnNode.getAttribute('aria-pressed'), 'true');
+      assert.strictEqual(keepNavBtnNode.title, 'UI 숨김 시 사진 넘김 버튼 유지 켜짐 (클릭하여 끄기)');
+    });
+  }
+
+  // (3) spec.md §5 / REFACTOR-07: Zoom > 1.0 locks image dimensions & infoBadge across slider input/change and resize rAF, then applies new padding on 1.0x reset
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      mainImgNode,
+      infoBadgeNode,
+      sliderNode,
+      sliderValNode,
+      mockDocument,
+      mockWindow,
+    }) => {
+      const rafCallbacks = new Map();
+      let nextRafId = 1;
+      global.requestAnimationFrame = (cb) => {
+        const id = nextRafId++;
+        rafCallbacks.set(id, cb);
+        return id;
+      };
+      global.cancelAnimationFrame = (id) => { rafCallbacks.delete(id); };
+      const flushRaf = () => {
+        while (rafCallbacks.size > 0) {
+          const batch = Array.from(rafCallbacks.entries());
+          rafCallbacks.clear();
+          batch.forEach(([, cb]) => cb());
+        }
+      };
+
+      await withMockPostImages(mockDocument, [{
+        id: 'refactor07-zoom-lock-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=801',
+        alt: 'zoom-lock',
+      }], async () => {
+        controller.initViewerBase();
+        controller.openViewer();
+        mainImgNode.naturalWidth = 1000;
+        mainImgNode.naturalHeight = 2000;
+        controller.applyPaddingSetting(24);
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px');
+        assert.strictEqual(infoBadgeNode.textContent, '세로 사진 (1000x2000)');
+
+        // Zoom in to 2.0x via dblclick
+        mainImgNode.dispatchEvent('dblclick', { preventDefault() {} });
+        flushRaf();
+        assert.strictEqual(state.zoom.scale, 2.0);
+        assert(infoBadgeNode.textContent.includes('🔍 확대: 200%'), 'dblclick must display zoom percentage in #disagall-info-badge');
+
+        // Slider input & change while zoomed -> updates state & slider label, keeps image size locked and preserves zoom badge
+        sliderNode.value = '60';
+        sliderNode.dispatchEvent('input', { target: { value: '60' } });
+        sliderNode.dispatchEvent('change', { target: { value: '60' } });
+        flushRaf();
+        assert.strictEqual(state.currentPadding, 60);
+        assert.strictEqual(sliderValNode.textContent, '60px');
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px', 'Slider input/change while zoomed must NOT resize image');
+        assert(infoBadgeNode.textContent.includes('🔍 확대: 200%'), 'Slider input/change while zoomed must NOT overwrite #disagall-info-badge');
+
+        // Window resize rAF while zoomed -> keeps image size locked and preserves zoom badge
+        mockWindow.dispatchEvent('resize');
+        flushRaf();
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px', 'Resize rAF while zoomed must NOT resize image');
+        assert(infoBadgeNode.textContent.includes('🔍 확대: 200%'), 'Resize rAF while zoomed must NOT overwrite #disagall-info-badge');
+
+        // Reset zoom to 1.0x -> immediately applies new 60px padding (800 - 52 - 38 - 120 = 590px)
+        mainImgNode.dispatchEvent('dblclick', { preventDefault() {} });
+        flushRaf();
+        assert.strictEqual(state.zoom.scale, 1.0);
+        assert.strictEqual(mainImgNode.style.maxHeight, '590px', 'Returning to 1.0x must immediately refit using updated 60px padding');
+        assert.strictEqual(infoBadgeNode.textContent, '세로 사진 (1000x2000)');
+
+        timers.clearAll();
+        controller.closeViewer();
+      });
+    });
+  });
+
+  // (4) fullscreen_controller.js / REFACTOR-07: webkitExitFullscreen + webkitfullscreenerror recovery & fallback fullscreenerror resilience
+  await withFakeTimers(async (timers) => {
+    await withControllerHarness(async ({
+      controller,
+      overlayNode,
+      mainImgNode,
+      mockDocument,
+    }) => {
+      await withMockPostImages(mockDocument, [{
+        id: 'refactor07-fs-err-img',
+        url: 'https://dcimg7.dcinside.co.kr/viewimage.php?id=hit&no=802',
+        alt: 'fs-err',
+      }], async () => {
+        controller.initViewerBase();
+        controller.openViewer();
+        mainImgNode.naturalWidth = 1000;
+        mainImgNode.naturalHeight = 2000;
+        controller.applyPaddingSetting(24);
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px');
+
+        const origReqFs = overlayNode.requestFullscreen;
+        const origExitFs = mockDocument.exitFullscreen;
+
+        // 4a. WebKit exit error recovery: webkitExitFullscreen() -> webkitfullscreenerror with !isOverlayFullscreenElement()
+        delete overlayNode.requestFullscreen;
+        delete mockDocument.exitFullscreen;
+        mockDocument.fullscreenElement = undefined;
+        mockDocument.webkitFullscreenElement = null;
+        overlayNode.webkitRequestFullscreen = () => {
+          mockDocument.webkitFullscreenElement = overlayNode;
+          mockDocument.dispatchEvent('webkitfullscreenchange');
+        };
+        mockDocument.webkitExitFullscreen = () => {
+          // Simulates Safari failing to synchronously emit webkitfullscreenchange before error
+        };
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(mockDocument.webkitFullscreenElement, overlayNode);
+        assert.strictEqual(mainImgNode.style.maxHeight, '800px');
+
+        assert.strictEqual(controller.exitFullscreenSafely(), true, 'exitFullscreenSafely must initiate WebKit exit');
+        mockDocument.webkitFullscreenElement = null;
+        mockDocument.dispatchEvent('webkitfullscreenerror');
+        assert.strictEqual(state.isFullscreenMode, false, 'webkitfullscreenerror with !isOverlayFullscreenElement() must recover visual state');
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), false);
+        assert.strictEqual(overlayNode.classList.contains('disagall-ui-hidden'), false);
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px');
+
+        // Re-entry and subsequent exitFullscreenSafely() must work (proving inFlightExitSeq was cleared)
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        assert.strictEqual(state.isFullscreenMode, true);
+        assert.strictEqual(mockDocument.webkitFullscreenElement, overlayNode);
+        mockDocument.webkitExitFullscreen = () => {
+          mockDocument.webkitFullscreenElement = null;
+          mockDocument.dispatchEvent('webkitfullscreenchange');
+        };
+        assert.strictEqual(controller.exitFullscreenSafely(), true, 'Subsequent exitFullscreenSafely() must succeed after inFlightExitSeq reset');
+        assert.strictEqual(state.isFullscreenMode, false);
+        assert.strictEqual(mainImgNode.style.maxHeight, '662px');
+
+        // 4b. Fallback fullscreen must NOT be broken by stray fullscreenerror
+        delete overlayNode.webkitRequestFullscreen;
+        delete mockDocument.webkitExitFullscreen;
+        delete mockDocument.webkitFullscreenElement;
+        mockDocument.fullscreenElement = null;
+        overlayNode.requestFullscreen = () => Promise.reject(new Error('Fullscreen blocked'));
+        mockDocument.exitFullscreen = origExitFs;
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, true, 'Fallback fullscreen must be active');
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), true);
+
+        mockDocument.dispatchEvent('fullscreenerror');
+        assert.strictEqual(state.isFullscreenMode, true, 'fullscreenerror during fallback must NOT exit fallback fullscreen');
+        assert.strictEqual(state.isFullscreenPaddingZero, true);
+        assert.strictEqual(overlayNode.classList.contains('disagall-fullscreen'), true);
+
+        controller.handleKeyDown({ key: 'f', code: 'KeyF', preventDefault() {}, stopPropagation() {} });
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(state.isFullscreenMode, false, 'Manual F must still exit fallback cleanly after fullscreenerror');
+
+        overlayNode.requestFullscreen = origReqFs;
+        timers.clearAll();
+        controller.closeViewer();
+      });
+    });
+  });
+
+  // (5) storage_sync.js / REFACTOR-07: sync throw defense, persistPaddingSetting rollback & MV3 Promise rapid keepNav toggle guard
+  await withControllerHarness(async () => {
+    const storageSync = await import('../src/controller/storage_sync.js');
+    const origChrome = global.chrome;
+    const origGmGet = global.GM_getValue;
+    const origGmSet = global.GM_setValue;
+    const origCurrentPadding = state.currentPadding;
+    const origKeepNav = state.keepNavButtonsOnHide;
+
+    try {
+      delete global.GM_getValue;
+      delete global.GM_setValue;
+
+      // 5a. loadInitialSettings() sync throw defense (chrome.storage.sync.get & GM_getValue)
+      global.chrome = {
+        storage: {
+          sync: {
+            get() { throw new Error('Extension context invalidated'); },
+          },
+        },
+      };
+      assert.doesNotThrow(() => storageSync.loadInitialSettings(), 'loadInitialSettings must defend against sync chrome.storage.sync.get throw');
+
+      delete global.chrome;
+      global.GM_getValue = () => { throw new Error('GM_getValue unavailable'); };
+      assert.doesNotThrow(() => storageSync.loadInitialSettings(), 'loadInitialSettings must defend against sync GM_getValue throw');
+      delete global.GM_getValue;
+
+      // 5b. persistPaddingSetting() rollback on sync throw and Promise rejection
+      let onChangedListener = null;
+      let syncSetImpl = () => Promise.resolve();
+      global.chrome = {
+        storage: {
+          sync: {
+            get(defaults, cb) { cb({ ...defaults, defaultPadding: 24, keepNavButtonsOnHide: true }); },
+            set(payload) { return syncSetImpl(payload); },
+          },
+          onChanged: {
+            addListener(fn) { onChangedListener = fn; },
+          },
+        },
+      };
+      storageSync.setStorageSyncCallbacks({
+        isOverlayActive: () => true,
+        isSliderInteracting: () => false,
+        onKeepNavChange: (enabled) => { state.keepNavButtonsOnHide = Boolean(enabled); },
+      });
+      storageSync.initStorageSync();
+
+      // Sync throw rollback: failed write(60) followed by success(70) must NOT suppress external onChanged(60)
+      syncSetImpl = () => { throw new Error('Sync set threw'); };
+      state.currentPadding = 60;
+      assert.doesNotThrow(() => storageSync.persistPaddingSetting());
+      syncSetImpl = () => Promise.resolve();
+      state.currentPadding = 70;
+      storageSync.persistPaddingSetting();
+      onChangedListener({ defaultPadding: { newValue: 60 } }, 'sync');
+      assert.strictEqual(state.currentPadding, 60, 'Rolled-back sync throw entry must NOT suppress external onChanged(60)');
+
+      // Promise rejection rollback: rejected write(55) followed by success(75) must NOT suppress external onChanged(55)
+      syncSetImpl = () => Promise.reject(new Error('Quota exceeded'));
+      state.currentPadding = 55;
+      storageSync.persistPaddingSetting();
+      syncSetImpl = () => Promise.resolve();
+      state.currentPadding = 75;
+      storageSync.persistPaddingSetting();
+      await Promise.resolve();
+      await Promise.resolve();
+      onChangedListener({ defaultPadding: { newValue: 55 } }, 'sync');
+      assert.strictEqual(state.currentPadding, 55, 'Rolled-back Promise rejection entry must NOT suppress external onChanged(55)');
+
+      // 5c. keepNavButtonsOnHide MV3 Promise rapid toggle (true -> false #1 -> true #2): suppress stale onChanged(false) while in-flight, accept external onChanged(false) after settle/reject
+      const pendingKeepNavPromises = [];
+      syncSetImpl = () => new Promise((resolve, reject) => { pendingKeepNavPromises.push({ resolve, reject }); });
+
+      state.keepNavButtonsOnHide = false;
+      storageSync.persistKeepNavSetting(false); // Promise #1
+      state.keepNavButtonsOnHide = true;
+      storageSync.persistKeepNavSetting(true);  // Promise #2
+      assert.strictEqual(pendingKeepNavPromises.length, 2);
+
+      onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+      assert.strictEqual(state.keepNavButtonsOnHide, true, 'Stale onChanged(false) from Promise #1 must be suppressed while Promise #2 is in flight');
+
+      pendingKeepNavPromises[0].resolve();
+      pendingKeepNavPromises[1].resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+      assert.strictEqual(state.keepNavButtonsOnHide, false, 'External popup onChanged(false) must apply after all in-flight Promises settle');
+
+      // Also verify rejection cleans up inFlightKeepNavWrites counter cleanly
+      state.keepNavButtonsOnHide = false;
+      storageSync.persistKeepNavSetting(false); // Promise #3
+      state.keepNavButtonsOnHide = true;
+      storageSync.persistKeepNavSetting(true);  // Promise #4 (will reject)
+      onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+      assert.strictEqual(state.keepNavButtonsOnHide, true, 'Stale onChanged(false) must be suppressed before Promise #4 rejects');
+
+      pendingKeepNavPromises[2].resolve();
+      pendingKeepNavPromises[3].reject(new Error('Write failed'));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      onChangedListener({ keepNavButtonsOnHide: { newValue: false } }, 'sync');
+      assert.strictEqual(state.keepNavButtonsOnHide, false, 'External popup onChanged(false) must apply after in-flight Promise rejection');
+    } finally {
+      global.chrome = origChrome;
+      global.GM_getValue = origGmGet;
+      global.GM_setValue = origGmSet;
+      state.currentPadding = origCurrentPadding;
+      state.keepNavButtonsOnHide = origKeepNav;
+      storageSync.resetStorageSyncGuards();
+      storageSync.setStorageSyncCallbacks({
+        onAutoHideChange: () => {},
+        onAutoFullscreenChange: () => {},
+        onKeepNavChange: (enabled) => { state.keepNavButtonsOnHide = Boolean(enabled); },
+        onRetroactiveAutoFullscreen: () => {},
+        isOverlayActive: () => {
+          const { overlayEl } = state.elements;
+          return Boolean(overlayEl && overlayEl.classList && overlayEl.classList.contains('active'));
+        },
+        isOverlayFullscreenElement: () => false,
+        isSliderInteracting: () => false,
+        hasUserToggledFullscreenInSession: () => false,
+      });
+    }
+  });
+
+  // (6) immersion_controller.js / REFACTOR-07: bindImmersionEvents() idempotency for overlay mousemove & header mouseenter/mouseleave
+  await withControllerHarness(async () => {
+    const freshOverlay = createMockDomNode('fresh-overlay');
+    const freshHeader = createMockDomNode('fresh-header');
+    const freshSlider = createMockDomNode('fresh-slider');
+    freshOverlay.querySelector = (sel) => (sel === '.disagall-header' ? freshHeader : null);
+
+    const overlayAdds = { mousemove: 0 };
+    const headerAdds = { mouseenter: 0, mouseleave: 0 };
+    const origOverlayAdd = freshOverlay.addEventListener;
+    const origHeaderAdd = freshHeader.addEventListener;
+    freshOverlay.addEventListener = (ev, fn, opts) => {
+      if (ev in overlayAdds) overlayAdds[ev] += 1;
+      origOverlayAdd(ev, fn, opts);
+    };
+    freshHeader.addEventListener = (ev, fn, opts) => {
+      if (ev in headerAdds) headerAdds[ev] += 1;
+      origHeaderAdd(ev, fn, opts);
+    };
+
+    immersionCtrl.bindImmersionEvents(freshOverlay, freshSlider);
+    immersionCtrl.bindImmersionEvents(freshOverlay, freshSlider);
+    immersionCtrl.bindImmersionEvents(freshOverlay, freshSlider);
+    assert.strictEqual(overlayAdds.mousemove, 1, 'bindImmersionEvents must register overlay mousemove only once');
+    assert.strictEqual(headerAdds.mouseenter, 1, 'bindImmersionEvents must register header mouseenter only once');
+    assert.strictEqual(headerAdds.mouseleave, 1, 'bindImmersionEvents must register header mouseleave only once');
+  });
+  console.log('✅ Test 41: REFACTOR-08 coverage gaps & REFACTOR-06/REFACTOR-07 regression guards verified');
 
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
