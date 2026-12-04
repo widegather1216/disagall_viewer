@@ -7,7 +7,7 @@ import {
   POST_BODY_CONTAINER_SELECTORS,
   isPostBodyImage
 } from '../parser/image_parser.js';
-import { applyFittingAndPadding } from '../ui/overlay.js';
+import { applyFittingAndPadding, showViewerToast, dismissViewerToast } from '../ui/overlay.js';
 import { resetZoom } from '../ui/zoom_pan.js';
 import { isOverlayActive } from './immersion_controller.js';
 
@@ -135,8 +135,23 @@ export function showImage(index) {
   attachTempImageHandlers(imgData, mainImgEl, loaderEl, seq);
 }
 
+function notifyLastImageStatus() {
+  if (!isOverlayActive()) return;
+  const total = state.postImages.length;
+  if (total >= 2 && state.currentIndex === total - 1) {
+    showViewerToast(
+      `마지막 사진입니다 (${total} / ${total})`,
+      CONFIG.LAST_IMAGE_TOAST_DURATION,
+      { compact: true, tag: 'last-image' }
+    );
+    return;
+  }
+  dismissViewerToast('last-image');
+}
+
 export function navigate(direction) {
   showImage(state.currentIndex + direction);
+  notifyLastImageStatus();
 }
 
 function findImageIndexByUrl(searchUrl) {
