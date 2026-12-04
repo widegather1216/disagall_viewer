@@ -1,6 +1,6 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `user-journey-tester` — `viewer-immersion` `ADR-09` Dimension B & C PASS · `21/21` `🟢 Sign-Off` 확정)
+> **최종 업데이트**: 2026-12-04 (by `release-packaging` — `v1.3.0` 패키징 완료 · `viewer-immersion` `ADR-09` 포함)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
@@ -8,7 +8,7 @@
   - [`core-viewer`](./features/core-viewer/README.md) ([Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🟢 Sign-Off` · [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
 - **현재 단계 (Stage)**: `🟢 Sign-Off` (`viewer-immersion` `ADR-09` `21/21 (100%)` · 미해결 티켓 `0건` / 다음 Active 도메인 `core-viewer` `ADR-05` Step 5 대기)
-- **직전 완료 작업**: 2026-12-04 `viewer-immersion` **Dimension B & C (`TC-BD-07`, `TC-BD-08`, `TC-NG-04`) QA PASS (`🟢 Sign-Off`)** — Chrome 158 Headless CDP 실측(수동 `H` 완전 숨김/전체화면 2단계 `H` 전환, 1장 `.disabled` 완전 숨김/3장 순환, 네비·`<svg>` `mouseMoved`·클릭 비복귀/타이머 비리셋/지연 `get` 덮어쓰기 차단, 콘솔 에러 `0건`) 및 `npm test` 7개 스위트 전수 통과
+- **직전 완료 작업**: 2026-12-04 **`v1.3.0` 버전 업 및 배포 패키징 완료** — `viewer-immersion` `ADR-09`(UI 숨김 시 사진 넘김 버튼 유지) 포함 `manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js` `v1.3.0` 일괄 상향, 개인정보처리방침(`keepNavButtonsOnHide`) 동기화, `npm run pack` 번들/Safari 리소스/`disagall_viewer.zip` 재패키징 및 `npm test` 7개 스위트 전수 통과
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
   > `"core-viewer 도메인 Step 5 개발 진행해줘"`
 
@@ -66,6 +66,8 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-04]` `[release-packaging]` [웹스토어 배포 v1.3.0]**: `viewer-immersion` `ADR-09`(`keepNavButtonsOnHide`) `🟢 Sign-Off` 반영 `v1.3.0` 마이너 버전 업(`manifest.json`·`package.json`·`package-lock.json`·`popup.html`·`build.js`), `PRIVACY_POLICY.md`/`privacy_policy.html`(`keepNavButtonsOnHide`) 및 위키 동기화, `npm run pack`으로 Chrome Web Store 업로드용 `disagall_viewer.zip`·Safari 리소스·유저스크립트 패키징 및 `npm test` 7개 스위트 PASS 완료.
 
 - **`[2026-12-04]` `[user-journey-tester]` [`viewer-immersion`]**: `ADR-09` Dimension B & C (Boundary & Negative: `TC-BD-07`, `TC-BD-08`, `TC-NG-04`) 공식 QA **PASS** & **`🟢 Sign-Off` 확정 (`21/21 (100%)`, 미해결 티켓 `0건`)** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 수동 `H` `.disagall-ui-hidden-manual` 완전 숨김/전체화면 2단계 `H` 전환, 1장 `.disabled` 완전 숨김/3장 순환 `1/3→2/3→3/3→1/3→3/3`, 네비·`<svg>` `mouseMoved`·연속 클릭 비복귀/`#disagall-main-img` 복귀·실행 중 타이머 비리셋·지연 초기 `get` 덮어쓰기 차단) 및 `npm test` 7개 스위트 전수 통과, 증적 3건(`tc-bd-07-manual-h-full-hide.png`, `tc-bd-08-single-image-hidden.png`, `adr09-boundary-negative-qa.log`) 확보.
 - **`[2026-12-04]` `[user-journey-tester]` [`viewer-immersion`]**: `ADR-09` Dimension A (Happy Path: `TC-HP-08`, `TC-HP-09`) 공식 QA **PASS** (`18/21 (86%)` · 미해결 티켓 `0건`) — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 유휴/전체화면 네비 `0.35`/호버 `1.0`/`64px`/`cursor:pointer`/클릭 비복귀 `1/3→2/3→3/3`, 팝업↔헤더 양방향 `onChanged` 동기화·1인자 `storage.sync.set`·OFF 시 `opacity:0`/`none`/`cursor:none`) 및 `npm test` 7개 스위트 전수 통과, 증적 4건(`tc-hp-08-*.png`, `tc-hp-09-popup-keep-nav.png`, `adr09-happy-path-qa.log`) 확보.
