@@ -25,10 +25,8 @@ const WINDOW_DRAG_END_EVENTS = [...SLIDER_DRAG_END_EVENTS, 'blur'];
 function createPopupSyncState() {
   const emptyFlags = () => Object.fromEntries(Object.values(STORAGE_KEYS).map((k) => [k, false]));
   return {
-    isSliderDragging: false,
-    pendingSliderValue: null,
-    dirty: emptyFlags(),
-    onChangedApplied: emptyFlags(),
+    isSliderDragging: false, pendingSliderValue: null, pendingPaddingWrites: [], paddingWriteSeq: 0,
+    dirty: emptyFlags(), onChangedApplied: emptyFlags(),
     hasPendingSliderSave() { return this.pendingSliderValue !== null; },
   };
 }
@@ -42,9 +40,13 @@ function isSliderBusy(syncState) {
 }
 
 /** Write a payload to Chrome storage without passing an undefined callback argument (GOTCHA-03). */
-function writeStoragePayload(storage, payload, callback) {
-  if (typeof callback === 'function') storage.set(payload, callback);
-  else storage.set(payload);
+function writeStoragePayload(storage, payload, callback, onReject) {
+  try {
+    const ret = typeof callback === 'function' ? storage.set(payload, callback) : storage.set(payload);
+    if (typeof ret?.catch === 'function') ret.catch(() => onReject?.());
+  } catch (err) {
+    if (typeof onReject === 'function') onReject(err);
+  }
 }
 
 /** Normalize a raw padding value to a finite integer clamped within [0, 100], or null if invalid. */
@@ -74,11 +76,11 @@ const saveAutoFullscreen = (storage, enabled, callback) => saveBooleanSetting(st
 const saveKeepNavOnHide = (storage, enabled, callback) => saveBooleanSetting(storage, STORAGE_KEYS.KEEP_NAV_ON_HIDE, enabled, callback);
 
 /** Save default padding setting to Chrome sync storage. */
-function savePadding(storage, padding, callback) {
+function savePadding(storage, padding, callback, onReject) {
   if (!storage || typeof storage.set !== 'function') return;
   const normalized = normalizePaddingValue(padding);
   if (normalized === null) return;
-  writeStoragePayload(storage, { [STORAGE_KEYS.PADDING]: normalized }, callback);
+  writeStoragePayload(storage, { [STORAGE_KEYS.PADDING]: normalized }, callback, onReject);
 }
 
 const BOOLEAN_TOGGLE_SPECS = [
@@ -119,13 +121,10 @@ function applyInitialSettings(storageRef, elements, syncState = null) {
   if (!storageRef || !elements) return;
   const callbacks = {
     onPaddingLoaded: (padding) => {
-      if (isInitialKeyBlocked(syncState, STORAGE_KEYS.PADDING) || isSliderBusy(syncState)) return;
-      applyPaddingUi(elements.slider, elements.valDisplay, padding);
+      if (!isInitialKeyBlocked(syncState, STORAGE_KEYS.PADDING) && !isSliderBusy(syncState)) applyPaddingUi(elements.slider, elements.valDisplay, padding);
     },
   };
-  for (const spec of BOOLEAN_TOGGLE_SPECS) {
-    callbacks[spec.callbackName] = createInitialToggleHandler(elements, spec, syncState);
-  }
+  for (const spec of BOOLEAN_TOGGLE_SPECS) callbacks[spec.callbackName] = createInitialToggleHandler(elements, spec, syncState);
   loadSettings(storageRef, callbacks);
 }
 
@@ -150,10 +149,17 @@ function bindSliderDragTracking(slider, windowRef, syncState) {
   return () => setDragging(false);
 }
 
+function trackPendingPaddingWrite(syncState, value) {
+  if (!syncState) return undefined;
+  const entry = { seq: ++syncState.paddingWriteSeq, value };
+  syncState.pendingPaddingWrites.push(entry);
+  if (syncState.pendingPaddingWrites.length > 8) syncState.pendingPaddingWrites.shift();
+  return () => { syncState.pendingPaddingWrites = syncState.pendingPaddingWrites.filter((e) => e !== entry); };
+}
+
 function createDebouncedPaddingSaver(storageRef, debounceMs, syncState) {
   let saveTimer = null;
   let localPendingValue = null;
-
   const clear = () => {
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = null;
@@ -162,16 +168,13 @@ function createDebouncedPaddingSaver(storageRef, debounceMs, syncState) {
   };
   const commit = (value) => {
     clear();
-    if (value !== null && storageRef) savePadding(storageRef, value);
+    if (value !== null && typeof storageRef?.set === 'function') savePadding(storageRef, value, undefined, trackPendingPaddingWrite(syncState, value));
   };
   const schedule = (value) => {
     if (!storageRef) return;
     clear();
     localPendingValue = value;
-    if (syncState) {
-      syncState.dirty[STORAGE_KEYS.PADDING] = true;
-      syncState.pendingSliderValue = value;
-    }
+    if (syncState) { syncState.dirty[STORAGE_KEYS.PADDING] = true; syncState.pendingSliderValue = value; }
     saveTimer = setTimeout(() => commit(localPendingValue), debounceMs);
   };
   const flush = () => { if (saveTimer) commit(localPendingValue); };
@@ -203,10 +206,9 @@ function bindPopupSlider(slider, valDisplay, storageRef, debounceMs = PADDING_SA
 function bindPopupFlushLifecycle(documentRef, windowRef, flushPendingSave) {
   if (typeof flushPendingSave !== 'function') return;
   if (windowRef && typeof windowRef.addEventListener === 'function') windowRef.addEventListener('pagehide', flushPendingSave);
-  if (!documentRef || typeof documentRef.addEventListener !== 'function') return;
-  documentRef.addEventListener('visibilitychange', () => {
-    if (documentRef.visibilityState === 'hidden') flushPendingSave();
-  });
+  if (documentRef && typeof documentRef.addEventListener === 'function') {
+    documentRef.addEventListener('visibilitychange', () => { if (documentRef.visibilityState === 'hidden') flushPendingSave(); });
+  }
 }
 
 /** Bind change persistence for a boolean toggle switch. */
@@ -219,10 +221,21 @@ function bindPopupToggle(toggleEl, storageRef, saveFn = saveAutoHideUi, settingK
   });
 }
 
+function consumeSelfPaddingEcho(syncState, normalized) {
+  const queue = syncState?.pendingPaddingWrites;
+  const idx = queue?.length ? queue.findIndex((entry) => entry.value === normalized) : -1;
+  if (idx === -1) return false;
+  const matchedSeq = queue[idx].seq;
+  syncState.pendingPaddingWrites = queue.filter((entry) => entry.seq > matchedSeq);
+  return syncState.pendingPaddingWrites.length > 0;
+}
+
 function applyPaddingStorageChange(paddingChange, elements, syncState) {
-  if (!paddingChange || typeof paddingChange.newValue !== 'number' || isSliderBusy(syncState)) return;
+  if (!paddingChange || typeof paddingChange.newValue !== 'number') return;
   const normalized = normalizePaddingValue(paddingChange.newValue);
   if (normalized === null) return;
+  const superseded = consumeSelfPaddingEcho(syncState, normalized);
+  if (isSliderBusy(syncState) || superseded) return;
   if (syncState) syncState.onChangedApplied[STORAGE_KEYS.PADDING] = true;
   applyPaddingUi(elements.slider, elements.valDisplay, normalized);
 }
@@ -252,13 +265,9 @@ function bindStorageSync(elements, storageEvents = null, syncState = null) {
 /** Initialize popup DOM bindings and storage synchronization. */
 function initPopup(documentRef = (typeof document !== 'undefined' ? document : null), storageRef = (typeof chrome !== 'undefined' && chrome.storage ? chrome.storage.sync : null)) {
   if (!documentRef) return null;
-  const elements = {
-    slider: documentRef.getElementById('padding-slider'),
-    valDisplay: documentRef.getElementById('padding-val'),
-  };
+  const elements = { slider: documentRef.getElementById('padding-slider'), valDisplay: documentRef.getElementById('padding-val') };
   const windowRef = documentRef.defaultView || (typeof window !== 'undefined' ? window : null);
   const syncState = createPopupSyncState();
-
   for (const { key, elementKey, domId, saveFn } of BOOLEAN_TOGGLE_SPECS) {
     elements[elementKey] = documentRef.getElementById(domId);
     bindPopupToggle(elements[elementKey], storageRef, saveFn, key, syncState);
