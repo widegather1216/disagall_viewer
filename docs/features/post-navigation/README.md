@@ -1,7 +1,7 @@
 ---
 domain: post-navigation
 title: 위/아래 방향키 게시글 탐색
-status: sign-off
+status: debugging
 depends_on: [00_core_foundation, core-viewer]
 exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 ---
@@ -10,9 +10,9 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 # 📦 [post-navigation] 위/아래 방향키 게시글 탐색 (Post Navigation)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `11/11 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `9/11 (82%)` | **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,18 +40,19 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-01 / `systematic-debugger` / `post-navigation` `REFACTOR-17`(🟡 Should Fix) 해결 & `🟢 Sign-Off` 확정 — `tests/post_navigation.test.js` 상단 공용 팩토리(`createPostNavMockDom`·`parseHtmlRowsToMockDom`) 확장 및 `runDefect03Tests`·`runDefect04Tests`·`runRefactor05Tests` 4중 중복 헬퍼 통합 (`npm test` 7개 스위트·`node --check` PASS)
-- **변경·검증 대상 핵심 파일**:
-  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js): `createPostNavMockDom({ defaultSubjectText, defaultHasPicIcon })`(`makeClassList` 배열/`toggle` 통합·`makeDesktopRow` `isCurrent`·`createRoot` `getElementById`) 확장 및 중복 `makeClassList`/`makeRow`/`makeBoardRow`/`makeMobileItem`/`dc_sample.html` 정규식 파서 통합 (2,042줄 → 1,905줄, Test 1~12 전건 보존)
-  - [`verification.md`](./verification.md): `REFACTOR-17` `🟢 RESOLVED` 전환 및 상단 검증 상태 `🟢 Sign-Off` (`🚨 DEFECT: 0건 | 🧐 REFACTOR: 0건`) 갱신
-- **검증 완료된 테스트 실행 명령어**:
-  - `npm test && node --check tests/post_navigation.test.js` (`PASS` — 7개 스위트 전체, `post_navigation.test.js` 12/12, `post_navigation_e2e.test.js` 11/11)
+- **직전 완료 작업**: 2026-12-05 / `deep-bug-hunter` / `post-navigation` `DEFECT-06`(🔴 P0)·`DEFECT-07`(🟠 P1) 실증 발권 (`2건 OPEN DEFECT` · `9/11 PASS`)
+- **발견 및 실증 대상 핵심 파일**:
+  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L266-L270), [`src/controller/post_nav_controller.js`](../../../src/controller/post_nav_controller.js#L87-L125): `DEFECT-06` (`DOMContentLoaded` `Event` 객체가 `checkAutoOpen(callbacks)` 기본값을 덮어써 150ms 무한 `TypeError` 루프 유발)
+  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js#L10): `DEFECT-07` (`hasPhotoAttachment()`가 `icon_recomtxt`/`icon_movie`/`icon_recomovie`/`icon_vote`를 사진글로 오분류)
+  - [`verification.md`](./verification.md), [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log): `DEFECT-06`·`DEFECT-07` `🟡 OPEN` 등록 및 `TC-HP-02`/`TC-HP-03` `FAIL` 갱신
+- **실증 프로브 요약**:
+  - `node --input-type=module -e` + `content.js` VM (`readyState='loading'`, `disagall_auto_open='1'`): `TypeError: callbacks.onPreloadAndCollect is not a function` 반복 루프 재현; `hasPhotoAttachment` 4종 비사진 아이콘 `true` 오판 재현
 - **Recent Commits**:
   - `20c93ff` - `docs(post-navigation): register DEFECT-05 and REFACTOR-16..17 tickets`
   - `103f1e6` - `docs(post-navigation): mark REFACTOR-15 resolved and sign off post-navigation`
   - `abb2105` - `test(post-navigation): cover SVG className safety and notice callback guards`
   - `678e77a` - `refactor(post-navigation): harden post_navigator guards and extract notice and nav modules`
   - `116790b` - `test(post-navigation): replace local mock copies in Tests 1-7 with real post_navigator imports`
-- **Working Tree State**: 🟡 Modified (`src/ui/no_photo_notice.js`, `src/parser/post_navigator.js`, 빌드 산출물, `tests/post_navigation.test.js`, `docs/` 미커밋 변경 대기)
+- **Working Tree State**: 🟡 Modified (`docs/` 티켓 등록만 수행 — 프로덕션·테스트 코드 무수정)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `post-navigation` 도메인 미해결 티켓 0건 (`🟢 Sign-Off` 완료). 다음 권장 작업: `modular-bundler-migration` 도메인의 `REFACTOR-02` 해결.
+  - 최우선 수정 대상: **`DEFECT-06` (🔴 P0)** — `systematic-debugger`로 `viewer_controller.js#L267` `() => checkAutoOpen()` 래핑 및 `post_nav_controller.js#L121` 콜백 가드 + `readyState==='loading'` 회귀 테스트 추가 후 `DEFECT-07` 진행.
