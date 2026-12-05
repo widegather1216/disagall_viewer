@@ -1,17 +1,17 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-05 (by `deep-bug-hunter` — 3-Lens 전 도메인 점검 완료 · **총 7개 `DEFECT` 티켓(`🔴 P0` 1건·`🟠 P1` 6건 티켓/8건 실증 결함) 발권** · `🩹 Debugging` 전환)
+> **최종 업데이트**: 2026-12-05 (by `systematic-debugger` — `post-navigation` `DEFECT-06` 🔴 P0 해결 완료 · **잔여 미해결 티켓 6건 모두 `🟠 P1` / `🔴 P0` 0건**)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
-  - [`post-navigation`](./features/post-navigation/README.md) (`🩹 Debugging` · `DEFECT-06` 🔴 P0, `DEFECT-07` 🟠 P1 · [QA](./features/post-navigation/verification.md))
+  - [`post-navigation`](./features/post-navigation/README.md) (`🩹 Debugging` · `DEFECT-07` 🟠 P1 · [QA](./features/post-navigation/verification.md))
   - [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) (`🩹 Debugging` · `DEFECT-03`~`04` 🟠 P1 · [QA](./features/modular-bundler-migration/verification.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🩹 Debugging` · `DEFECT-07`~`09` 🟠 P1 · [QA](./features/viewer-immersion/verification.md))
-- **현재 단계 (Stage)**: `🩹 Debugging` (`deep-bug-hunter` 3-Lens 전 도메인 점검 완료 — 총 7개 티켓 / 실증 결함 9건: `🔴 P0` 1건·`🟠 P1` 8건)
-- **직전 완료 작업**: 2026-12-05 `deep-bug-hunter` 3-Lens 병렬 탐색 및 `node -e` 실증 프로빙 완료 — 3개 도메인에 7개 `[DEFECT-xx]` 티켓(`post-navigation` `DEFECT-06`~`07`, `modular-bundler-migration` `DEFECT-03`~`04`, `viewer-immersion` `DEFECT-07`~`09`) 및 `evidence/deep-bug-hunt-2026-12-05.log` 등록, `gotchas.md` `[GOTCHA-07]`·`[GOTCHA-08]` 추가
+- **현재 단계 (Stage)**: `🩹 Debugging` (전체 미해결 티켓 6건 모두 `🟠 P1` / `🔴 P0` 0건)
+- **직전 완료 작업**: 2026-12-05 `systematic-debugger` — `post-navigation` `DEFECT-06`(🔴 P0) 해결(`viewer_controller.js` `() => checkAutoOpen()` 래핑, `post_nav_controller.js` `resolveAutoOpenCallbacks()`, Test 13 & `TC-HP-02` `readyState==='loading'` E2E 추가, `npm run build && npm test` 7개 스위트 PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"post-navigation 도메인 DEFECT-06 디버깅해줘"` (🔴 P0 최우선 — 해결 후 `DEFECT-07`, `modular-bundler-migration`, `viewer-immersion` 순차 진행)
+  > `"post-navigation 도메인 DEFECT-07 디버깅해줘"` (잔여 `🟠 P1` 순차 진행 — 이후 `modular-bundler-migration`, `viewer-immersion`)
 
 ---
 
@@ -24,7 +24,7 @@
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
 | [`core-viewer`](./features/core-viewer/README.md) | 🟢 Sign-Off | `[■■■■] 8/8` | `13/13 (100%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / user-journey-tester / core-viewer ADR-05 Dimensio... |
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `2 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-05 / deep-bug-hunter / modular-bundler-migration DEFEC... |
-| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `9/11 (82%)` | `2 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-05 / deep-bug-hunter / post-navigation DEFECT-06(🔴 P0)... |
+| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `10/11 (91%)` | `1 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-05 / systematic-debugger / post-navigation DEFECT-06 (... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
 | [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 12/12` | `17/21 (81%)` | `3 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-05 / deep-bug-hunter / viewer-immersion DEFECT-07~DEFE... |
 <!-- AUTO:PROGRESS_TABLE:END -->
@@ -67,6 +67,8 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-05]` `[systematic-debugger]` [`post-navigation`]**: `DEFECT-06`(🔴 P0) 해결 (`10/11 (90.9%)`, 잔여 `DEFECT-07` 🟠 P1) — `viewer_controller.js` `() => checkAutoOpen()` 래핑, `post_nav_controller.js` `resolveAutoOpenCallbacks()` 가드 적용, `post_navigation.test.js` Test 13 & `post_navigation_e2e.test.js` `TC-HP-02` `readyState==='loading'` 서브케이스 추가 (`npm run build && npm test` 7개 스위트·`node --check` PASS).
 
 - **`[2026-12-05]` `[deep-bug-hunter]` [전 도메인]**: 3-Lens 병렬 결함 탐지 및 `node -e` 실증 프로빙 완료 — 3개 도메인에 7개 `[DEFECT-xx]` 티켓(실증 결함 9건: `🔴 P0` 1건·`🟠 P1` 8건 — `post-navigation` `DEFECT-06`~`07`, `modular-bundler-migration` `DEFECT-03`~`04`, `viewer-immersion` `DEFECT-07`~`09`) 및 증적 로그(`evidence/deep-bug-hunt-2026-12-05.log`), `gotchas.md` `[GOTCHA-07]`·`[GOTCHA-08]` 등록 후 관제판 `🩹 Debugging` 전환.
 
