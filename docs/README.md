@@ -1,16 +1,17 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-04 (by `user-journey-tester` — `core-viewer` `ADR-05` Dimension B & C 공식 QA `PASS` & **`🟢 Sign-Off` 확정 (`13/13 100%`)** · 전 5개 도메인 `100% Sign-Off`)
+> **최종 업데이트**: 2026-12-05 (by `deep-bug-hunter` — 3-Lens 전 도메인 점검 완료 · **총 7개 `DEFECT` 티켓(`🔴 P0` 1건·`🟠 P1` 6건 티켓/8건 실증 결함) 발권** · `🩹 Debugging` 전환)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
-  - [`core-viewer`](./features/core-viewer/README.md) (`🟢 Sign-Off` · [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md))
-  - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🟢 Sign-Off` · [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md))
-- **현재 단계 (Stage)**: `🟢 Sign-Off` (`core-viewer` `ADR-05` 13/13 100% Sign-Off · 전 5개 도메인 100% `🟢 Sign-Off` 달성)
-- **직전 완료 작업**: 2026-12-04 `core-viewer` `ADR-05` Dimension B & C (`TC-BD-03`, `TC-BD-04`, `TC-NG-03`) 공식 QA 완료(`PASS`, `13/13 (100%)`, 미해결 티켓 `0건`, `🟢 Sign-Off`) — Chrome 158 Headless CDP 실측(`3/3` 이탈 즉시 해제·`1/1` 및 직접 진입 미노출·타 토스트 보존 및 `.disagall-toast-compact` 해제·`ESC` 정리/`!active` 무반응·에러 `0건`), 증적 3건 확보 및 `npm test` 7개 전체 스위트 PASS
+  - [`post-navigation`](./features/post-navigation/README.md) (`🩹 Debugging` · `DEFECT-06` 🔴 P0, `DEFECT-07` 🟠 P1 · [QA](./features/post-navigation/verification.md))
+  - [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) (`🩹 Debugging` · `DEFECT-03`~`04` 🟠 P1 · [QA](./features/modular-bundler-migration/verification.md))
+  - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🩹 Debugging` · `DEFECT-07`~`09` 🟠 P1 · [QA](./features/viewer-immersion/verification.md))
+- **현재 단계 (Stage)**: `🩹 Debugging` (`deep-bug-hunter` 3-Lens 전 도메인 점검 완료 — 총 7개 티켓 / 실증 결함 9건: `🔴 P0` 1건·`🟠 P1` 8건)
+- **직전 완료 작업**: 2026-12-05 `deep-bug-hunter` 3-Lens 병렬 탐색 및 `node -e` 실증 프로빙 완료 — 3개 도메인에 7개 `[DEFECT-xx]` 티켓(`post-navigation` `DEFECT-06`~`07`, `modular-bundler-migration` `DEFECT-03`~`04`, `viewer-immersion` `DEFECT-07`~`09`) 및 `evidence/deep-bug-hunt-2026-12-05.log` 등록, `gotchas.md` `[GOTCHA-07]`·`[GOTCHA-08]` 추가
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"신규 기능 기획하고 싶어"` (또는 `npm run pack`으로 웹스토어/Safari 배포 패키징 진행)
+  > `"post-navigation 도메인 DEFECT-06 디버깅해줘"` (🔴 P0 최우선 — 해결 후 `DEFECT-07`, `modular-bundler-migration`, `viewer-immersion` 순차 진행)
 
 ---
 
@@ -22,10 +23,10 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
 | [`core-viewer`](./features/core-viewer/README.md) | 🟢 Sign-Off | `[■■■■] 8/8` | `13/13 (100%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / user-journey-tester / core-viewer ADR-05 Dimensio... |
-| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-01 / systematic-debugger / modular-bundler-migration R... |
-| [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-01 / systematic-debugger / post-navigation REFACTOR-17... |
+| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `2 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-05 / deep-bug-hunter / modular-bundler-migration DEFEC... |
+| [`post-navigation`](./features/post-navigation/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `9/11 (82%)` | `2 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-05 / deep-bug-hunter / post-navigation DEFECT-06(🔴 P0)... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🟢 Sign-Off | `[■■■■] 12/12` | `21/21 (100%)` | `0 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | - |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 12/12` | `17/21 (81%)` | `3 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-05 / deep-bug-hunter / viewer-immersion DEFECT-07~DEFE... |
 <!-- AUTO:PROGRESS_TABLE:END -->
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
@@ -66,6 +67,8 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-05]` `[deep-bug-hunter]` [전 도메인]**: 3-Lens 병렬 결함 탐지 및 `node -e` 실증 프로빙 완료 — 3개 도메인에 7개 `[DEFECT-xx]` 티켓(실증 결함 9건: `🔴 P0` 1건·`🟠 P1` 8건 — `post-navigation` `DEFECT-06`~`07`, `modular-bundler-migration` `DEFECT-03`~`04`, `viewer-immersion` `DEFECT-07`~`09`) 및 증적 로그(`evidence/deep-bug-hunt-2026-12-05.log`), `gotchas.md` `[GOTCHA-07]`·`[GOTCHA-08]` 등록 후 관제판 `🩹 Debugging` 전환.
 
 - **`[2026-12-04]` `[user-journey-tester]` [`core-viewer`]**: `ADR-05` Dimension B & C (Boundary & Negative: `TC-BD-03`, `TC-BD-04`, `TC-NG-03`) 공식 QA **PASS** & **`🟢 Sign-Off` 확정 (`13/13 (100%)`, 미해결 티켓 `0건`, 전 5개 도메인 100% Sign-Off)** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, `3/3` 1400ms 이내 `→`/`←` 이탈 즉시 `.show`/`.disagall-toast-compact` 해제 및 순환 유지, `1/1` 및 마지막 사진 직접 `open_viewer`/우클릭 폴백 미노출, `#disagall-btn-keep-nav`·`R` 일반 토스트 `.disagall-toast-compact` 해제 및 이동 중 보존, `ESC` 전량 정리·`!active` 방향키 무반응) 및 `npm test` 7개 스위트 전수 통과, 증적 3건(`tc-bd-03-leave-last-image-dismiss.png`, `tc-ng-03-preserve-other-toast.png`, `adr05-boundary-negative-qa.log`) 확보.
 

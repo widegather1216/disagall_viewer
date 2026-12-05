@@ -31,3 +31,13 @@
 - **트리거**: Safari Userscripts 앱에서 동기 `GM_getValue`/`GM_setValue`만 호출·선언할 때.
 - **불변식 규칙**: 유저스크립트 `@grant`와 스토리지 어댑터는 `GM_*`와 `Promise` 기반 `GM.getValue`/`GM.setValue` 폴백을 모두 지원해야 함.
 - **출처**: [`modular-bundler-migration/verification.md`](../modular-bundler-migration/verification.md#defect-02-%ED%81%AC%EB%A1%9C%EC%8A%A4-%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%ED%99%95%EC%9E%A5%EC%9C%A0%EC%A0%80%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8-%EC%A0%91%ED%95%A9%EB%B6%80-%EA%B2%B0%ED%95%A8-backgroundjs-safari-%ED%81%AC%EB%9E%98%EC%8B%9Cuserscripts-%ED%81%B4%EB%A6%AD-%EC%9D%B4%ED%83%88gm-%EB%AF%B8%EC%A7%80%EC%9B%90)
+
+### [GOTCHA-07] `addEventListener`에 기본 매개변수 함수를 직접 전달 시 `Event` 객체로 기본값 덮어씀
+- **트리거**: `document.addEventListener('DOMContentLoaded', fn)`처럼 `(arg = defaultVal)` 시그니처 함수를 콜백으로 직접 넘길 때.
+- **불변식 규칙**: 이벤트 리스너에는 반드시 `() => fn()` 래핑을 사용하고, 진입 함수 내부에서도 전달 인자 타입/메서드 존재 여부를 가드해야 함.
+- **출처**: [`post-navigation/verification.md`](../post-navigation/verification.md#defect-06-domcontentloaded-event-%EA%B0%9D%EC%B2%B4%EA%B0%80-checkautoopencallbacks%EC%97%90-%EC%A3%BC%EC%9E%85%EB%90%98%EC%96%B4-150ms-%EB%AC%B4%ED%95%9C-typeerror-%EB%A3%A8%ED%94%84-%EB%B0%9C%EC%83%9D)
+
+### [GOTCHA-08] Safari WebExtension 재시작 시 `onInstalled` 미발화로 컨텍스트 메뉴 소실
+- **트리거**: 비영구 백그라운드(Safari WebExtension)에서 `chrome.runtime.onInstalled`에만 `contextMenus.create`를 등록한 뒤 브라우저를 재시작할 때.
+- **불변식 규칙**: 컨텍스트 메뉴 생성은 `onInstalled`와 `chrome.runtime.onStartup` 양쪽에 모두 등록해 재시작 후에도 메뉴가 유지되도록 보장해야 함.
+- **출처**: [`modular-bundler-migration/verification.md`](../modular-bundler-migration/verification.md#defect-04-backgroundjs-chromeruntimeonstartup-%EB%AF%B8%EB%93%B1%EB%A1%9D%EC%9C%BC%EB%A1%9C-safari-webextension-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%8B%9C-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%A9%94%EB%89%B4-%EC%86%8C%EC%8B%A4)
