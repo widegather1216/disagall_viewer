@@ -1,7 +1,7 @@
 ---
 domain: post-navigation
 title: 위/아래 방향키 게시글 탐색
-status: debugging
+status: sign-off
 depends_on: [00_core_foundation, core-viewer]
 exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 ---
@@ -10,9 +10,9 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 # 📦 [post-navigation] 위/아래 방향키 게시글 탐색 (Post Navigation)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🩹 Debugging`
+- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `10/11 (91%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `11/11 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,22 +40,21 @@ exposes: [getAdjacentPostUrl, navigatePost, checkAutoOpen, showNoPhotoNotice]
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `post-navigation` `DEFECT-06` (🔴 P0) 해결 및 회귀 검증 완료 (`1건 OPEN DEFECT` · `10/11 PASS`)
+- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `post-navigation` `DEFECT-07` (🟠 P1) 해결 및 **`🟢 Sign-Off` 복귀 (`0건 OPEN` · `11/11 PASS`)**
 - **수정 및 검증 완료 파일**:
-  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L266-L270): `DOMContentLoaded` 리스너를 `() => checkAutoOpen()`으로 래핑해 브라우저 `Event` 인자 주입 차단
-  - [`src/controller/post_nav_controller.js`](../../../src/controller/post_nav_controller.js#L108-L134): `resolveAutoOpenCallbacks(callbacks)` 도입 및 `startAutoOpenPolling()`/`checkAutoOpen()` 적용으로 비함수 콜백/이벤트 객체 방어
-  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js#L1893-L2154), [`tests/post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L611-L630): Test 13 (`Event` 인자 폴백·0장 `maxAttempts` 정상 종료) 및 `TC-HP-02` `readyState==='loading'` `DOMContentLoaded` E2E 서브케이스 추가
-  - [`verification.md`](./verification.md): `DEFECT-06` `🟢 RESOLVED`, `TC-HP-02` `PASS (Fixed in DEFECT-06)`, 통과율 `10 / 11 (90.9%)` 갱신
+  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js#L10): `NON_PHOTO_ICON_TOKENS`에 `'recomtxt'`, `'movie'`, `'recomovie'`, `'vote'`, `'voice'` 추가 및 `hasPhotoAttachment()` `.toLowerCase()` 정규화(단독 `icon_img === true` 하위 호환 유지)
+  - [`tests/post_navigation.test.js`](../../../tests/post_navigation.test.js#L2156-L2258), [`tests/post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L661-L680): Test 14 (`runDefect07Tests()`) 및 `TC-HP-03` 비사진 아이콘 스킵 E2E 서브케이스 추가
+  - `content.js`, `disagall_viewer.user.js`, `safari_extension/DisagallViewerSafari/DisagallViewerSafari Extension/Resources/content.js`: `npm run build` 번들 최신화
+  - [`verification.md`](./verification.md): `DEFECT-07` `🟢 RESOLVED`, `TC-HP-03` `PASS (Fixed in DEFECT-07)`, `11 / 11 (100.0%)` · `🟢 Sign-Off` 갱신
 - **표준 검증 명령어**:
-  - `npm run build && npm test && node --check src/controller/viewer_controller.js src/controller/post_nav_controller.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, exit code 0)
-- **잔여 오픈 티켓**:
-  - [`src/parser/post_navigator.js`](../../../src/parser/post_navigator.js#L10): `DEFECT-07` (🟠 P1 — `hasPhotoAttachment()`가 `icon_recomtxt`/`icon_movie`/`icon_recomovie`/`icon_vote`를 사진글로 오분류)
+  - `npm run build && npm test && node --check src/parser/post_navigator.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, exit code 0)
+- **잔여 오픈 티켓**: `0건`
 - **Recent Commits**:
   - `20c93ff` - `docs(post-navigation): register DEFECT-05 and REFACTOR-16..17 tickets`
   - `103f1e6` - `docs(post-navigation): mark REFACTOR-15 resolved and sign off post-navigation`
   - `abb2105` - `test(post-navigation): cover SVG className safety and notice callback guards`
   - `678e77a` - `refactor(post-navigation): harden post_navigator guards and extract notice and nav modules`
   - `116790b` - `test(post-navigation): replace local mock copies in Tests 1-7 with real post_navigator imports`
-- **Working Tree State**: 🟡 Modified (`DEFECT-06` 수정·빌드·회귀 테스트·위키 동기화 완료, 미커밋)
+- **Working Tree State**: 🟡 Modified (`DEFECT-06`·`DEFECT-07` 수정·빌드·회귀 테스트·위키 동기화 완료, 미커밋)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - 다음 수정 대상: **`DEFECT-07` (🟠 P1)** — `systematic-debugger`로 `post_navigator.js` `NON_PHOTO_ICON_TOKENS`/`hasPhotoAttachment()` 오분류 교정 및 `dc_sample.html` 포함 회귀 테스트 추가.
+  - `post-navigation` 도메인 미해결 티켓 없음(`🟢 Sign-Off`). 다음 권장 대상: [`modular-bundler-migration`](../modular-bundler-migration/README.md) `DEFECT-03` (🟠 P1).

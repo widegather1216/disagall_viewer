@@ -2,9 +2,9 @@
 
 # 🧪 [post-navigation] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-06` 🔴 P0 해결 완료, `DEFECT-07` 🟠 P1 잔여)
-- **인수 조건 통과율**: `10 / 11 Scenarios PASS (90.9%)`
-- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-06`·`DEFECT-07` 해결 완료)
+- **인수 조건 통과율**: `11 / 11 Scenarios PASS (100.0%)`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -39,7 +39,7 @@
 | :--- | :---: | :--- | :---: | :---: | :--- |
 | `TC-HP-01` | Happy | `test_page` ➔ `test_page_2` ➔ `test_page` 연속 이동(`↓`/`W`), 하단 키힌트(`↑ ↓ 이전/다음 글`), `sessionStorage` 1회성 소비 및 뷰어 자동 오픈 | `AC-01`, `AC-02` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`ArrowDown` ➔ `test_page_2.html?no=1002` 자동 오픈, `disagall_auto_open=null`, `W` 복귀; [`tc-hp-01-viewer-keyhints.png`](./evidence/tc-hp-01-viewer-keyhints.png), [`tc-hp-01-auto-opened-page2.png`](./evidence/tc-hp-01-auto-opened-page2.png)) |
 | `TC-HP-02` | Happy | 지연 렌더링 게시글에서 `checkAutoOpen()` 150ms 폴링으로 동적 이미지 포착 후 자동 오픈 | `AC-02` | `PASS (Fixed in DEFECT-06)` | [`post_navigation.test.js`](../../../tests/post_navigation.test.js#L1893-L2154) Test 13 + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L611-L630) (`readyState==='loading'` `DOMContentLoaded` `Event` 가드 검증; [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 기존 E2E: [`happy-path-qa.log`](./evidence/happy-path-qa.log)) |
-| `TC-HP-03` | Happy | 실제 DC HTML(`dc_sample.html`) `crt_icon` 빈 번호 식별·설문/AD 스킵 및 텍스트 글 스킵(`preferPhotos=true`) | `AC-03` | `FAIL (DEFECT-07)` | [`DEFECT-07`](#defect-07-hasphotoattachment%EA%B0%80-%EA%B0%9C%EB%85%90%EA%B8%80-%ED%85%8D%EC%8A%A4%ED%8A%B8%EB%8F%99%EC%98%81%EC%83%81%ED%88%AC%ED%91%9C-%EC%95%84%EC%9D%B4%EC%BD%98%EC%9D%84-%EC%82%AC%EC%A7%84%EA%B8%80%EB%A1%9C-%EC%98%A4%EB%B6%84%EB%A5%98) (`icon_recomtxt`/`icon_movie`/`icon_recomovie`/`icon_vote` 오분류 실증: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 기존 증적: [`tc-hp-03-dc-sample-nav.png`](./evidence/tc-hp-03-dc-sample-nav.png)) |
+| `TC-HP-03` | Happy | 실제 DC HTML(`dc_sample.html`) `crt_icon` 빈 번호 식별·설문/AD 스킵 및 텍스트 글 스킵(`preferPhotos=true`) | `AC-03` | `PASS (Fixed in DEFECT-07)` | [`post_navigation.test.js`](../../../tests/post_navigation.test.js#L2156-L2258) Test 14 + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L661-L680) (`icon_recomtxt`/`icon_movie`/`icon_recomovie`/`icon_vote`/`icon_voice` 스킵 검증; [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 기존 증적: [`tc-hp-03-dc-sample-nav.png`](./evidence/tc-hp-03-dc-sample-nav.png)) |
 | `TC-HP-04` | Happy | 사진 0장 글 진입 시 `#disagall-no-photo-notice` 마운트 및 버튼(`↓ 다음 글`)·단축키(`W`) 연속 감상 복구 | `AC-04` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (15회 폴링 종료 후 안내 바 마운트, `#disagall-notice-next` 클릭 ➔ `test_page_2` 자동 오픈 및 `W` ➔ `test_page` 복귀; [`tc-hp-04-no-photo-notice.png`](./evidence/tc-hp-04-no-photo-notice.png)) |
 | `TC-BD-01` | Boundary | 목록 최상단(`top`) / 최하단(`bottom`) 경계 도달 시 페이지 이동 없이 경계 토스트 출력 | `AC-05` | `✅ PASS` | Chrome 158 CDP + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (`test_page` `↑` `'목록의 가장 최신 글입니다.'`, `test_page_3` `↓`/`s` `'목록의 마지막 글입니다.'`, `disagall_auto_open=null`; [`tc-bd-01-bottom-boundary-toast.png`](./evidence/tc-bd-01-bottom-boundary-toast.png)) |
 | `TC-BD-02` | Boundary | 잔여 사진글 부재 시 인접 일반 글 폴백 및 모바일 목록(`.gall-detail-lst li`) 탐색 검증 | `AC-03` | `PASS (Fixed in DEFECT-05)` | [`post_navigation.test.js`](../../../tests/post_navigation.test.js) Test 12 + [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js) (모바일 숫자형 갤러리 ID `/board/2024/1968506`·`/board/2024/5002` 및 `svg.icon_img.icon_txt` `SVGAnimatedString.baseVal` 검증; [`tc-bd-02-mobile-list-auto-open.png`](./evidence/tc-bd-02-mobile-list-auto-open.png)) |
@@ -92,12 +92,14 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/viewer_controller.js src/controller/post_nav_controller.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, Test 13 및 `TC-HP-02` `readyState==='loading'` 서브케이스)
 
 ### [DEFECT-07] `hasPhotoAttachment()`가 개념글 텍스트·동영상·투표 아이콘을 사진글로 오분류
-- **현재 상태**: 🟡 OPEN
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
 - **심각도 & 유형**: 🟠 P1 High | `Data Loss / Parser Misclassification`
 - **발생 위치**: [`src/parser/post_navigator.js :: NON_PHOTO_ICON_TOKENS, hasPhotoAttachment`](../../../src/parser/post_navigator.js#L10) ([`#L183-L195`](../../../src/parser/post_navigator.js#L183-L195))
 - **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Empirical Probe Reproduced` — `icon_recomtxt`/`icon_movie`/`icon_recomovie`/`icon_vote` 모두 `true` 반환)
-- **원인 및 메커니즘**: `.icon_img` 공통 베이스 클래스 검사 시 `NON_PHOTO_ICON_TOKENS`가 `['icon_txt', 'survey', 'notice', 'ad']`만 제외하여, `dc_sample.html`에도 존재하는 `icon_recomovie` 및 `icon_recomtxt`/`icon_movie`/`icon_vote`가 사진글로 오판되어 `preferPhotos=true` 탐색 시 15회 폴링 실패 후 `no-photo-notice`로 이탈.
-- **최소 수정 설계**: `NON_PHOTO_ICON_TOKENS`에 `recomtxt`·`movie`·`recomovie`·`vote`·`voice`를 추가하거나 `.icon_img` 폴백을 사진 토큰 화이트리스트(`pic`/`img`/`photo`/`recomimg`, 단독 `icon_img` 제외)로 전환.
+- **해결 내역**:
+  - **수정 파일**: [`post_navigator.js`](../../../src/parser/post_navigator.js#L10) ([`#L191-L195`](../../../src/parser/post_navigator.js#L191-L195)), [`post_navigation.test.js`](../../../tests/post_navigation.test.js#L2156-L2258), [`post_navigation_e2e.test.js`](../../../tests/post_navigation_e2e.test.js#L661-L680)
+  - **원인 및 조치**: `NON_PHOTO_ICON_TOKENS`에 `'recomtxt'`, `'movie'`, `'recomovie'`, `'vote'`, `'voice'`를 추가하고 `hasPhotoAttachment()`의 `.icon_img` 클래스 비교 시 `getClassNameString(anyImgIcon).toLowerCase()`를 적용해 대소문자 및 비사진 아이콘 오분류를 해소함. 단독 `icon_img` 및 `<svg class="icon_img">`의 `true` 하위 호환 계약(Test 6·Test 12)은 그대로 보존함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/parser/post_navigator.js tests/post_navigation.test.js tests/post_navigation_e2e.test.js` (`PASS` — 7개 스위트 전체, Test 14 및 `TC-HP-03`)
 
 ---
 
