@@ -1,7 +1,7 @@
 ---
 domain: viewer-immersion
 title: 몰입 모드 및 UI 클린 감상 패키지
-status: sign-off
+status: debugging
 depends_on: [00_core_foundation, core-viewer]
 exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, toggleKeepNavOnHide, storageSync]
 ---
@@ -10,9 +10,9 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 # 📦 [viewer-immersion] 몰입 모드 및 UI 클린 감상 패키지
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
+- **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 12/12` Steps
-- **QA 통과율**: `21/21 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `17/21 (81%)` | **미해결 티켓**: `🚨 DEFECT: 3건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,10 +68,14 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-04 / `user-journey-tester` / `viewer-immersion` **Dimension B & C (Boundary & Negative: `TC-BD-07`, `TC-BD-08`, `TC-NG-04`) QA 통과 → `🟢 Sign-Off` 확정 (`21 / 21 Scenarios PASS (100%)`, 미해결 티켓 `0건`)** — Chrome 158 Headless CDP 실측(`console/runtime error 0건`, 수동 `H` `.disagall-ui-hidden-manual` 완전 숨김 및 전체화면+`H` 2단계 전환, 1장 `.disabled` 완전 숨김 및 3장 순환 `1/3→2/3→3/3→1/3→3/3`, 네비/`<svg>` `mouseMoved`·연속 클릭 비복귀·실행 중 타이머 비리셋·지연 초기 `get` 덮어쓰기 차단) 및 `npm test` 7개 스위트 전수 통과, 증적([`tc-bd-07-manual-h-full-hide.png`](./evidence/tc-bd-07-manual-h-full-hide.png), [`tc-bd-08-single-image-hidden.png`](./evidence/tc-bd-08-single-image-hidden.png), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)) 확보
-- **수정 및 검증 파일**: [`verification.md`](./verification.md), [`README.md`](./README.md), [`adr09-boundary-negative-qa.log`](./evidence/adr09-boundary-negative-qa.log)
+- **직전 완료 작업**: 2026-12-05 / `deep-bug-hunter` / `viewer-immersion` `DEFECT-07`~`DEFECT-09`(🟠 P1) 실증 발권 (`3건 OPEN DEFECT` · `17/21 PASS`)
+- **발견 및 실증 대상 핵심 파일**:
+  - [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js#L95-L262): `DEFECT-07` (`rollbackEntry` 후 `paddingWriteSeq` 잔류로 확정 `onChanged` 폐기)
+  - [`popup.js`](../../../popup.js#L45-L228): `DEFECT-08` (`saver.commit()` 즉시 해제/에코 큐 부재로 키보드 연속 조작 손실 및 MV3 `storage.set()` Unhandled Rejection)
+  - [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js#L109-L300): `DEFECT-09` (`handleAutoFullscreenDisabled` 인플라이트 미무효화, Safari 비-Promise 지연 `webkitfullscreenchange` 탈취, `webkitExitFullscreen` 타임아웃 부재 `F`/`ESC` 데드락)
+  - [`verification.md`](./verification.md), [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log): `DEFECT-07`~`09` `🟡 OPEN` 등록 및 `TC-HP-03`/`TC-HP-04`/`TC-BD-01`/`TC-BD-05` `FAIL` 갱신
 - **표준 검증 실행 명령어**:
-  - `node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test` (`PASS` — 7개 스위트 전수 통과, `immersion.test.js` 41/41, `immersion_e2e.test.js` 23/23) + Chrome 158 Headless CDP (`TC-HP-08`~`TC-NG-04` 전수 `PASS`)
+  - `node tests/immersion.test.js && node tests/immersion_e2e.test.js && npm test` (기존 7개 스위트 통과; `deep-bug-hunter` `node -e` 프로브 5종으로 `DEFECT-07`~`09` 재현)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`viewer-immersion` 도메인 `🟢 Sign-Off` 완료** — 다음 Active 도메인은 [`core-viewer`](../core-viewer/README.md) (`ADR-05` Step 5)이며, `"core-viewer 도메인 Step 5 개발 진행해줘"`로 진행할 수 있음.
-  - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한 주의.
+  - **`viewer-immersion` `🩹 Debugging` 전환**: `systematic-debugger`로 `DEFECT-07` → `DEFECT-08` → `DEFECT-09` 순차 수정 및 회귀 테스트(`Test 42+`) 추가.
+  - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한(`<= 300`줄)을 반드시 준수(초과 시 헬퍼 모듈 분리 검토).
