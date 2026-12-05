@@ -1889,6 +1889,270 @@ async function runDefect05Tests() {
   }
 }
 
+// Test 13: DEFECT-06 Event object passed to checkAutoOpen(callbacks) must not override postNavCallbacks
+async function runDefect06Tests() {
+  const { state } = await import('../src/state.js');
+  const { CONFIG } = await import('../src/config.js');
+  const { checkAutoOpen, closeViewer } = await import('../src/controller/viewer_controller.js');
+  const { dismissNoPhotoNotice } = await import('../src/ui/overlay.js');
+
+  const origWindow = global.window;
+  const origDocument = global.document;
+  const origSessionStorage = global.sessionStorage;
+  const origSetTimeout = global.setTimeout;
+  const origClearTimeout = global.clearTimeout;
+  const origSetInterval = global.setInterval;
+  const origClearInterval = global.clearInterval;
+  const origRequestAnimationFrame = global.requestAnimationFrame;
+  const origCancelAnimationFrame = global.cancelAnimationFrame;
+  const origImage = global.Image;
+  const origAlert = global.alert;
+
+  const prevStateSnapshot = {
+    postImages: state.postImages,
+    currentIndex: state.currentIndex,
+    previousBodyOverflow: state.previousBodyOverflow,
+    toastTimer: state.toastTimer,
+    noPhotoNoticeTimer: state.noPhotoNoticeTimer,
+    postNavTimer: state.postNavTimer,
+    autoOpenPollTimer: state.autoOpenPollTimer,
+    idleTimer: state.idleTimer,
+    elements: { ...state.elements },
+  };
+
+  const { makeClassList } = createPostNavMockDom();
+  const intervals = new Map();
+  const timeouts = new Map();
+  const storageMap = new Map();
+  let nextIntervalId = 1;
+  let nextTimeoutId = 1;
+  let bodyImages = [];
+  let bodyChildren = [];
+
+  function makeNode(tagName, id = '', classes = []) {
+    const attrs = {};
+    const listeners = {};
+    let htmlCache = '';
+    const node = {
+      tagName: tagName.toUpperCase(),
+      id,
+      className: classes.join(' '),
+      classList: makeClassList(classes),
+      style: {},
+      dataset: {},
+      children: [],
+      parentElement: null,
+      parentNode: null,
+      textContent: '',
+      src: '',
+      value: '24',
+      offsetHeight: 40,
+      naturalWidth: 1200,
+      naturalHeight: 900,
+      addEventListener(ev, fn) {
+        if (!listeners[ev]) listeners[ev] = [];
+        listeners[ev].push(fn);
+      },
+      setAttribute(k, v) {
+        attrs[k] = String(v);
+        if (k === 'id') node.id = String(v);
+      },
+      getAttribute(k) {
+        return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null;
+      },
+      hasAttribute(k) {
+        return Object.prototype.hasOwnProperty.call(attrs, k);
+      },
+      appendChild(child) {
+        child.parentElement = node;
+        child.parentNode = node;
+        node.children.push(child);
+        return child;
+      },
+      remove() {
+        bodyChildren = bodyChildren.filter((c) => c !== node);
+        node.parentNode = null;
+      },
+      closest() { return null; },
+      matches() { return false; },
+      contains(other) {
+        if (other === node) return true;
+        return node.children.some((c) => c.contains && c.contains(other));
+      },
+      querySelector(sel) { return node.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = (cur) => {
+          for (const c of cur.children) {
+            if (sel.startsWith('#') && c.id === sel.slice(1)) out.push(c);
+            else if (sel.startsWith('.') && c.classList.contains(sel.slice(1))) out.push(c);
+            walk(c);
+          }
+        };
+        walk(node);
+        return out;
+      },
+    };
+    Object.defineProperty(node, 'innerHTML', {
+      get: () => htmlCache,
+      set: (html) => {
+        htmlCache = html;
+        node.children = [];
+        if (html.includes('disagall-stage')) {
+          const header = makeNode('div', '', ['disagall-header']);
+          ['disagall-counter', 'disagall-info-badge', 'disagall-padding-slider', 'disagall-padding-val',
+            'disagall-btn-recommend', 'disagall-btn-fullscreen', 'disagall-close-btn'].forEach((cid) => {
+            header.appendChild(makeNode(cid.includes('slider') ? 'input' : 'span', cid));
+          });
+          const stage = makeNode('div', 'disagall-stage');
+          const wrapper = makeNode('div', 'disagall-img-wrapper');
+          wrapper.appendChild(makeNode('img', 'disagall-main-img'));
+          stage.appendChild(wrapper);
+          ['disagall-loader', 'disagall-prev', 'disagall-next', 'disagall-toast'].forEach((sid) => {
+            stage.appendChild(makeNode('div', sid));
+          });
+          node.appendChild(header);
+          node.appendChild(stage);
+        } else if (html.includes('disagall-notice-close')) {
+          ['disagall-notice-prev', 'disagall-notice-next', 'disagall-notice-close'].forEach((nid) => {
+            node.appendChild(makeNode('button', nid));
+          });
+        }
+      },
+    });
+    return node;
+  }
+
+  const body = makeNode('body');
+  body.style.overflow = 'auto';
+  body.appendChild = (child) => {
+    child.parentElement = body;
+    child.parentNode = body;
+    bodyChildren.push(child);
+    return child;
+  };
+
+  function findById(id) {
+    const walk = (list) => {
+      for (const item of list) {
+        if (item.id === id) return item;
+        const nested = walk(item.children || []);
+        if (nested) return nested;
+      }
+      return null;
+    };
+    return walk(bodyChildren);
+  }
+
+  function makeBodyImage(src) {
+    const img = makeNode('img');
+    img.src = src;
+    img.currentSrc = src;
+    img.clientWidth = 800;
+    img.closest = (sel) => (sel.includes('.write_div') ? { tagName: 'DIV' } : null);
+    return img;
+  }
+
+  try {
+    global.window = {
+      innerWidth: 1280,
+      innerHeight: 800,
+      location: { origin: 'https://gall.dcinside.com', protocol: 'https:', href: 'https://gall.dcinside.com/mgallery/board/view/?id=pic&no=10' },
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    global.document = {
+      readyState: 'complete',
+      activeElement: body,
+      body,
+      addEventListener() {},
+      createElement: (tag) => makeNode(tag),
+      getElementById: (id) => findById(id),
+      querySelector: () => null,
+      querySelectorAll: (sel) => (sel.includes('img') ? bodyImages : []),
+    };
+    global.sessionStorage = {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => storageMap.set(k, String(v)),
+      removeItem: (k) => storageMap.delete(k),
+    };
+    global.setTimeout = (fn, delay) => {
+      const id = nextTimeoutId++;
+      timeouts.set(id, { fn, delay });
+      return id;
+    };
+    global.clearTimeout = (id) => timeouts.delete(id);
+    global.setInterval = (fn, delay) => {
+      const id = nextIntervalId++;
+      intervals.set(id, { fn, delay });
+      return id;
+    };
+    global.clearInterval = (id) => intervals.delete(id);
+    global.requestAnimationFrame = () => 1;
+    global.cancelAnimationFrame = () => {};
+    global.alert = () => {};
+    global.Image = function MockImage() {
+      return { onload: null, onerror: null, src: '' };
+    };
+
+    state.postImages = [];
+    state.currentIndex = 0;
+    state.autoOpenPollTimer = null;
+    state.elements.overlayEl = null;
+
+    // 13.1 checkAutoOpen({ type: 'DOMContentLoaded', target: {} }) must fall back to postNavCallbacks & open viewer
+    bodyImages = [makeBodyImage('https://dcimg.example.com/1.jpg')];
+    storageMap.set(CONFIG.STORAGE_KEY_AUTO_OPEN, '1');
+    checkAutoOpen({ type: 'DOMContentLoaded', target: {} });
+    assert.strictEqual(storageMap.has(CONFIG.STORAGE_KEY_AUTO_OPEN), false, 'DEFECT-06: auto-open flag must be consumed');
+    assert.strictEqual(intervals.size, 1, 'DEFECT-06: polling interval must start');
+    Array.from(intervals.values()).forEach((entry) => entry.fn());
+    assert.strictEqual(state.elements.overlayEl?.classList.contains('active'), true, 'DEFECT-06: Event arg must not prevent opening viewer');
+    assert.strictEqual(intervals.size, 0, 'DEFECT-06: polling interval must stop after opening viewer');
+    assert.strictEqual(state.autoOpenPollTimer, null);
+    closeViewer();
+
+    // 13.2 0-image page with Event arg must finish cleanly at maxAttempts without throwing or looping
+    bodyImages = [];
+    state.postImages = [];
+    storageMap.set(CONFIG.STORAGE_KEY_AUTO_OPEN, '1');
+    checkAutoOpen({ type: 'DOMContentLoaded' });
+    assert.strictEqual(intervals.size, 1);
+    for (let i = 0; i < CONFIG.AUTO_OPEN_MAX_ATTEMPTS; i++) {
+      Array.from(intervals.values()).forEach((entry) => entry.fn());
+    }
+    assert.strictEqual(intervals.size, 0, 'DEFECT-06: 0-image polling must stop at maxAttempts');
+    assert.strictEqual(state.autoOpenPollTimer, null);
+    assert(findById('disagall-no-photo-notice'), 'DEFECT-06: 0-image polling must mount no-photo notice cleanly');
+    dismissNoPhotoNotice();
+
+    console.log('✅ Test 13: DEFECT-06 Event arg callback fallback & 0-image maxAttempts termination passed');
+  } finally {
+    dismissNoPhotoNotice();
+    global.window = origWindow;
+    global.document = origDocument;
+    global.sessionStorage = origSessionStorage;
+    global.setTimeout = origSetTimeout;
+    global.clearTimeout = origClearTimeout;
+    global.setInterval = origSetInterval;
+    global.clearInterval = origClearInterval;
+    global.requestAnimationFrame = origRequestAnimationFrame;
+    global.cancelAnimationFrame = origCancelAnimationFrame;
+    global.Image = origImage;
+    global.alert = origAlert;
+
+    state.postImages = prevStateSnapshot.postImages;
+    state.currentIndex = prevStateSnapshot.currentIndex;
+    state.previousBodyOverflow = prevStateSnapshot.previousBodyOverflow;
+    state.toastTimer = prevStateSnapshot.toastTimer;
+    state.noPhotoNoticeTimer = prevStateSnapshot.noPhotoNoticeTimer;
+    state.postNavTimer = prevStateSnapshot.postNavTimer;
+    state.autoOpenPollTimer = prevStateSnapshot.autoOpenPollTimer;
+    state.idleTimer = prevStateSnapshot.idleTimer;
+    state.elements = prevStateSnapshot.elements;
+  }
+}
+
 Promise.resolve()
   .then(() => runParserUnitTests())
   .then(() => runDefect02Tests())
@@ -1896,6 +2160,7 @@ Promise.resolve()
   .then(() => runDefect04Tests())
   .then(() => runRefactor05Tests())
   .then(() => runDefect05Tests())
+  .then(() => runDefect06Tests())
   .then(() => {
     console.log('\n🎉 ALL UNIT & INTEGRATION TESTS PASSED SUCCESSFULLY! 🎉');
   })

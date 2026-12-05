@@ -607,7 +607,27 @@ async function run() {
     const overlay = env.doc.getElementById('disagall-viewer-overlay');
     assert(overlay && overlay.classList.contains('active'), 'TC-HP-02: Polling must auto-open viewer once delayed image mounts');
     assert.strictEqual(env.doc.getElementById('disagall-no-photo-notice'), null, 'TC-HP-02: No-photo notice must not mount when image appears');
-    console.log('✅ TC-HP-02 PASS: Built content.js delayed-image auto-open polling & 1-shot sessionStorage consumption verified');
+
+    // Subcase (DEFECT-06): readyState === 'loading' + DOMContentLoaded Event dispatch must not inject Event as callbacks
+    const loadingTimers = createFakeTimerEnv();
+    const loadingEnv = createPostNavDomEnvironment({
+      currentUrl: 'http://127.0.0.1:18080/loading_post.html?no=2002',
+      readyState: 'loading',
+      initialSession: { disagall_auto_open: '1' },
+    });
+    loadContentBundle(loadingEnv, loadingTimers);
+    assert.strictEqual(loadingEnv.sessionStore.get('disagall_auto_open'), '1', 'TC-HP-02 (DEFECT-06): auto-open must wait until DOMContentLoaded while loading');
+
+    loadingEnv.doc.dispatchEvent({ type: 'DOMContentLoaded', target: loadingEnv.doc, isTrusted: true });
+    assert.strictEqual(loadingEnv.sessionStore.has('disagall_auto_open'), false, 'TC-HP-02 (DEFECT-06): DOMContentLoaded must consume disagall_auto_open');
+    loadingTimers.advanceBy(150);
+
+    const loadingOverlay = loadingEnv.doc.getElementById('disagall-viewer-overlay');
+    assert(loadingOverlay && loadingOverlay.classList.contains('active'), 'TC-HP-02 (DEFECT-06): Viewer must auto-open after DOMContentLoaded + 150ms without TypeError');
+    const leftoverIntervals = Array.from(loadingTimers.timers.values()).filter((t) => t.interval !== null && t.interval !== undefined);
+    assert.strictEqual(leftoverIntervals.length, 0, 'TC-HP-02 (DEFECT-06): Auto-open polling interval must be cleared cleanly');
+    loadingTimers.advanceBy(300);
+    console.log('✅ TC-HP-02 PASS: Built content.js delayed-image & readyState=loading DOMContentLoaded auto-open polling verified');
   }
 
   // --- TC-HP-03: Real dc_sample.html parsing (crt_icon empty num, AD/survey skip) & Smart Photo Skip ---
