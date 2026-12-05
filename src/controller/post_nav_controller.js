@@ -105,7 +105,16 @@ function runAutoOpenPollTick(pollCtx, callbacks) {
   }
 }
 
+function resolveAutoOpenCallbacks(callbacks) {
+  if (!callbacks || typeof callbacks !== 'object') return postNavCallbacks;
+  const hasCustomPreload = typeof callbacks.onPreloadAndCollect === 'function';
+  const hasCustomOpen = typeof callbacks.onOpenViewer === 'function';
+  if (!hasCustomPreload && !hasCustomOpen) return postNavCallbacks;
+  return { ...postNavCallbacks, ...callbacks };
+}
+
 function startAutoOpenPolling(callbacks = postNavCallbacks) {
+  const resolvedCallbacks = resolveAutoOpenCallbacks(callbacks);
   clearAutoOpenPollTimer();
   const pollCtx = {
     attempts: 0,
@@ -114,12 +123,12 @@ function startAutoOpenPolling(callbacks = postNavCallbacks) {
     stopped: false,
     timerId: null,
   };
-  pollCtx.timerId = setInterval(() => runAutoOpenPollTick(pollCtx, callbacks), CONFIG.AUTO_OPEN_POLL_INTERVAL);
+  pollCtx.timerId = setInterval(() => runAutoOpenPollTick(pollCtx, resolvedCallbacks), CONFIG.AUTO_OPEN_POLL_INTERVAL);
   state.autoOpenPollTimer = pollCtx.stopped ? null : pollCtx.timerId;
 }
 
 export function checkAutoOpen(callbacks = postNavCallbacks) {
   if (withAutoOpenStorage('getItem') !== '1') return;
   withAutoOpenStorage('removeItem');
-  startAutoOpenPolling(callbacks);
+  startAutoOpenPolling(resolveAutoOpenCallbacks(callbacks));
 }

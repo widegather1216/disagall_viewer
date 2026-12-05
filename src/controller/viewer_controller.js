@@ -264,7 +264,7 @@ export function initViewerBase() {
   bindTestOpenListener();
   bindPageHideCleanup();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', checkAutoOpen);
+    document.addEventListener('DOMContentLoaded', () => checkAutoOpen());
   } else {
     checkAutoOpen();
   }
