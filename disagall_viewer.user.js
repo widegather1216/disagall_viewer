@@ -1627,6 +1627,7 @@ ${buildOverlayFooterHtml()}
   var inFlightExitSeq = 0;
   var asyncPendingRequestCount = 0;
   var osFullscreenWanted = false;
+  var nonPromiseRequestPending = false;
   var hasObservedOsFullscreen = false;
   var hasUserToggledFullscreenInSession = false;
   var fullscreenMouseGuardUntil = 0;
@@ -1653,20 +1654,16 @@ ${buildOverlayFooterHtml()}
     return (state.isFullscreenMode || inFlightRequestSeq !== 0) && Date.now() < fullscreenMouseGuardUntil;
   }
   function getFullscreenElement() {
-    if (typeof document === "undefined") return null;
-    return document.fullscreenElement || document.webkitFullscreenElement || null;
+    return typeof document === "undefined" ? null : document.fullscreenElement || document.webkitFullscreenElement || null;
   }
   function isOverlayFullscreenElement() {
-    const { overlayEl } = state.elements;
-    return Boolean(overlayEl && getFullscreenElement() === overlayEl);
+    return Boolean(state.elements.overlayEl && getFullscreenElement() === state.elements.overlayEl);
   }
   function updateFullscreenButtonUi(active) {
     const { fullscreenBtnEl } = state.elements;
     if (!fullscreenBtnEl) return;
     fullscreenBtnEl.classList.toggle("active", active);
-    if (typeof fullscreenBtnEl.setAttribute === "function") {
-      fullscreenBtnEl.setAttribute("aria-pressed", active ? "true" : "false");
-    }
+    if (typeof fullscreenBtnEl.setAttribute === "function") fullscreenBtnEl.setAttribute("aria-pressed", active ? "true" : "false");
     fullscreenBtnEl.title = active ? "\uC804\uCCB4\uD654\uBA74 \uD574\uC81C (\uB2E8\uCD95\uD0A4: F / ESC)" : "\uC804\uCCB4\uD654\uBA74 \uC804\uD658 (\uB2E8\uCD95\uD0A4: F)";
     const labelEl = typeof fullscreenBtnEl.querySelector === "function" ? fullscreenBtnEl.querySelector("span") : null;
     if (labelEl) labelEl.textContent = active ? "\uC804\uCCB4\uD654\uBA74 \uD574\uC81C" : "\uC804\uCCB4\uD654\uBA74";
@@ -1727,12 +1724,14 @@ ${buildOverlayFooterHtml()}
       return;
     }
     if (isOverlayFullscreenElement()) {
-      const isStaleOrExiting = !osFullscreenWanted && (asyncPendingRequestCount > 0 || inFlightExitSeq === fullscreenTransitionSeq);
+      const isStaleOrExiting = !osFullscreenWanted && (asyncPendingRequestCount > 0 || nonPromiseRequestPending || inFlightExitSeq === fullscreenTransitionSeq);
       if (isStaleOrExiting) {
+        nonPromiseRequestPending = false;
         exitFullscreenSafely();
         return;
       }
       if (pendingEventRequest && pendingEventRequest.seq === fullscreenTransitionSeq) {
+        nonPromiseRequestPending = false;
         const pending = pendingEventRequest;
         clearFullscreenFallbackTimer();
         handleRequestSuccess(pending.seq, false, pending.onSuccess);
@@ -1742,8 +1741,12 @@ ${buildOverlayFooterHtml()}
       enterFullscreenVisualState();
       return;
     }
-    if ((hasObservedOsFullscreen || inFlightExitSeq === fullscreenTransitionSeq) && state.isFullscreenMode) {
+    const wasExiting = inFlightExitSeq === fullscreenTransitionSeq;
+    if (wasExiting) {
+      clearFullscreenFallbackTimer();
       inFlightExitSeq = 0;
+    }
+    if ((hasObservedOsFullscreen || wasExiting) && state.isFullscreenMode) {
       hasObservedOsFullscreen = false;
       osFullscreenWanted = false;
       exitFullscreenVisualState();
@@ -1754,11 +1757,13 @@ ${buildOverlayFooterHtml()}
     inFlightRequestSeq = 0;
     inFlightExitSeq = 0;
     if (pendingEventRequest) {
+      nonPromiseRequestPending = false;
       const pending = pendingEventRequest;
       clearFullscreenFallbackTimer();
       handleRequestFailure(pending.seq, false, new Error("Fullscreen error"), pending.onFailure);
       return;
     }
+    clearFullscreenFallbackTimer();
     if (isOverlayFullscreenElement()) return;
     osFullscreenWanted = false;
     hasObservedOsFullscreen = false;
@@ -1783,7 +1788,7 @@ ${buildOverlayFooterHtml()}
   }
   function handleRequestSuccess(seq, isAsync, onSuccess) {
     consumeRequestSeq(seq, isAsync);
-    if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive()) {
+    if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive() || !osFullscreenWanted) {
       if (!isOverlayFullscreenElement()) return;
       if (!uiHooks.isOverlayActive() || !osFullscreenWanted) {
         exitFullscreenSafely();
@@ -1798,7 +1803,7 @@ ${buildOverlayFooterHtml()}
   }
   function handleRequestFailure(seq, isAsync, err, onFailure) {
     consumeRequestSeq(seq, isAsync);
-    if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive()) return;
+    if (seq !== fullscreenTransitionSeq || !uiHooks.isOverlayActive() || !osFullscreenWanted) return;
     if (isOverlayFullscreenElement()) {
       hasObservedOsFullscreen = true;
       enterFullscreenVisualState();
@@ -1807,18 +1812,23 @@ ${buildOverlayFooterHtml()}
     osFullscreenWanted = false;
     if (typeof onFailure === "function") onFailure(err);
   }
-  function scheduleFullscreenEventFallback(seq, onSuccess, onFailure) {
-    clearFullscreenFallbackTimer();
-    pendingEventRequest = { seq, onSuccess, onFailure };
+  function armFullscreenTimer(onTimeout) {
     let fired = false;
     const timerId = setTimeout(() => {
       fired = true;
       state.fullscreenFallbackTimer = null;
+      onTimeout();
+    }, FULLSCREEN_EVENT_TIMEOUT_MS);
+    state.fullscreenFallbackTimer = fired ? null : timerId;
+  }
+  function scheduleFullscreenEventFallback(seq, onSuccess, onFailure) {
+    clearFullscreenFallbackTimer();
+    pendingEventRequest = { seq, onSuccess, onFailure };
+    armFullscreenTimer(() => {
       if (!pendingEventRequest || pendingEventRequest.seq !== seq) return;
       pendingEventRequest = null;
       handleRequestFailure(seq, false, new Error("Fullscreen event timeout"), onFailure);
-    }, FULLSCREEN_EVENT_TIMEOUT_MS);
-    state.fullscreenFallbackTimer = fired ? null : timerId;
+    });
   }
   function startFullscreenRequest(requestFn, seq, onSuccess, onFailure) {
     try {
@@ -1835,6 +1845,7 @@ ${buildOverlayFooterHtml()}
         handleRequestSuccess(seq, false, onSuccess);
         return true;
       }
+      nonPromiseRequestPending = true;
       scheduleFullscreenEventFallback(seq, onSuccess, onFailure);
       return true;
     } catch (err) {
@@ -1880,6 +1891,7 @@ ${buildOverlayFooterHtml()}
       const onDone = () => finishFullscreenExit(seq);
       if (result && typeof result.then === "function") result.then(onDone, onDone);
       else if (!isOverlayFullscreenElement()) finishFullscreenExit(seq);
+      else armFullscreenTimer(onDone);
       return true;
     } catch (err) {
       if (inFlightExitSeq === seq) inFlightExitSeq = 0;
@@ -1913,7 +1925,17 @@ ${buildOverlayFooterHtml()}
     });
   }
   function handleAutoFullscreenDisabled() {
-    if (!isOverlayFullscreenElement()) osFullscreenWanted = false;
+    if (isOverlayFullscreenElement()) return;
+    osFullscreenWanted = false;
+    if (inFlightRequestSeq !== 0 || pendingEventRequest !== null) {
+      fullscreenTransitionSeq += 1;
+      inFlightRequestSeq = 0;
+      clearFullscreenFallbackTimer();
+      if (uiHooks.isOverlayActive()) {
+        uiHooks.showUi();
+        uiHooks.resetIdleTimer();
+      }
+    }
     if (state.isFullscreenMode && !getFullscreenElement() && uiHooks.isOverlayActive()) exitFullscreenVisualState();
   }
 
