@@ -187,11 +187,14 @@ async function run() {
     console.log('✅ DEFECT-02(1) background.js Safari sendMessage callback, lastError, TAB_ID_NONE & removeAll verified');
   }
 
-  // 6. DEFECT-02 (2): Userscript <a>-wrapped image click interception & modifier/button/defaultPrevented guards
-  {
+  function createUserscriptVmHarness(
+    userscriptCode,
+    { url = 'https://gall.dcinside.com/board/view/?id=test&no=1', buildBody } = {}
+  ) {
     const docListeners = { capture: {}, bubble: {} };
     const winListeners = {};
     const allElements = [];
+    const alerts = [];
 
     function makeClassList(el) {
       const classes = new Set(el._initialClasses || []);
@@ -259,6 +262,7 @@ async function run() {
         setAttribute: (k, v) => {
           attrs[k] = String(v);
           if (k === 'id') el.id = String(v);
+          if (k === 'href') el.href = String(v);
         },
         getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
         hasAttribute: (k) => Object.prototype.hasOwnProperty.call(attrs, k),
@@ -305,15 +309,7 @@ async function run() {
 
     const head = createEl('head');
     const body = createEl('body');
-    const writeDiv = createEl('div', '', ['write_div']);
-    const anchor = createEl('a');
-    anchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=test&no=999');
-    const postImg = createEl('img');
-    postImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=777';
-    postImg.setAttribute('src', postImg.src);
-    anchor.appendChild(postImg);
-    writeDiv.appendChild(anchor);
-    body.appendChild(writeDiv);
+    if (typeof buildBody === 'function') buildBody({ body, createEl });
 
     const doc = {
       readyState: 'complete',
@@ -335,6 +331,7 @@ async function run() {
                 ['input', 'disagall-slider', ['disagall-slider']],
                 ['span', 'disagall-slider-val', ['disagall-padding-val']],
                 ['button', 'disagall-btn-recommend', ['disagall-btn']],
+                ['button', 'disagall-btn-keep-nav', ['disagall-btn']],
                 ['button', 'disagall-btn-fullscreen', ['disagall-btn']],
                 ['button', 'disagall-close-btn', ['disagall-btn']],
               ]) header.appendChild(createEl(t, id, cls));
@@ -363,10 +360,11 @@ async function run() {
         b[ev].push(fn);
       },
     };
+    const parsedUrl = new URL(url);
     const win = {
       innerWidth: 1280,
       innerHeight: 800,
-      location: { protocol: 'https:', origin: 'https://gall.dcinside.com', href: 'https://gall.dcinside.com/board/view/?id=test&no=1' },
+      location: { protocol: parsedUrl.protocol, origin: parsedUrl.origin, href: url },
       addEventListener: (ev, fn) => {
         if (!winListeners[ev]) winListeners[ev] = [];
         winListeners[ev].push(fn);
@@ -390,7 +388,7 @@ async function run() {
       clearTimeout,
       setInterval,
       clearInterval,
-      alert: () => {},
+      alert: (msg) => { alerts.push(msg); },
       GM_addStyle: () => {},
       GM_getValue: (_k, d) => d,
       GM_setValue: () => {},
@@ -399,27 +397,69 @@ async function run() {
       console,
     };
     vm.createContext(sandbox);
-    vm.runInContext(userscript, sandbox);
+    vm.runInContext(userscriptCode, sandbox);
 
-    function fireCaptureClick(target, props = {}) {
-      let prevented = Boolean(props.defaultPrevented);
-      let stopped = false;
-      const ev = {
-        type: 'click',
-        target,
-        button: 0,
-        metaKey: false,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        ...props,
-        get defaultPrevented() { return prevented; },
-        preventDefault() { prevented = true; },
-        stopPropagation() { stopped = true; },
-      };
-      (docListeners.capture.click || []).forEach((fn) => fn(ev));
-      return { prevented, stopped };
-    }
+    return {
+      doc,
+      win,
+      alerts,
+      getOverlay: () => doc.getElementById('disagall-viewer-overlay'),
+      fireCaptureClick(target, props = {}) {
+        let prevented = Boolean(props.defaultPrevented);
+        let stopped = false;
+        const ev = {
+          type: 'click',
+          target,
+          button: 0,
+          metaKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          altKey: false,
+          ...props,
+          get defaultPrevented() { return prevented; },
+          preventDefault() { prevented = true; },
+          stopPropagation() { stopped = true; },
+        };
+        (docListeners.capture.click || []).forEach((fn) => fn(ev));
+        return { prevented, stopped };
+      },
+      fireWindowKeydown(props = {}) {
+        let prevented = Boolean(props.defaultPrevented);
+        let stopped = false;
+        const ev = {
+          type: 'keydown',
+          target: body,
+          repeat: false,
+          ctrlKey: false,
+          metaKey: false,
+          altKey: false,
+          ...props,
+          get defaultPrevented() { return prevented; },
+          preventDefault() { prevented = true; },
+          stopPropagation() { stopped = true; },
+        };
+        (winListeners.keydown || []).forEach((fn) => fn(ev));
+        return { prevented, stopped };
+      },
+    };
+  }
+
+  // 6. DEFECT-02 (2): Userscript <a>-wrapped image click interception & modifier/button/defaultPrevented guards
+  {
+    let postImg;
+    const harness = createUserscriptVmHarness(userscript, {
+      buildBody: ({ body, createEl }) => {
+        const writeDiv = createEl('div', '', ['write_div']);
+        const anchor = createEl('a');
+        anchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=test&no=999');
+        postImg = createEl('img');
+        postImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=777';
+        postImg.setAttribute('src', postImg.src);
+        anchor.appendChild(postImg);
+        writeDiv.appendChild(anchor);
+        body.appendChild(writeDiv);
+      },
+    });
 
     for (const bypassProps of [
       { defaultPrevented: true },
@@ -430,8 +470,8 @@ async function run() {
       { shiftKey: true },
       { altKey: true },
     ]) {
-      const res = fireCaptureClick(postImg, bypassProps);
-      const overlay = doc.getElementById('disagall-viewer-overlay');
+      const res = harness.fireCaptureClick(postImg, bypassProps);
+      const overlay = harness.getOverlay();
       assert.strictEqual(
         Boolean(overlay && overlay.classList.contains('active')),
         false,
@@ -440,8 +480,8 @@ async function run() {
       assert.strictEqual(res.stopped, false, `Bypassed click ${JSON.stringify(bypassProps)} must not stopPropagation`);
     }
 
-    const leftClickRes = fireCaptureClick(postImg, { button: 0 });
-    const overlay = doc.getElementById('disagall-viewer-overlay');
+    const leftClickRes = harness.fireCaptureClick(postImg, { button: 0 });
+    const overlay = harness.getOverlay();
     assert(overlay && overlay.classList.contains('active'), 'Left-click on <a>-wrapped post image must open viewer');
     assert.strictEqual(leftClickRes.prevented, true, 'Left-click must call preventDefault() to stop <a> navigation');
     assert.strictEqual(leftClickRes.stopped, true, 'Left-click must call stopPropagation() when viewer opens');
@@ -655,6 +695,101 @@ async function run() {
       'manifest.json content_scripts matches must be deduplicated to https://*.dcinside.com/*'
     );
     console.log('✅ Manifest least-privilege permissions (contextMenus, storage; no activeTab) & matches verified');
+  }
+
+  // 10. DEFECT-03: Non-post thumbnails & text-only outer links must not be hijacked; post body <a><img></a> still opens viewer
+  {
+    // 10A: Non-post page (no post body container)
+    let listThumbImg;
+    const nonPostHarness = createUserscriptVmHarness(userscript, {
+      url: 'https://www.dcinside.com/',
+      buildBody: ({ body, createEl }) => {
+        const listWrap = createEl('div', '', ['thumb_list']);
+        const anchor = createEl('a');
+        anchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=hit&no=101');
+        listThumbImg = createEl('img');
+        listThumbImg.src = 'https://dccdn11.dcinside.co.kr/viewimage.php?id=hit&no=101';
+        listThumbImg.setAttribute('src', listThumbImg.src);
+        anchor.appendChild(listThumbImg);
+        listWrap.appendChild(anchor);
+        body.appendChild(listWrap);
+      },
+    });
+    const nonPostClick = nonPostHarness.fireCaptureClick(listThumbImg, { button: 0 });
+    assert.strictEqual(nonPostClick.prevented, false, 'Non-post thumbnail click must not call preventDefault()');
+    assert.strictEqual(nonPostClick.stopped, false, 'Non-post thumbnail click must not call stopPropagation()');
+    assert.strictEqual(nonPostHarness.alerts.length, 0, 'Non-post thumbnail click must not trigger alert()');
+    assert.strictEqual(
+      Boolean(nonPostHarness.getOverlay() && nonPostHarness.getOverlay().classList.contains('active')),
+      false,
+      'Non-post thumbnail click must not open viewer'
+    );
+    nonPostHarness.fireWindowKeydown({ key: 'v', code: 'KeyV' });
+    nonPostHarness.fireWindowKeydown({ key: 'V', code: 'KeyV' });
+    assert.strictEqual(nonPostHarness.alerts.length, 0, 'Global V shortcut on non-post page must not trigger alert()');
+    assert.strictEqual(
+      Boolean(nonPostHarness.getOverlay() && nonPostHarness.getOverlay().classList.contains('active')),
+      false,
+      'Global V shortcut on non-post page must not open viewer'
+    );
+
+    // 10B: Text-only post (.write_div with 0 images) + click on outer <a><img></a>
+    let outerImg;
+    const textOnlyHarness = createUserscriptVmHarness(userscript, {
+      url: 'https://gall.dcinside.com/board/view/?id=test&no=202',
+      buildBody: ({ body, createEl }) => {
+        const writeDiv = createEl('div', '', ['write_div']);
+        const paragraph = createEl('p');
+        paragraph.textContent = '텍스트만 있는 게시글';
+        writeDiv.appendChild(paragraph);
+        body.appendChild(writeDiv);
+
+        const outerPromo = createEl('div', '', ['promo_banner']);
+        const outerAnchor = createEl('a');
+        outerAnchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=promo&no=303');
+        outerImg = createEl('img');
+        outerImg.src = 'https://dccdn11.dcinside.co.kr/viewimage.php?id=promo&no=303';
+        outerImg.setAttribute('src', outerImg.src);
+        outerAnchor.appendChild(outerImg);
+        outerPromo.appendChild(outerAnchor);
+        body.appendChild(outerPromo);
+      },
+    });
+    const outerClick = textOnlyHarness.fireCaptureClick(outerImg, { button: 0 });
+    assert.strictEqual(outerClick.prevented, false, 'Outer <a><img></a> click on text-only post must not call preventDefault()');
+    assert.strictEqual(outerClick.stopped, false, 'Outer <a><img></a> click on text-only post must not call stopPropagation()');
+    assert.strictEqual(textOnlyHarness.alerts.length, 0, 'Outer <a><img></a> click on text-only post must not trigger alert()');
+    assert.strictEqual(
+      Boolean(textOnlyHarness.getOverlay() && textOnlyHarness.getOverlay().classList.contains('active')),
+      false,
+      'Outer <a><img></a> click on text-only post must not open viewer'
+    );
+
+    // 10C: Post body .write_div internal <a><img></a> click still opens viewer & prevents navigation
+    let innerImg;
+    const postBodyHarness = createUserscriptVmHarness(userscript, {
+      url: 'https://gall.dcinside.com/board/view/?id=test&no=404',
+      buildBody: ({ body, createEl }) => {
+        const writeDiv = createEl('div', '', ['write_div']);
+        const innerAnchor = createEl('a');
+        innerAnchor.setAttribute('href', 'https://gall.dcinside.com/board/view/?id=test&no=404');
+        innerImg = createEl('img');
+        innerImg.src = 'https://dcimg7.dcinside.co.kr/viewimage.php?id=test&no=404';
+        innerImg.setAttribute('src', innerImg.src);
+        innerAnchor.appendChild(innerImg);
+        writeDiv.appendChild(innerAnchor);
+        body.appendChild(writeDiv);
+      },
+    });
+    const innerClick = postBodyHarness.fireCaptureClick(innerImg, { button: 0 });
+    assert.strictEqual(postBodyHarness.alerts.length, 0, 'Post body image click must not trigger alert()');
+    assert(
+      postBodyHarness.getOverlay() && postBodyHarness.getOverlay().classList.contains('active'),
+      'Post body .write_div <a><img></a> click must open viewer'
+    );
+    assert.strictEqual(innerClick.prevented, true, 'Post body <a><img></a> click must call preventDefault()');
+    assert.strictEqual(innerClick.stopped, true, 'Post body <a><img></a> click must call stopPropagation()');
+    console.log('✅ DEFECT-03 non-post & text-only outer link preservation and post body viewer open verified');
   }
 
   console.log('🎉 ALL MODULAR IMPORT TESTS PASSED SUCCESSFULLY! 🎉');
