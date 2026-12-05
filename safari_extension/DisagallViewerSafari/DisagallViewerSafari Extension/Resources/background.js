@@ -15,7 +15,7 @@ function createViewerContextMenu() {
   );
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+function ensureViewerContextMenu() {
   // Create context menu item for images and pages on DC Inside
   if (typeof chrome.contextMenus.removeAll === "function") {
     chrome.contextMenus.removeAll(() => {
@@ -25,7 +25,10 @@ chrome.runtime.onInstalled.addListener(() => {
   } else {
     createViewerContextMenu();
   }
-});
+}
+
+chrome.runtime.onInstalled.addListener(ensureViewerContextMenu);
+chrome.runtime.onStartup?.addListener?.(ensureViewerContextMenu);
 
 // Handle context menu click
 chrome.contextMenus.onClicked.addListener((info, tab) => {
