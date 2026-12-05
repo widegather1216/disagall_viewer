@@ -1,15 +1,15 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-05 (by `systematic-debugger` — `viewer-immersion` `DEFECT-07` 🟠 P1 해결 · **잔여 미해결 티켓 2건(`DEFECT-08`~`09` 🟠 P1) / `🔴 P0` 0건**)
+> **최종 업데이트**: 2026-12-05 (by `systematic-debugger` — `viewer-immersion` `DEFECT-08` 🟠 P1 해결 · **잔여 미해결 티켓 1건(`DEFECT-09` 🟠 P1) / `🔴 P0` 0건**)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
-  - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🩹 Debugging` · `DEFECT-08`~`09` 🟠 P1 · [QA](./features/viewer-immersion/verification.md))
-- **현재 단계 (Stage)**: `🩹 Debugging` (`viewer-immersion` `DEFECT-07` 해결 · 잔여 미해결 티켓 `DEFECT-08`~`09` 2건 모두 `🟠 P1` / `🔴 P0` 0건)
-- **직전 완료 작업**: 2026-12-05 `systematic-debugger` — `viewer-immersion` `DEFECT-07`(🟠 P1) 해결(`storage_sync.js` `consumeSelfPaddingEcho()` `superseded: pendingSelfPaddingWrites.length > 0` 교정, `tests/immersion.test.js` Test 42 추가, `npm run build && npm test` 7개 스위트 PASS)
+  - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🩹 Debugging` · `DEFECT-09` 🟠 P1 · [QA](./features/viewer-immersion/verification.md))
+- **현재 단계 (Stage)**: `🩹 Debugging` (`viewer-immersion` `DEFECT-08` 해결 · 잔여 미해결 티켓 `DEFECT-09` 1건 `🟠 P1` / `🔴 P0` 0건)
+- **직전 완료 작업**: 2026-12-05 `systematic-debugger` — `viewer-immersion` `DEFECT-08`(🟠 P1) 해결(`popup.js` `writeStoragePayload()` `try/catch`·`.catch(onReject)`, `pendingPaddingWrites` 자기 에코 큐·`consumeSelfPaddingEcho()` 선소비 적용, `tests/immersion.test.js` Test 43 추가, `npm run build && npm test` 7개 스위트 PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"viewer-immersion 도메인 DEFECT-08 디버깅해줘"` (잔여 `🟠 P1` `DEFECT-08`~`09` 순차 진행)
+  > `"viewer-immersion 도메인 DEFECT-09 디버깅해줘"` (잔여 `🟠 P1` `DEFECT-09` 단독 진행)
 
 ---
 
@@ -24,7 +24,7 @@
 | [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-05 / systematic-debugger / modular-bundler-migration D... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-05 / systematic-debugger / post-navigation DEFECT-07 (... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
-| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 12/12` | `18/21 (86%)` | `2 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-05 / systematic-debugger / viewer-immersion DEFECT-07(... |
+| [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 12/12` | `19/21 (90%)` | `1 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-05 / systematic-debugger / viewer-immersion DEFECT-08(... |
 <!-- AUTO:PROGRESS_TABLE:END -->
 
 *(※ 상태 범례: `📐 Planning` | `🛠️ Implementing` | `🧐 Auditing` | `🧪 QA Testing` | `🩹 Debugging` | `🟢 Sign-Off`)*
@@ -65,6 +65,8 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-05]` `[systematic-debugger]` [`viewer-immersion`]**: `DEFECT-08`(🟠 P1) 해결 (`19/21 (90.5%)`, 잔여 `DEFECT-09` 🟠 P1) — `popup.js`(296줄) `writeStoragePayload()` `try/catch`·`.catch(onReject)`로 1인자 `storage.set()` 미처리 Rejection 차단 및 `pendingPaddingWrites` 자기 에코 큐·`consumeSelfPaddingEcho()` 선소비로 드래그/키보드 연속 입력 지연 `onChanged` 롤백 방지, `tests/immersion.test.js` Test 43 추가 및 `TC-HP-04` PASS (`npm run build && npm test` 7개 스위트·`node --check` PASS).
 
 - **`[2026-12-05]` `[systematic-debugger]` [`viewer-immersion`]**: `DEFECT-07`(🟠 P1) 해결 (`18/21 (85.7%)`, 잔여 `DEFECT-08`~`09` 🟠 P1) — `storage_sync.js`(297줄) `consumeSelfPaddingEcho()` `superseded: pendingSelfPaddingWrites.length > 0` 교정으로 실패 롤백 후 확정 `onChanged` 폐기 해소, `tests/immersion.test.js` Test 42 추가 및 `TC-BD-01` PASS (`npm run build && npm test` 7개 스위트·`node --check` PASS).
 

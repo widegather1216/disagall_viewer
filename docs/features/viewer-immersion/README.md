@@ -12,7 +12,7 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 12/12` Steps
-- **QA 통과율**: `18/21 (86%)` | **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `19/21 (90%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -68,14 +68,13 @@ exposes: [isOverlayActive, resetIdleTimer, toggleUiManual, toggleFullscreen, tog
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `viewer-immersion` `DEFECT-07`(🟠 P1) 해결 & 회귀 검증 완료 (`2건 OPEN DEFECT` · `18/21 PASS`)
+- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `viewer-immersion` `DEFECT-08`(🟠 P1) 해결 & 회귀 검증 완료 (`1건 OPEN DEFECT` · `19/21 PASS`)
 - **수정 및 잔여 대상 핵심 파일**:
-  - [`src/controller/storage_sync.js`](../../../src/controller/storage_sync.js#L237-L244), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L3981-L4071): `DEFECT-07` 해결(`consumeSelfPaddingEcho` `superseded: pendingSelfPaddingWrites.length > 0`, Test 42 Case 1~2 추가, 297줄 상한 준수)
-  - [`popup.js`](../../../popup.js#L45-L228): 잔여 `DEFECT-08` (`saver.commit()` 즉시 해제/에코 큐 부재로 키보드 연속 조작 손실 및 MV3 `storage.set()` Unhandled Rejection)
+  - [`popup.js`](../../../popup.js#L25-L241), [`tests/immersion.test.js`](../../../tests/immersion.test.js#L4073-L4208): `DEFECT-08` 해결(`writeStoragePayload` `try/catch`·`.catch(onReject)`, `pendingPaddingWrites` 자기 에코 큐·`consumeSelfPaddingEcho` 선소비, Test 43 Case 1~3 추가, 296줄 상한 준수)
   - [`src/controller/fullscreen_controller.js`](../../../src/controller/fullscreen_controller.js#L109-L300): 잔여 `DEFECT-09` (`handleAutoFullscreenDisabled` 인플라이트 미무효화, Safari 비-Promise 지연 `webkitfullscreenchange` 탈취, `webkitExitFullscreen` 타임아웃 부재 `F`/`ESC` 데드락)
-  - [`verification.md`](./verification.md): `DEFECT-07` `🟢 RESOLVED` 및 `TC-BD-01` `PASS (Fixed in DEFECT-07)` 갱신
+  - [`verification.md`](./verification.md): `DEFECT-08` `🟢 RESOLVED` 및 `TC-HP-04` `PASS (Fixed in DEFECT-08)` 갱신
 - **표준 검증 실행 명령어**:
-  - `npm run build && npm test && node --check src/controller/storage_sync.js tests/immersion.test.js` (7개 스위트 전체 `PASS`, `immersion.test.js` 42/42)
+  - `npm run build && npm test && node --check popup.js tests/immersion.test.js` (7개 스위트 전체 `PASS`, `immersion.test.js` 43/43)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - **`viewer-immersion` `🩹 Debugging` 계속**: `systematic-debugger`로 `DEFECT-08` → `DEFECT-09` 순차 수정 및 회귀 테스트 추가.
-  - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 287/300줄이므로 Test 31·41 라인 상한(`<= 300`줄)을 반드시 준수(초과 시 헬퍼 모듈 분리 검토).
+  - **`viewer-immersion` `🩹 Debugging` 계속**: `systematic-debugger`로 잔여 `DEFECT-09` 수정 및 회귀 테스트 추가.
+  - 주의: `fullscreen_controller.js`는 300/300줄, `storage_sync.js`는 297/300줄, `popup.js`는 296/300줄이므로 Test 31·41 라인 상한(`<= 300`줄)을 반드시 준수(초과 시 헬퍼 모듈 분리 검토).

@@ -2,9 +2,9 @@
 
 # 🧪 [viewer-immersion] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`2건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-07` 해결, `DEFECT-08`·`DEFECT-09` 잔여)
-- **인수 조건 통과율**: `18 / 21 Scenarios PASS (85.7%)`
-- **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-07`·`DEFECT-08` 해결, `DEFECT-09` 잔여)
+- **인수 조건 통과율**: `19 / 21 Scenarios PASS (90.5%)`
+- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -48,7 +48,7 @@
 | `TC-HP-01` | Happy | 마우스 2.5초 미조작 시 UI 및 커서 자동 페이드아웃 후 마우스 이동 시 즉시 복원 | `AC-01` | `✅ PASS` | Chrome 157 CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`2500ms` 후 `.disagall-idle`, `opacity:0`/`cursor:none`, `mousemove` 즉시 복귀; [`tc-hp-01-active-visible.png`](./evidence/tc-hp-01-active-visible.png), [`tc-hp-01-idle-hidden.png`](./evidence/tc-hp-01-idle-hidden.png), [`happy-path-qa.log`](./evidence/happy-path-qa.log)) |
 | `TC-HP-02` | Happy | 단축키 `H`를 누를 때마다 UI 즉시 숨김/표시 토글 | `AC-02` | `PASS (Fixed in DEFECT-02)` | [`DEFECT-02`](#defect-02-pointer-events-none-%EC%A0%84%ED%99%98-%EC%8B%9C-disagall-header-mouseleave%EA%B0%80-ui-%EC%88%A8%EA%B9%80%EC%9D%84-%EC%A6%89%EC%8B%9C-%EC%B7%A8%EC%86%8C) (헤더 위 `H` 입력·합성 `mouseleave` 방어 확인; [`tc-hp-02-manual-hidden.png`](./evidence/tc-hp-02-manual-hidden.png)) |
 | `TC-HP-03` | Happy | 단축키 `F`를 눌러 브라우저 전체화면 전환 및 해제 | `AC-03` | `FAIL (DEFECT-09)` | [`DEFECT-09`](#defect-09-fullscreen_controllerjs-%EB%B9%84%EB%8F%99%EA%B8%B0safari-%EB%B9%84-promise-%EC%A0%84%EC%B2%B4%ED%99%94%EB%A9%B4-%EC%83%81%ED%83%9C-%EB%A0%88%EC%9D%B4%EC%8A%A4-%EB%B0%8F-fesc-%EB%8D%B0%EB%93%9C%EB%9D%BD) (Safari `webkitRequestFullscreen`/`webkitExitFullscreen` 레이스·데드락: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log)) |
-| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `FAIL (DEFECT-08)` | [`DEFECT-08`](#defect-08-popupjs-savercommit-%EC%A6%89%EC%8B%9C-%EA%B0%80%EB%93%9C-%ED%95%B4%EC%A0%9C%EC%97%90%EC%BD%94-%EB%88%84%EB%9D%BD-%EA%B0%92-%EC%86%90%EC%8B%A4-%EB%B0%8F-mv3-storageset-%EB%AF%B8%EC%B2%98%EB%A6%AC-rejection) ([`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 이전 QA 증적: [`tc-hp-04-popup-toggle.png`](./evidence/tc-hp-04-popup-toggle.png)) |
+| `TC-HP-04` | Happy | 팝업 토글 변경 시 스토리지 저장 및 `autoHideUi === false` 시 자동 숨김 방지 | `AC-04` | `PASS (Fixed in DEFECT-08)` | [`DEFECT-08`](#defect-08-popupjs-savercommit-%EC%A6%89%EC%8B%9C-%EA%B0%80%EB%93%9C-%ED%95%B4%EC%A0%9C%EC%97%90%EC%BD%94-%EB%88%84%EB%9D%BD-%EA%B0%92-%EC%86%90%EC%8B%A4-%EB%B0%8F-mv3-storageset-%EB%AF%B8%EC%B2%98%EB%A6%AC-rejection) ([`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 이전 QA 증적: [`tc-hp-04-popup-toggle.png`](./evidence/tc-hp-04-popup-toggle.png)) |
 | `TC-BD-01` | Boundary | 패딩 슬라이더 드래그 중이거나 헤더 호버 중 2.5초 경과 시 숨김 유예 | `AC-01` | `PASS (Fixed in DEFECT-07)` | [`DEFECT-07`](#defect-07-storage_syncjs-%EC%8B%A4%ED%8C%A8-%EB%A1%A4%EB%B0%B1-%ED%9B%84-paddingwriteseq-%EC%9E%94%EB%A5%98%EB%A1%9C-%ED%99%95%EC%A0%95-onchanged-%ED%8F%90%EA%B8%B0-%EB%B0%8F-%EC%98%81%EA%B5%AC-%EB%B6%88%EC%9D%BC%EC%B9%98) ([`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log); 이전 QA 증적: [`tc-bd-01-slider-deferred.png`](./evidence/tc-bd-01-slider-deferred.png)) |
 | `TC-BD-02` | Boundary | 사진 확대(Zoom > 1.0) 후 드래그 팬(Pan) 조작 중 마우스 커서 정상 유지 | `AC-01` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (200% 팬 드래그 중 2.7s 숨김 유예 및 `.disagall-ui-hidden` 상태 `:not([style*="grabbing"])` `grabbing` 커서 보존 확인; [`tc-bd-02-zoom-pan-dragging.png`](./evidence/tc-bd-02-zoom-pan-dragging.png)) |
 | `TC-NG-01` | Negative | 뷰어 비활성(`!active`) 상태에서 마우스 이동 또는 H/F 키 입력 시 오동작 방지 | `AC-02` | `✅ PASS` | Chrome CDP + [`immersion_e2e.test.js`](../../../tests/immersion_e2e.test.js) (`!active` `mousemove`/H/F 무시, `INPUT`/`TEXTAREA`/`contentEditable`/조합키/외부 `dialog[open]` 차단 확인; [`boundary-negative-qa.log`](./evidence/boundary-negative-qa.log)) |
@@ -109,12 +109,11 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/storage_sync.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 42/42 Test 42 Case 1~2 및 7개 스위트 전수 통과)
 
 ### [DEFECT-08] `popup.js` `saver.commit()` 즉시 가드 해제·에코 누락 값 손실 및 MV3 `storage.set()` 미처리 Rejection
-- **현재 상태**: 🟡 OPEN
-- **심각도 & 유형**: 🟠 P1 High | `Concurrency Race / Data Loss / Unhandled Rejection`
-- **발생 위치**: [`popup.js :: writeStoragePayload, createDebouncedPaddingSaver, applyPaddingStorageChange`](../../../popup.js#L45-L48) ([`#L153-L228`](../../../popup.js#L153-L228))
-- **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Empirical Probe Reproduced` — `PROBE3A_DRAG_ECHO`, `PROBE3B_KEYBOARD_CORRUPTION`, `MV3 storage.set rejection handled?: false`)
-- **원인 및 메커니즘**: `saver.commit()` 직후 `pendingSliderValue`를 동기 즉시 초기화하고 자기 쓰기 시퀀스 큐가 없어 직전 디바운스·키보드 스텝(`ArrowRight`)의 지연 `onChanged`가 슬라이더 UI와 다음 커밋 값을 구값으로 덮어씀. 또한 `writeStoragePayload()` L47 1인자 `storage.set()`의 Promise 거절을 `.catch()`로 처리하지 않음.
-- **최소 수정 설계**: `popup.js`에 자기 쓰기 시퀀스 큐를 도입하고 `writeStoragePayload()`에 `try/catch` 및 반환 Thenable `.catch(() => {})` 추가(`<= 300`줄 상한 준수).
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
+- **해결 내역**:
+  - **수정 파일**: [`popup.js :: createPopupSyncState, writeStoragePayload, savePadding, trackPendingPaddingWrite, createDebouncedPaddingSaver, consumeSelfPaddingEcho, applyPaddingStorageChange`](../../../popup.js#L25-L241), [`tests/immersion.test.js :: Test 43`](../../../tests/immersion.test.js#L4073-L4208)
+  - **원인 및 조치**: `writeStoragePayload()`를 `try/catch`와 `typeof ret?.catch === 'function'` 기반 `onReject` 콜백으로 감싸 1인자 `storage.set(payload)` (`GOTCHA-03`) rejected Promise 미처리 Rejection 및 동기 예외를 차단함. 또한 `createPopupSyncState()`에 `pendingPaddingWrites`/`paddingWriteSeq` 자기 에코 큐(최대 8개)를 두고 `createDebouncedPaddingSaver` `commit()` 시 `trackPendingPaddingWrite()`를 기록·실패 시 엔트리 단위 롤백하며, `applyPaddingStorageChange()`에서 `isSliderBusy()` 검사 **이전에** `consumeSelfPaddingEcho()`로 자기 에코를 선소비해 드래그/연속 키보드 커밋(`25→26→27`) 후 지연 `onChanged` 롤백을 차단함(`popup.js` 296줄 `<= 300`줄 및 전 함수 `<= 23`줄 준수).
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check popup.js tests/immersion.test.js` (`PASS` — `immersion.test.js` 43/43 Test 43 Case 1~3 및 7개 스위트 전수 통과)
 
 ### [DEFECT-09] `fullscreen_controller.js` 비동기·Safari 비-Promise 전체화면 상태 레이스 및 `F`/`ESC` 데드락
 - **현재 상태**: 🟡 OPEN
