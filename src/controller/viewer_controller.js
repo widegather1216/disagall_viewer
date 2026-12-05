@@ -164,6 +164,7 @@ setPostNavCallbacks({
 setViewerShortcutCallbacks({
   onOpenViewer: () => openViewer(),
   onCloseViewer: () => closeViewer(),
+  canOpenGlobalShortcut: () => hasPostBodyContainer(),
 });
 
 export function hasPostBodyContainer() {
@@ -175,9 +176,10 @@ export function openViewerForImageTarget(target) {
   if (isOverlayActive() || !target || typeof target.closest !== 'function') return false;
   if (target.closest('#disagall-viewer-overlay')) return false;
   const img = target.closest('img');
-  if (!img || !isPostBodyImage(img)) return false;
+  if (!img || typeof img.closest !== 'function' || !img.closest(POST_BODY_CONTAINER_SELECTORS)) return false;
+  if (!isPostBodyImage(img)) return false;
   openViewer(getBestImgUrl(img));
-  return true;
+  return isOverlayActive();
 }
 
 export function clearQuickLauncherTimer() {

@@ -14,6 +14,7 @@ import {
 let shortcutCallbacks = {
   onOpenViewer: () => {},
   onCloseViewer: () => {},
+  canOpenGlobalShortcut: () => true,
 };
 
 export function setViewerShortcutCallbacks(callbacks = {}) {
@@ -75,6 +76,9 @@ export function handleKeyDown(e) {
 export function handleGlobalViewerShortcut(e) {
   if (!e || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
   if (isOverlayActive() || isExternalModalOpen()) return false;
+  if (typeof shortcutCallbacks.canOpenGlobalShortcut === 'function' && !shortcutCallbacks.canOpenGlobalShortcut()) {
+    return false;
+  }
   const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
   if (isEditableTarget(e.target) || isEditableTarget(activeEl)) return false;
   if (e.key !== 'v' && e.key !== 'V' && e.code !== 'KeyV') return false;
