@@ -1,7 +1,7 @@
 ---
 domain: modular-bundler-migration
 title: 모듈화 및 esbuild 번들러 파이프라인
-status: debugging
+status: sign-off
 depends_on: [00_core_foundation, core-viewer, post-navigation, post-recommend, viewer-immersion]
 exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer.zip]
 ---
@@ -10,9 +10,9 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 # 📦 [modular-bundler-migration] 모듈화 및 esbuild 번들러 파이프라인 (Modular Bundler)
 
 <!-- AUTO:DOMAIN_HEADER:START -->
-- **현재 상태 (Lifecycle)**: `🩹 Debugging`
+- **현재 상태 (Lifecycle)**: `🟢 Sign-Off`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `4/5 (80%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `5/5 (100%)` | **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,16 +40,15 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `modular-bundler-migration` `DEFECT-03`(🟠 P1) 해결 (`1건 OPEN DEFECT` · `4/5 PASS`)
+- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `modular-bundler-migration` `DEFECT-04`(🟠 P1) 해결 & **`🟢 Sign-Off` 확정 (`0건 OPEN DEFECT` · `5/5 PASS`)**
 - **수정 및 검증 파일**:
-  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L164-L183): `openViewerForImageTarget`에 `POST_BODY_CONTAINER_SELECTORS` 소속 가드·`isOverlayActive()` 반환 적용 및 `canOpenGlobalShortcut: () => hasPostBodyContainer()` 연결
-  - [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js#L14-L87): `shortcutCallbacks.canOpenGlobalShortcut` 기본값 및 `handleGlobalViewerShortcut()` 선행 가드 추가
-  - [`tests/module_import.test.js`](../../../tests/module_import.test.js#L190-L793): Test 10(`DEFECT-03` 비-게시글 썸네일/`V` 단축키·텍스트 글 외곽 링크 보존 및 본문 이미지 뷰어 오픈) 추가 + `npm run build`·`npm test` 7개 스위트·`node --check` PASS
+  - [`background.js`](../../../background.js#L18-L31): `ensureViewerContextMenu()` 추출 및 `chrome.runtime.onInstalled`·`chrome.runtime.onStartup?.addListener?.()` 동시 등록
+  - [`tests/module_import.test.js`](../../../tests/module_import.test.js#L795-L880): Test 11(`DEFECT-04` `onStartup` 메뉴 재등록 및 `onStartup` 미지원 환경 안전성) 추가 + `npm run build`(`safari_extension/.../Resources/background.js` 동기화)·`npm test` 7개 스위트·`node --check` PASS
 - **Recent Commits**:
   - `30d9caa` - `docs(bundler): register DEFECT-02 and REFACTOR-02 audit tickets`
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 🟡 Modified (`src/controller/viewer_controller.js`, `src/controller/viewer_shortcuts.js`, `tests/module_import.test.js`, 빌드 산출물 `content.js`/`disagall_viewer.user.js`/`safari_extension/.../Resources/`, `docs/` 갱신 — 미커밋)
+- **Working Tree State**: 🟡 Modified (`background.js`, `src/controller/viewer_controller.js`, `src/controller/viewer_shortcuts.js`, `tests/module_import.test.js`, 빌드/Safari 리소스 산출물, `docs/` 갱신 — 미커밋)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `systematic-debugger`로 잔여 `DEFECT-04` (`background.js` `ensureViewerContextMenu()` 분리 및 `chrome.runtime.onInstalled`·`chrome.runtime.onStartup?.addListener` 동시 등록) 해결 후 `npm run build` 및 `npm test` 검증.
+  - `modular-bundler-migration` 도메인 미해결 티켓 `0건` (`🟢 Sign-Off`). 다음 권장: `systematic-debugger`로 [`viewer-immersion`](../viewer-immersion/README.md) `DEFECT-07` (`🟠 P1`) 해결 진행.

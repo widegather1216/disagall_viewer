@@ -2,9 +2,9 @@
 
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-03` 해결 완료, 잔여 `DEFECT-04` 🟠 P1)
-- **인수 조건 통과율**: `2 / 3 (66.7%)` · 테스트 매트릭스 `4 / 5 PASS` (`TC-HP-01` `FAIL (DEFECT-04)`)
-- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🟢 Sign-Off` (`0건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-03`·`DEFECT-04` 해결 완료)
+- **인수 조건 통과율**: `3 / 3 (100.0%)` · 테스트 매트릭스 `5 / 5 PASS`
+- **미해결 티켓**: `🚨 DEFECT: 0건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -29,7 +29,7 @@
 
 | ID | 구분 | 시나리오 요약 | 관련 AC | 검증 결과 (`⏳` / `PASS` / `FAIL`) | 비고 (티켓 링크) |
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
-| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-backgroundjs-chromeruntimeonstartup-%EB%AF%B8%EB%93%B1%EB%A1%9D%EC%9C%BC%EB%A1%9C-safari-webextension-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%8B%9C-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%A9%94%EB%89%B4-%EC%86%8C%EC%8B%A4) (실증 로그: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log)) |
+| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `PASS (Fixed in DEFECT-04)` | [`DEFECT-04`](#defect-04-backgroundjs-chromeruntimeonstartup-%EB%AF%B8%EB%93%B1%EB%A1%9D%EC%9C%BC%EB%A1%9C-safari-webextension-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%8B%9C-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%A9%94%EB%89%B4-%EC%86%8C%EC%8B%A4) (실증 로그: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log)) |
 | `TC-HP-02` | Happy | `npm test` 실행 시 7개 단위·E2E 테스트 스위트 전원 통과 | `AC-02` | `PASS` | - |
 | `TC-HP-03` | Happy | `npm run pack` 실행 시 무결한 배포 ZIP 생성 | `AC-03` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-safari-%ED%99%95%EC%9E%A5-%EB%B2%88%EB%93%A4-v100-%EC%9E%A5%EA%B8%B0-%EB%AF%B8%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-userscript-%EB%9F%B0%EC%B2%98-css-%EB%88%84%EB%9D%BD) (`disagall_viewer.zip` 재생성 및 Safari 리소스 동기화 완료) |
 | `TC-BD-01` | Boundary | `content.css` 비어있거나 특수문자 포함 시 인라인 JSON 문자열 처리 | `AC-01` | `PASS` | - |
@@ -69,12 +69,14 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/viewer_controller.js src/controller/viewer_shortcuts.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, `tests/module_import.test.js` Test 10 포함)
 
 ### [DEFECT-04] `background.js` `chrome.runtime.onStartup` 미등록으로 Safari WebExtension 재시작 시 컨텍스트 메뉴 소실
-- **현재 상태**: 🟡 OPEN
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
 - **심각도 & 유형**: 🟠 P1 High | `Lifecycle / Entrypoint Loss`
-- **발생 위치**: [`background.js :: onInstalled`](../../../background.js#L18-L28)
-- **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Deterministic Trace Verified` — 등록 리스너 `['runtime.onInstalled', 'contextMenus.onClicked']`)
-- **원인 및 메커니즘**: `background.js`가 `onInstalled`에서만 메뉴를 생성하고 `onStartup`에 등록하지 않아, 비영구 백그라운드인 Safari WebExtension 재시작 시 유일한 뷰어 진입점인 우클릭 컨텍스트 메뉴가 소실됨.
-- **최소 수정 설계**: 메뉴 재등록 로직을 `ensureViewerContextMenu()`로 분리해 `chrome.runtime.onInstalled`와 `chrome.runtime.onStartup?.addListener` 모두에 등록.
+- **발생 위치**: [`background.js :: ensureViewerContextMenu`](../../../background.js#L18-L31)
+- **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Deterministic Trace Verified` — 수정 전 등록 리스너 `['runtime.onInstalled', 'contextMenus.onClicked']`)
+- **해결 내역**:
+  - **수정 파일**: [`background.js`](../../../background.js#L18-L31), [`tests/module_import.test.js`](../../../tests/module_import.test.js#L795-L880) (+ `npm run build`로 `safari_extension/DisagallViewerSafari/DisagallViewerSafari Extension/Resources/background.js` 동기화)
+  - **원인 및 조치**: `background.js`가 `chrome.runtime.onInstalled`에서만 메뉴를 생성해 비영구 백그라운드인 Safari WebExtension 재시작 시 컨텍스트 메뉴가 소실되었음. `ensureViewerContextMenu()`(`chrome.contextMenus.removeAll` + `lastError` 확인 후 `createViewerContextMenu()`)를 추출해 `chrome.runtime.onInstalled.addListener(ensureViewerContextMenu)`와 `chrome.runtime.onStartup?.addListener?.(ensureViewerContextMenu)` 양쪽에 등록함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check background.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, `tests/module_import.test.js` Test 11 포함)
 
 ---
 

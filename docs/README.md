@@ -1,16 +1,15 @@
 # 🧭 Disagall Viewer Master Control Tower (Living Wiki Hub)
 
-> **최종 업데이트**: 2026-12-05 (by `systematic-debugger` — `modular-bundler-migration` `DEFECT-03` 🟠 P1 해결 · **잔여 미해결 티켓 4건 모두 `🟠 P1` / `🔴 P0` 0건**)
+> **최종 업데이트**: 2026-12-05 (by `systematic-debugger` — `modular-bundler-migration` `DEFECT-04` 🟠 P1 해결 & `🟢 Sign-Off` 확정 · **잔여 미해결 티켓 3건 모두 `🟠 P1` / `🔴 P0` 0건**)
 
 ## 🎯 1. Current Spotlight (현재 포커스 & 다음 추천 액션)
 
 - **Active 도메인**:
-  - [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) (`🩹 Debugging` · `DEFECT-04` 🟠 P1 · [QA](./features/modular-bundler-migration/verification.md))
   - [`viewer-immersion`](./features/viewer-immersion/README.md) (`🩹 Debugging` · `DEFECT-07`~`09` 🟠 P1 · [QA](./features/viewer-immersion/verification.md))
-- **현재 단계 (Stage)**: `🩹 Debugging` (`DEFECT-03` 해결 · 잔여 미해결 티켓 4건 모두 `🟠 P1` / `🔴 P0` 0건)
-- **직전 완료 작업**: 2026-12-05 `systematic-debugger` — `modular-bundler-migration` `DEFECT-03`(🟠 P1) 해결(`viewer_controller.js` `openViewerForImageTarget` `POST_BODY_CONTAINER_SELECTORS`·`isOverlayActive()` 가드, `viewer_shortcuts.js` `canOpenGlobalShortcut` ➔ `hasPostBodyContainer()` 연결, `module_import.test.js` Test 10 추가, `npm run build && npm test` 7개 스위트 PASS)
+- **현재 단계 (Stage)**: `🩹 Debugging` (`modular-bundler-migration` `🟢 Sign-Off` 확정 · 잔여 미해결 티켓 3건 모두 `🟠 P1` / `🔴 P0` 0건)
+- **직전 완료 작업**: 2026-12-05 `systematic-debugger` — `modular-bundler-migration` `DEFECT-04`(🟠 P1) 해결(`background.js` `ensureViewerContextMenu()` 추출 및 `chrome.runtime.onInstalled`·`chrome.runtime.onStartup?.addListener?.()` 등록, `module_import.test.js` Test 11 추가, `npm run build && npm test` 7개 스위트 PASS)
 - **👉 다음 추천 프롬프트 (복사해서 바로 실행)**:
-  > `"modular-bundler-migration 도메인 DEFECT-04 디버깅해줘"` (잔여 `🟠 P1` 순차 진행 — 이후 `viewer-immersion` `DEFECT-07`~`09`)
+  > `"viewer-immersion 도메인 DEFECT-07 디버깅해줘"` (잔여 `🟠 P1` `DEFECT-07`~`09` 순차 진행)
 
 ---
 
@@ -22,7 +21,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | [`00_core_foundation`](./features/00_core_foundation/architecture.md) | 🟢 Stable | - | - | `0 / 0` | [Arch](./features/00_core_foundation/architecture.md) · [Gotchas](./features/00_core_foundation/gotchas.md) · [Glossary](./features/00_core_foundation/glossary.md) | 전역 아키텍처 헌법 및 제약사항 |
 | [`core-viewer`](./features/core-viewer/README.md) | 🟢 Sign-Off | `[■■■■] 8/8` | `13/13 (100%)` | `0 / 0` | [Arch](./features/core-viewer/architecture.md) · [Spec](./features/core-viewer/spec.md) · [QA](./features/core-viewer/verification.md) · [ADR](./features/core-viewer/decisions.md) | 2026-12-04 / user-journey-tester / core-viewer ADR-05 Dimensio... |
-| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🩹 Debugging | `[■■■■] 4/4` | `4/5 (80%)` | `1 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-05 / systematic-debugger / modular-bundler-migration D... |
+| [`modular-bundler-migration`](./features/modular-bundler-migration/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `5/5 (100%)` | `0 / 0` | [Arch](./features/modular-bundler-migration/architecture.md) · [Spec](./features/modular-bundler-migration/spec.md) · [QA](./features/modular-bundler-migration/verification.md) · [ADR](./features/modular-bundler-migration/decisions.md) | 2026-12-05 / systematic-debugger / modular-bundler-migration D... |
 | [`post-navigation`](./features/post-navigation/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `11/11 (100%)` | `0 / 0` | [Arch](./features/post-navigation/architecture.md) · [Spec](./features/post-navigation/spec.md) · [QA](./features/post-navigation/verification.md) · [ADR](./features/post-navigation/decisions.md) | 2026-12-05 / systematic-debugger / post-navigation DEFECT-07 (... |
 | [`post-recommend`](./features/post-recommend/README.md) | 🟢 Sign-Off | `[■■■■] 4/4` | `6/6 (100%)` | `0 / 0` | [Arch](./features/post-recommend/architecture.md) · [Spec](./features/post-recommend/spec.md) · [QA](./features/post-recommend/verification.md) · [ADR](./features/post-recommend/decisions.md) | 2026-11-25 / systematic-debugger / post-recommend REFACTOR-02... |
 | [`viewer-immersion`](./features/viewer-immersion/README.md) | 🩹 Debugging | `[■■■■] 12/12` | `17/21 (81%)` | `3 / 0` | [Arch](./features/viewer-immersion/architecture.md) · [Spec](./features/viewer-immersion/spec.md) · [QA](./features/viewer-immersion/verification.md) · [ADR](./features/viewer-immersion/decisions.md) | 2026-12-05 / deep-bug-hunter / viewer-immersion DEFECT-07~DEFE... |
@@ -66,6 +65,8 @@ flowchart LR
 ## 🕒 4. 최근 세션 타임라인 (Recent Session Changelog)
 
 > 최근 10개 세션의 에이전트 작업 기록입니다 (과거 이력: [`session-changelog-v1.md`](./features/00_core_foundation/archive/session-changelog-v1.md)).
+
+- **`[2026-12-05]` `[systematic-debugger]` [`modular-bundler-migration`]**: `DEFECT-04`(🟠 P1) 해결 & **`🟢 Sign-Off` 확정 (`5/5 (100.0%)`, 오픈 티켓 `0건`)** — `background.js` `ensureViewerContextMenu()` 추출(`contextMenus.removeAll` + `lastError` 확인) 및 `chrome.runtime.onInstalled`·`chrome.runtime.onStartup?.addListener?.()` 등록, `module_import.test.js` Test 11 추가 (`npm run build && npm test` 7개 스위트·`node --check` PASS).
 
 - **`[2026-12-05]` `[systematic-debugger]` [`modular-bundler-migration`]**: `DEFECT-03`(🟠 P1) 해결 (`4/5 (80%)`, 잔여 `DEFECT-04` 🟠 P1) — `viewer_controller.js` `openViewerForImageTarget()` `POST_BODY_CONTAINER_SELECTORS` 소속 및 `isOverlayActive()` 반환 가드 적용, `viewer_shortcuts.js` `canOpenGlobalShortcut` 콜백과 `hasPostBodyContainer()` 연결로 비-게시글 `V` 단축키 차단, `module_import.test.js` Test 10 추가 (`npm run build && npm test` 7개 스위트·`node --check` PASS).
 
