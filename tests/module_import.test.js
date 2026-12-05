@@ -792,6 +792,91 @@ async function run() {
     console.log('✅ DEFECT-03 non-post & text-only outer link preservation and post body viewer open verified');
   }
 
+  // 11. DEFECT-04: background.js registers chrome.runtime.onStartup to restore context menu on Safari restart
+  {
+    const backgroundCode = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+
+    function runBackgroundStartupProbe(onStartupMode) {
+      const listeners = { onInstalled: [], onStartup: [], onClicked: [] };
+      const calls = [];
+      const createdOpts = [];
+      let lastErrorReads = 0;
+
+      const runtimeMock = {
+        onInstalled: { addListener: (fn) => listeners.onInstalled.push(fn) },
+      };
+      Object.defineProperty(runtimeMock, 'lastError', {
+        get() {
+          lastErrorReads += 1;
+          return { message: 'mock lastError' };
+        },
+        configurable: true,
+      });
+      if (onStartupMode === 'present') {
+        runtimeMock.onStartup = { addListener: (fn) => listeners.onStartup.push(fn) };
+      } else if (onStartupMode === 'noAddListener') {
+        runtimeMock.onStartup = {};
+      }
+
+      const sandbox = {
+        chrome: {
+          runtime: runtimeMock,
+          contextMenus: {
+            removeAll: (cb) => {
+              calls.push('removeAll');
+              if (typeof cb === 'function') cb();
+            },
+            create: (opts, cb) => {
+              calls.push(`create:${opts.id}`);
+              createdOpts.push(opts);
+              if (typeof cb === 'function') cb();
+            },
+            onClicked: { addListener: (fn) => listeners.onClicked.push(fn) },
+          },
+          tabs: { sendMessage: () => undefined },
+        },
+        console,
+      };
+      vm.createContext(sandbox);
+      vm.runInContext(backgroundCode, sandbox);
+      return {
+        listeners,
+        calls,
+        createdOpts,
+        getLastErrorReads: () => lastErrorReads,
+      };
+    }
+
+    // 11A: onStartup listener registered alongside onInstalled and restores menu cleanly
+    const withStartup = runBackgroundStartupProbe('present');
+    assert.strictEqual(withStartup.listeners.onInstalled.length, 1, 'onInstalled listener must be registered');
+    assert.strictEqual(withStartup.listeners.onStartup.length, 1, 'onStartup listener must be registered');
+    withStartup.listeners.onStartup[0]();
+    assert.deepStrictEqual(
+      withStartup.calls,
+      ['removeAll', 'create:open_dc_photo_viewer'],
+      'onStartup must call contextMenus.removeAll before recreating open_dc_photo_viewer'
+    );
+    assert(withStartup.getLastErrorReads() >= 2, 'onStartup removeAll & create callbacks must check lastError');
+    assert.strictEqual(withStartup.createdOpts[0].id, 'open_dc_photo_viewer');
+    assert.deepStrictEqual(
+      Array.from(withStartup.createdOpts[0].documentUrlPatterns || []),
+      ['https://*.dcinside.com/*']
+    );
+
+    // 11B: Missing chrome.runtime.onStartup (undefined / no addListener) must not throw
+    for (const mode of ['undefined', 'noAddListener']) {
+      assert.doesNotThrow(() => {
+        const res = runBackgroundStartupProbe(mode);
+        assert.strictEqual(res.listeners.onInstalled.length, 1);
+        assert.strictEqual(res.listeners.onStartup.length, 0);
+        res.listeners.onInstalled[0]();
+        assert.deepStrictEqual(res.calls, ['removeAll', 'create:open_dc_photo_viewer']);
+      }, `background.js must not throw when chrome.runtime.onStartup is ${mode}`);
+    }
+    console.log('✅ DEFECT-04 background.js chrome.runtime.onStartup registration & missing-API guard verified');
+  }
+
   console.log('🎉 ALL MODULAR IMPORT TESTS PASSED SUCCESSFULLY! 🎉');
 }
 
