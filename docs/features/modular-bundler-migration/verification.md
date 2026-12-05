@@ -2,9 +2,9 @@
 
 # 🧪 [modular-bundler-migration] Verification & Ticket Logs
 
-- **검증 상태**: `🩹 Debugging` (`2건 OPEN DEFECT` · `0건 OPEN REFACTOR` — 2026-12-05 `deep-bug-hunter` P1 2건 신규 발권)
-- **인수 조건 통과율**: `2 / 3 (66.7%)` · 테스트 매트릭스 `4 / 5 PASS` (`TC-HP-01` `FAIL (DEFECT-03, DEFECT-04)`)
-- **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 0건`
+- **검증 상태**: `🩹 Debugging` (`1건 OPEN DEFECT` · `0건 OPEN REFACTOR` — `DEFECT-03` 해결 완료, 잔여 `DEFECT-04` 🟠 P1)
+- **인수 조건 통과율**: `2 / 3 (66.7%)` · 테스트 매트릭스 `4 / 5 PASS` (`TC-HP-01` `FAIL (DEFECT-04)`)
+- **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건`
 
 ---
 
@@ -29,7 +29,7 @@
 
 | ID | 구분 | 시나리오 요약 | 관련 AC | 검증 결과 (`⏳` / `PASS` / `FAIL`) | 비고 (티켓 링크) |
 | :--- | :---: | :--- | :--- :---: | :---: | :--- |
-| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `FAIL (DEFECT-03, DEFECT-04)` | [`DEFECT-03`](#defect-03-userscript-%EC%A0%84%EC%97%AD-%EC%BA%A1%EC%B2%98-%ED%81%B4%EB%A6%AD-%EB%B0%8F-v-%EB%8B%A8%EC%B6%95%ED%82%A4%EA%B0%80-%EB%B9%84-%EA%B2%8C%EC%8B%9C%EA%B8%80-%EC%8D%B8%EB%84%A4%EC%9D%BC-%EB%B0%8F-%ED%85%8D%EC%8A%A4%ED%8A%B8-%EA%B8%80-%EB%A7%81%ED%81%AC-%EC%9D%B4%EB%8F%99-%EC%B0%A8%EB%8B%A8), [`DEFECT-04`](#defect-04-backgroundjs-chromeruntimeonstartup-%EB%AF%B8%EB%93%B1%EB%A1%9D%EC%9C%BC%EB%A1%9C-safari-webextension-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%8B%9C-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%A9%94%EB%89%B4-%EC%86%8C%EC%8B%A4) (실증 로그: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log)) |
+| `TC-HP-01` | Happy | `npm run build` 실행 시 content.js 및 disagall_viewer.user.js 동시 생성 | `AC-01` | `FAIL (DEFECT-04)` | [`DEFECT-04`](#defect-04-backgroundjs-chromeruntimeonstartup-%EB%AF%B8%EB%93%B1%EB%A1%9D%EC%9C%BC%EB%A1%9C-safari-webextension-%EC%9E%AC%EC%8B%9C%EC%9E%91-%EC%8B%9C-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%A9%94%EB%89%B4-%EC%86%8C%EC%8B%A4) (실증 로그: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log)) |
 | `TC-HP-02` | Happy | `npm test` 실행 시 7개 단위·E2E 테스트 스위트 전원 통과 | `AC-02` | `PASS` | - |
 | `TC-HP-03` | Happy | `npm run pack` 실행 시 무결한 배포 ZIP 생성 | `AC-03` | `PASS (Fixed in DEFECT-01)` | [`DEFECT-01`](#defect-01-safari-%ED%99%95%EC%9E%A5-%EB%B2%88%EB%93%A4-v100-%EC%9E%A5%EA%B8%B0-%EB%AF%B8%EB%8F%99%EA%B8%B0%ED%99%94-%EB%B0%8F-userscript-%EB%9F%B0%EC%B2%98-css-%EB%88%84%EB%9D%BD) (`disagall_viewer.zip` 재생성 및 Safari 리소스 동기화 완료) |
 | `TC-BD-01` | Boundary | `content.css` 비어있거나 특수문자 포함 시 인라인 JSON 문자열 처리 | `AC-01` | `PASS` | - |
@@ -59,12 +59,14 @@
   - **회귀 테스트 결과**: `npm run build && npm test && node --check background.js src/userscript.js build.js src/controller/storage_sync.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, `tests/module_import.test.js` Test 5~7 포함)
 
 ### [DEFECT-03] Userscript 전역 캡처 클릭 및 `V` 단축키가 비-게시글 썸네일 및 텍스트 글 링크 이동 차단
-- **현재 상태**: 🟡 OPEN
+- **현재 상태**: 🟢 RESOLVED (수정 및 회귀 검증 완료)
 - **심각도 & 유형**: 🟠 P1 High | `Seam Mismatch / UX Hijack`
-- **발생 위치**: [`src/userscript.js :: click, keydown`](../../../src/userscript.js#L48-L59), [`src/controller/viewer_controller.js :: openViewerForImageTarget`](../../../src/controller/viewer_controller.js#L174-L181), [`src/controller/viewer_shortcuts.js :: handleGlobalViewerShortcut`](../../../src/controller/viewer_shortcuts.js#L75-L83), [`src/parser/image_parser.js :: isPostBodyImage`](../../../src/parser/image_parser.js#L127-L143)
-- **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Empirical Probe Reproduced` — `www.dcinside.com` 목록 썸네일 `preventDefault(): true` & 텍스트 글 외곽 클릭 시 `alert` 후 `openViewerForImageTarget() === true`)
-- **원인 및 메커니즘**: `@match https://*.dcinside.com/*` 전역 캡처 `click` 리스너(`openViewerForImageTarget`)와 `V` 단축키에 `POST_BODY_CONTAINER_SELECTORS` 소속/존재 가드가 없고 `isPostBodyImage()`가 본문 밖 `viewimage.php`/`dccdn` 썸네일에도 `true`를 반환함. 또한 `openViewer()`가 0장으로 `alert`만 띄운 뒤에도 `openViewerForImageTarget()`이 `true`를 반환해 정상 링크 이동까지 차단.
-- **최소 수정 설계**: `openViewerForImageTarget(target)`에서 `img.closest(POST_BODY_CONTAINER_SELECTORS)`를 필수로 검사하고 `openViewer()` 후 `isOverlayActive()`일 때만 `true` 반환; `handleGlobalViewerShortcut()`에도 `hasPostBodyContainer()` 가드 추가.
+- **발생 위치**: [`src/userscript.js :: click, keydown`](../../../src/userscript.js#L48-L59), [`src/controller/viewer_controller.js :: openViewerForImageTarget`](../../../src/controller/viewer_controller.js#L164-L183), [`src/controller/viewer_shortcuts.js :: handleGlobalViewerShortcut`](../../../src/controller/viewer_shortcuts.js#L14-L87)
+- **실증 증적**: [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log) (`✅ Empirical Probe & Red-to-Green Reproduced`)
+- **해결 내역**:
+  - **수정 파일**: [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L164-L183), [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js#L14-L87), [`tests/module_import.test.js`](../../../tests/module_import.test.js#L190-L793) (+ 빌드 산출물 `content.js`, `disagall_viewer.user.js`, `safari_extension/.../Resources/` 동기화)
+  - **원인 및 조치**: `openViewerForImageTarget(target)`에서 `img.closest(POST_BODY_CONTAINER_SELECTORS)` 본문 컨테이너 소속을 필수로 선검사해 비-게시글 썸네일 및 텍스트 전용 게시글 본문 외 `<a><img></a>` 클릭 시 `openViewer()`(`alert` 포함) 호출을 차단하고, 무조건 `true` 반환 대신 `isOverlayActive()`를 반환하도록 수정함. 또한 `viewer_shortcuts.js`에 `canOpenGlobalShortcut` 콜백 가드를 추가하고 `viewer_controller.js`의 `setViewerShortcutCallbacks()`에서 `hasPostBodyContainer()`를 연결해 비-게시글 페이지의 `V` 단축키 오작동을 차단함.
+  - **회귀 테스트 결과**: `npm run build && npm test && node --check src/controller/viewer_controller.js src/controller/viewer_shortcuts.js tests/module_import.test.js` (`PASS` — 7개 스위트 전량 통과, `tests/module_import.test.js` Test 10 포함)
 
 ### [DEFECT-04] `background.js` `chrome.runtime.onStartup` 미등록으로 Safari WebExtension 재시작 시 컨텍스트 메뉴 소실
 - **현재 상태**: 🟡 OPEN

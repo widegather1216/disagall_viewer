@@ -12,7 +12,7 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 <!-- AUTO:DOMAIN_HEADER:START -->
 - **현재 상태 (Lifecycle)**: `🩹 Debugging`
 - **구현 진척도**: `[■■■■] 4/4` Steps
-- **QA 통과율**: `4/5 (80%)` | **미해결 티켓**: `🚨 DEFECT: 2건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
+- **QA 통과율**: `4/5 (80%)` | **미해결 티켓**: `🚨 DEFECT: 1건` | `🧐 REFACTOR: 0건` ([`verification.md`](./verification.md))
 <!-- AUTO:DOMAIN_HEADER:END -->
 - **관련 문서**: [`architecture.md`](./architecture.md) | [`spec.md`](./spec.md) | [`verification.md`](./verification.md) | [`decisions.md`](./decisions.md)
 
@@ -40,18 +40,16 @@ exposes: [content.js, disagall_viewer.user.js, safari_extension, disagall_viewer
 
 ## 🔄 3. Latest Session Handoff (최근 세션 인계 노트)
 
-- **직전 완료 작업**: 2026-12-05 / `deep-bug-hunter` / `modular-bundler-migration` `DEFECT-03`·`DEFECT-04`(🟠 P1) 실증 발권 (`2건 OPEN DEFECT` · `4/5 PASS`)
-- **발견 및 실증 대상 핵심 파일**:
-  - [`src/userscript.js`](../../../src/userscript.js#L48-L59), [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L174-L181), [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js#L75-L83): `DEFECT-03` (Userscript 캡처 `click` & `V` 단축키의 비-게시글 썸네일 하이재킹 및 텍스트 글 링크 차단)
-  - [`background.js`](../../../background.js#L18-L28): `DEFECT-04` (`chrome.runtime.onStartup` 미등록으로 Safari WebExtension 재시작 시 컨텍스트 메뉴 소실)
-  - [`verification.md`](./verification.md), [`deep-bug-hunt-2026-12-05.log`](./evidence/deep-bug-hunt-2026-12-05.log): `DEFECT-03`·`DEFECT-04` `🟡 OPEN` 등록 및 `TC-HP-01` `FAIL` 갱신
-- **실증 프로브 요약**:
-  - `disagall_viewer.user.js` VM(`https://www.dcinside.com/` 및 텍스트 전용 글 외곽 `<a><img></a>`): `preventDefault(): true` 링크 차단 재현; `background.js` VM 리스너 목록 `['runtime.onInstalled', 'contextMenus.onClicked']` 확인
+- **직전 완료 작업**: 2026-12-05 / `systematic-debugger` / `modular-bundler-migration` `DEFECT-03`(🟠 P1) 해결 (`1건 OPEN DEFECT` · `4/5 PASS`)
+- **수정 및 검증 파일**:
+  - [`src/controller/viewer_controller.js`](../../../src/controller/viewer_controller.js#L164-L183): `openViewerForImageTarget`에 `POST_BODY_CONTAINER_SELECTORS` 소속 가드·`isOverlayActive()` 반환 적용 및 `canOpenGlobalShortcut: () => hasPostBodyContainer()` 연결
+  - [`src/controller/viewer_shortcuts.js`](../../../src/controller/viewer_shortcuts.js#L14-L87): `shortcutCallbacks.canOpenGlobalShortcut` 기본값 및 `handleGlobalViewerShortcut()` 선행 가드 추가
+  - [`tests/module_import.test.js`](../../../tests/module_import.test.js#L190-L793): Test 10(`DEFECT-03` 비-게시글 썸네일/`V` 단축키·텍스트 글 외곽 링크 보존 및 본문 이미지 뷰어 오픈) 추가 + `npm run build`·`npm test` 7개 스위트·`node --check` PASS
 - **Recent Commits**:
   - `30d9caa` - `docs(bundler): register DEFECT-02 and REFACTOR-02 audit tickets`
   - `c70cc78` - `docs(bundler): mark REFACTOR-01 resolved and sign off all domains`
   - `bfc05ff` - `test(e2e): wire E2E suites into npm test, share fake timer env, and remove scratch scripts`
   - `ad9dc77` - `refactor(bundler): modularize build steps and update release bundle artifacts`
-- **Working Tree State**: 🟡 Modified (`docs/` 티켓 등록만 수행 — 프로덕션·테스트 코드 무수정)
+- **Working Tree State**: 🟡 Modified (`src/controller/viewer_controller.js`, `src/controller/viewer_shortcuts.js`, `tests/module_import.test.js`, 빌드 산출물 `content.js`/`disagall_viewer.user.js`/`safari_extension/.../Resources/`, `docs/` 갱신 — 미커밋)
 - **다음 세션 포커스 및 주의사항 (Caveats)**:
-  - `systematic-debugger`로 `DEFECT-03` (`openViewerForImageTarget` 본문 컨테이너 + `isOverlayActive()` 가드, `handleGlobalViewerShortcut` `hasPostBodyContainer()` 가드) 및 `DEFECT-04` (`onStartup` 메뉴 재등록) 해결 후 `npm run build` 및 `npm test` 검증.
+  - `systematic-debugger`로 잔여 `DEFECT-04` (`background.js` `ensureViewerContextMenu()` 분리 및 `chrome.runtime.onInstalled`·`chrome.runtime.onStartup?.addListener` 동시 등록) 해결 후 `npm run build` 및 `npm test` 검증.
