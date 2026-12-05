@@ -2494,7 +2494,8 @@ ${buildOverlayFooterHtml()}
     onOpenViewer: () => {
     },
     onCloseViewer: () => {
-    }
+    },
+    canOpenGlobalShortcut: () => true
   };
   function setViewerShortcutCallbacks(callbacks = {}) {
     shortcutCallbacks = { ...shortcutCallbacks, ...callbacks };
@@ -2644,8 +2645,13 @@ ${buildOverlayFooterHtml()}
   });
   setViewerShortcutCallbacks({
     onOpenViewer: () => openViewer(),
-    onCloseViewer: () => closeViewer()
+    onCloseViewer: () => closeViewer(),
+    canOpenGlobalShortcut: () => hasPostBodyContainer()
   });
+  function hasPostBodyContainer() {
+    if (typeof document === "undefined" || typeof document.querySelector !== "function") return false;
+    return Boolean(document.querySelector(POST_BODY_CONTAINER_SELECTORS));
+  }
   function clearQuickLauncherTimer() {
     if (state.quickLauncherTimer === null) return;
     clearTimeout(state.quickLauncherTimer);

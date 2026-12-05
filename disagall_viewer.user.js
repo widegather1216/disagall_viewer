@@ -2509,7 +2509,8 @@ ${buildOverlayFooterHtml()}
     onOpenViewer: () => {
     },
     onCloseViewer: () => {
-    }
+    },
+    canOpenGlobalShortcut: () => true
   };
   function setViewerShortcutCallbacks(callbacks = {}) {
     shortcutCallbacks = { ...shortcutCallbacks, ...callbacks };
@@ -2564,6 +2565,9 @@ ${buildOverlayFooterHtml()}
   function handleGlobalViewerShortcut(e) {
     if (!e || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
     if (isOverlayActive() || isExternalModalOpen()) return false;
+    if (typeof shortcutCallbacks.canOpenGlobalShortcut === "function" && !shortcutCallbacks.canOpenGlobalShortcut()) {
+      return false;
+    }
     const activeEl = typeof document !== "undefined" ? document.activeElement : null;
     if (isEditableTarget(e.target) || isEditableTarget(activeEl)) return false;
     if (e.key !== "v" && e.key !== "V" && e.code !== "KeyV") return false;
@@ -2668,7 +2672,8 @@ ${buildOverlayFooterHtml()}
   });
   setViewerShortcutCallbacks({
     onOpenViewer: () => openViewer(),
-    onCloseViewer: () => closeViewer()
+    onCloseViewer: () => closeViewer(),
+    canOpenGlobalShortcut: () => hasPostBodyContainer()
   });
   function hasPostBodyContainer() {
     if (typeof document === "undefined" || typeof document.querySelector !== "function") return false;
@@ -2678,9 +2683,10 @@ ${buildOverlayFooterHtml()}
     if (isOverlayActive() || !target || typeof target.closest !== "function") return false;
     if (target.closest("#disagall-viewer-overlay")) return false;
     const img = target.closest("img");
-    if (!img || !isPostBodyImage(img)) return false;
+    if (!img || typeof img.closest !== "function" || !img.closest(POST_BODY_CONTAINER_SELECTORS)) return false;
+    if (!isPostBodyImage(img)) return false;
     openViewer(getBestImgUrl(img));
-    return true;
+    return isOverlayActive();
   }
   function clearQuickLauncherTimer() {
     if (state.quickLauncherTimer === null) return;
