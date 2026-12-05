@@ -724,7 +724,7 @@ ${buildOverlayFooterHtml()}
   var EXCLUDED_NUM_TEXTS = /* @__PURE__ */ new Set(["-", "\uACF5\uC9C0", "\uC124\uBB38"]);
   var EXCLUDED_SUBJECT_TEXTS = /* @__PURE__ */ new Set(["\uACF5\uC9C0", "AD", "\uC124\uBB38"]);
   var PHOTO_ICON_SELECTOR = '.icon_pic, .icon_recomimg, .icon_img.icon_pic, .icon_img.icon_recomimg, [class*="icon_pic"], em.icon_pic, em.icon_recomimg, .sp-lst-img, .sp-photo, [class*="sp-lst-img"], [class*="ico_pic"]';
-  var NON_PHOTO_ICON_TOKENS = ["icon_txt", "survey", "notice", "ad"];
+  var NON_PHOTO_ICON_TOKENS = ["icon_txt", "recomtxt", "movie", "recomovie", "vote", "voice", "survey", "notice", "ad"];
   var NAV_UNAVAILABLE_MESSAGE = "\uC774\uB3D9\uD560 \uC218 \uC788\uB294 \uAC8C\uC2DC\uAE00 \uBAA9\uB85D\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.";
   function getClassNameString(el) {
     if (typeof el?.className === "string") return el.className;
@@ -879,7 +879,7 @@ ${buildOverlayFooterHtml()}
     }
     const anyImgIcon = row.querySelector?.(".icon_img");
     if (!anyImgIcon) return false;
-    const cls = getClassNameString(anyImgIcon);
+    const cls = getClassNameString(anyImgIcon).toLowerCase();
     return !NON_PHOTO_ICON_TOKENS.some((token) => cls.includes(token));
   }
   function createUnavailableResult(error) {
