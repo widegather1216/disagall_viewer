@@ -240,7 +240,7 @@ function consumeSelfPaddingEcho(normalizedValue) {
 
   const matched = pendingSelfPaddingWrites[matchIdx];
   pendingSelfPaddingWrites = pendingSelfPaddingWrites.filter((entry) => entry.seq > matched.seq);
-  return { matched: true, superseded: matched.seq < paddingWriteSeq };
+  return { matched: true, superseded: pendingSelfPaddingWrites.length > 0 };
 }
 
 function handleSyncPaddingChange(paddingChange) {
