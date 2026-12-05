@@ -4070,6 +4070,143 @@ async function run() {
   });
   console.log('✅ Test 42: DEFECT-07 rollbackEntry() confirmed onChanged sync & pending superseded suppression verified');
 
+  // 43. DEFECT-08: popup.js self-echo queue prevents stale onChanged rollback on drag/keyboard bursts & handles MV3 storage.set rejection
+  await withFakeTimers(async (timers) => {
+    const origGlobalChrome = global.chrome;
+    const origGlobalWindow = global.window;
+    const popup = require('../popup.js');
+    const unhandledRejections = [];
+    const onUnhandled = (err) => { unhandledRejections.push(err); };
+    process.on('unhandledRejection', onUnhandled);
+
+    const makePopupHarness = (setImpl) => {
+      let registeredOnChanged = null;
+      global.chrome = {
+        storage: {
+          onChanged: {
+            addListener(fn) { registeredOnChanged = fn; },
+          },
+        },
+      };
+      const mockWindow = createMockElement('window');
+      global.window = mockWindow;
+
+      const slider = createMockElement('padding-slider', { value: '24' });
+      const valDisplay = createMockElement('padding-val', { textContent: '24px' });
+      const autoHide = createMockElement('auto-hide-ui-toggle', { checked: true });
+      const autoFullscreen = createMockElement('auto-fullscreen-toggle', { checked: false });
+      const keepNav = createMockElement('keep-nav-on-hide-toggle', { checked: true });
+      const mockDoc = {
+        visibilityState: 'visible',
+        getElementById(id) {
+          if (id === 'padding-slider') return slider;
+          if (id === 'padding-val') return valDisplay;
+          if (id === 'auto-hide-ui-toggle') return autoHide;
+          if (id === 'auto-fullscreen-toggle') return autoFullscreen;
+          if (id === 'keep-nav-on-hide-toggle') return keepNav;
+          return null;
+        },
+        addEventListener() {},
+      };
+      const storage = {
+        get(_defaults, cb) { cb({ defaultPadding: 24, autoHideUi: true, autoFullscreen: false, keepNavButtonsOnHide: true }); },
+        set(payload) { return setImpl(payload); },
+      };
+      popup.initPopup(mockDoc, storage);
+      return { slider, valDisplay, registeredOnChanged };
+    };
+
+    try {
+      // Case 1: Drag debounced commit(50) -> re-drag commit(80) -> delayed onChanged(50) keeps 80px
+      {
+        timers.clearAll();
+        const writes = [];
+        const { slider, valDisplay, registeredOnChanged } = makePopupHarness((payload) => {
+          writes.push(payload.defaultPadding);
+          return Promise.resolve();
+        });
+
+        slider.dispatchEvent('pointerdown');
+        slider.value = '50';
+        slider.dispatchEvent('input', { target: { value: '50' } });
+        timers.runNext(); // debounced commit(50)
+        slider.value = '80';
+        slider.dispatchEvent('input', { target: { value: '80' } });
+        slider.dispatchEvent('pointerup');
+        slider.dispatchEvent('change', { target: { value: '80' } }); // commit(80)
+
+        registeredOnChanged({ defaultPadding: { oldValue: 24, newValue: 50 } }, 'sync');
+        assert.strictEqual(String(slider.value), '80', 'Case 1: delayed onChanged(50) after commit(80) must keep slider at 80');
+        assert.strictEqual(valDisplay.textContent, '80px', 'Case 1: delayed onChanged(50) after commit(80) must keep label at 80px');
+        assert.deepStrictEqual(writes, [50, 80]);
+
+        registeredOnChanged({ defaultPadding: { oldValue: 50, newValue: 80 } }, 'sync');
+        assert.strictEqual(String(slider.value), '80');
+      }
+
+      // Case 2: Keyboard consecutive 25 -> 26 -> 27 commits -> delayed onChanged(25) keeps 27, next step 28 commits 28
+      {
+        timers.clearAll();
+        const writes = [];
+        const { slider, valDisplay, registeredOnChanged } = makePopupHarness((payload) => {
+          writes.push(payload.defaultPadding);
+          return Promise.resolve();
+        });
+
+        for (const step of ['25', '26', '27']) {
+          slider.value = step;
+          slider.dispatchEvent('input', { target: { value: step } });
+          slider.dispatchEvent('change', { target: { value: step } });
+        }
+        registeredOnChanged({ defaultPadding: { oldValue: 24, newValue: 25 } }, 'sync');
+        assert.strictEqual(String(slider.value), '27', 'Case 2: delayed onChanged(25) must not roll back slider from 27');
+        assert.strictEqual(valDisplay.textContent, '27px');
+
+        slider.value = String(Number(slider.value) + 1);
+        slider.dispatchEvent('input', { target: { value: slider.value } });
+        slider.dispatchEvent('change', { target: { value: slider.value } });
+        assert.deepStrictEqual(writes, [25, 26, 27, 28], 'Case 2: next keyboard step after suppressed echo must commit 28');
+      }
+
+      // Case 3: 1-arg storage.set(payload) rejected Promise -> 0 unhandled rejections & queue rollback lets confirmed onChanged apply
+      {
+        timers.clearAll();
+        let shouldReject = false;
+        const { slider, valDisplay, registeredOnChanged } = makePopupHarness(() => {
+          return shouldReject
+            ? Promise.reject(new Error('MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded'))
+            : Promise.resolve();
+        });
+
+        // Write #1 (60) succeeds and stays pending echo -> Write #2 (80) rejects & rolls back
+        slider.value = '60';
+        slider.dispatchEvent('change', { target: { value: '60' } });
+
+        shouldReject = true;
+        slider.value = '80';
+        slider.dispatchEvent('change', { target: { value: '80' } });
+        await Promise.resolve();
+        await Promise.resolve();
+
+        // Confirmed Write #1 onChanged(60) arrives -> must NOT be suppressed by rolled-back 80
+        registeredOnChanged({ defaultPadding: { oldValue: 24, newValue: 60 } }, 'sync');
+        assert.strictEqual(Number(slider.value), 60, 'Case 3: confirmed onChanged(60) after Write #2 rollback must sync slider to 60');
+        assert.strictEqual(valDisplay.textContent, '60px');
+
+        // Also test boolean toggle 1-arg rejection safety
+        assert.doesNotThrow(() => popup.saveAutoHideUi({ set() { return Promise.reject(new Error('Quota')); } }, false));
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.strictEqual(unhandledRejections.length, 0, 'Case 3: MV3 rejected storage.set Promise must produce 0 unhandled rejections');
+      }
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      global.chrome = origGlobalChrome;
+      global.window = origGlobalWindow;
+    }
+  });
+  console.log('✅ Test 43: DEFECT-08 popup self-echo queue & MV3 storage.set rejection handling verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
