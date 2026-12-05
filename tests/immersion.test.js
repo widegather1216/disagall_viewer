@@ -3978,6 +3978,98 @@ async function run() {
   });
   console.log('✅ Test 41: REFACTOR-08 coverage gaps & REFACTOR-06/REFACTOR-07 regression guards verified');
 
+  // 42. DEFECT-07: storage_sync.js rollbackEntry() must not leave paddingWriteSeq blocking confirmed earlier onChanged, while still suppressing genuinely superseded echoes
+  await withControllerHarness(async () => {
+    const storageSync = await import('../src/controller/storage_sync.js');
+    const origChrome = global.chrome;
+    const origGmGet = global.GM_getValue;
+    const origGmSet = global.GM_setValue;
+    const origCurrentPadding = state.currentPadding;
+
+    try {
+      delete global.GM_getValue;
+      delete global.GM_setValue;
+
+      let onChangedListener = null;
+      let syncSetImpl = () => Promise.resolve();
+      global.chrome = {
+        storage: {
+          sync: {
+            get(defaults, cb) { cb({ ...defaults, defaultPadding: 24 }); },
+            set(payload) { return syncSetImpl(payload); },
+          },
+          onChanged: {
+            addListener(fn) { onChangedListener = fn; },
+          },
+        },
+      };
+      storageSync.setStorageSyncCallbacks({
+        isOverlayActive: () => true,
+        isSliderInteracting: () => false,
+      });
+      storageSync.initStorageSync();
+
+      // Case 1 (DEFECT-07): Write #1 (60) pending -> Write #2 (80) rejected (rollbackEntry) -> Write #1 confirms with onChanged(60)
+      let resolveWrite1;
+      syncSetImpl = () => new Promise((resolve) => { resolveWrite1 = resolve; });
+      state.currentPadding = 60;
+      storageSync.persistPaddingSetting();
+
+      syncSetImpl = () => Promise.reject(new Error('MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded'));
+      state.currentPadding = 80;
+      storageSync.persistPaddingSetting();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      resolveWrite1();
+      await Promise.resolve();
+      onChangedListener({ defaultPadding: { oldValue: 24, newValue: 60 } }, 'sync');
+      assert.strictEqual(state.currentPadding, 60, 'Case 1: confirmed Write #1 onChanged(60) after Write #2 rollback must sync state.currentPadding to 60');
+
+      // Case 2 (Normal superseded): Write #1 (60) pending + Write #2 (80) still pending -> stale onChanged(60) must stay superseded at 80
+      storageSync.initStorageSync();
+      let resolvePending1;
+      let resolvePending2;
+      syncSetImpl = () => new Promise((resolve) => { resolvePending1 = resolve; });
+      state.currentPadding = 60;
+      storageSync.persistPaddingSetting();
+
+      syncSetImpl = () => new Promise((resolve) => { resolvePending2 = resolve; });
+      state.currentPadding = 80;
+      storageSync.persistPaddingSetting();
+
+      resolvePending1();
+      await Promise.resolve();
+      onChangedListener({ defaultPadding: { oldValue: 24, newValue: 60 } }, 'sync');
+      assert.strictEqual(state.currentPadding, 80, 'Case 2: stale Write #1 onChanged(60) while Write #2 (80) is still pending must stay superseded at 80');
+
+      resolvePending2();
+      await Promise.resolve();
+      onChangedListener({ defaultPadding: { oldValue: 60, newValue: 80 } }, 'sync');
+      assert.strictEqual(state.currentPadding, 80, 'Case 2: Write #2 onChanged(80) settles cleanly at 80');
+    } finally {
+      global.chrome = origChrome;
+      global.GM_getValue = origGmGet;
+      global.GM_setValue = origGmSet;
+      state.currentPadding = origCurrentPadding;
+      storageSync.resetStorageSyncGuards();
+      storageSync.setStorageSyncCallbacks({
+        onAutoHideChange: () => {},
+        onAutoFullscreenChange: () => {},
+        onKeepNavChange: (enabled) => { state.keepNavButtonsOnHide = Boolean(enabled); },
+        onRetroactiveAutoFullscreen: () => {},
+        isOverlayActive: () => {
+          const { overlayEl } = state.elements;
+          return Boolean(overlayEl && overlayEl.classList && overlayEl.classList.contains('active'));
+        },
+        isOverlayFullscreenElement: () => false,
+        isSliderInteracting: () => false,
+        hasUserToggledFullscreenInSession: () => false,
+      });
+    }
+  });
+  console.log('✅ Test 42: DEFECT-07 rollbackEntry() confirmed onChanged sync & pending superseded suppression verified');
+
   console.log('\n🎉 ALL VIEWER IMMERSION UNIT TESTS PASSED! 🎉');
 }
 
