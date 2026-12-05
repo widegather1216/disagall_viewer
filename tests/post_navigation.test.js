@@ -2153,6 +2153,110 @@ async function runDefect06Tests() {
   }
 }
 
+// Test 14: DEFECT-07 hasPhotoAttachment() must reject non-photo DC icon tokens and prefer actual photo posts
+async function runDefect07Tests() {
+  const { hasPhotoAttachment, getAdjacentPostUrl } = await import('../src/parser/post_navigator.js');
+  const { makeDesktopRow, createRoot } = createPostNavMockDom();
+
+  const nonPhotoClasses = [
+    'icon_img icon_recomtxt',
+    'icon_img icon_movie',
+    'icon_img icon_recomovie',
+    'icon_img icon_vote',
+    'icon_img icon_voice',
+    'ICON_IMG ICON_RECOMTXT',
+  ];
+  for (const cls of nonPhotoClasses) {
+    const row = makeDesktopRow({
+      extraSelectorMatches: [{ selector: '.icon_img', el: { className: cls } }],
+    });
+    assert.strictEqual(
+      hasPhotoAttachment(row),
+      false,
+      `DEFECT-07: ${cls} must return false from hasPhotoAttachment()`
+    );
+  }
+
+  const svgRecomovieRow = makeDesktopRow({
+    extraSelectorMatches: [
+      {
+        selector: '.icon_img',
+        el: { className: { baseVal: 'icon_img icon_recomovie', animVal: 'icon_img icon_recomovie' } },
+      },
+    ],
+  });
+  assert.strictEqual(
+    hasPhotoAttachment(svgRecomovieRow),
+    false,
+    'DEFECT-07: <svg class="icon_img icon_recomovie"> (SVGAnimatedString.baseVal) must return false'
+  );
+
+  const photoCases = [
+    { label: 'icon_img icon_pic', cls: 'icon_img icon_pic' },
+    { label: 'icon_img icon_recomimg', cls: 'icon_img icon_recomimg' },
+    { label: 'standalone icon_img', cls: 'icon_img' },
+  ];
+  for (const { label, cls } of photoCases) {
+    const row = makeDesktopRow({
+      extraSelectorMatches: [{ selector: '.icon_img', el: { className: cls } }],
+    });
+    assert.strictEqual(
+      hasPhotoAttachment(row),
+      true,
+      `DEFECT-07: ${label} must return true from hasPhotoAttachment()`
+    );
+  }
+
+  const navRoot = createRoot({
+    desktopRows: [
+      makeDesktopRow({ isCurrent: true, numText: '', href: '/mgallery/board/view/?id=pic&no=200', hasPicIcon: true }),
+      makeDesktopRow({
+        numText: '199',
+        href: '/mgallery/board/view/?id=pic&no=199',
+        title: '개념글 텍스트',
+        extraSelectorMatches: [{ selector: '.icon_img', el: { className: 'icon_img icon_recomtxt' } }],
+      }),
+      makeDesktopRow({
+        numText: '198',
+        href: '/mgallery/board/view/?id=pic&no=198',
+        title: '동영상 글',
+        extraSelectorMatches: [{ selector: '.icon_img', el: { className: 'icon_img icon_movie' } }],
+      }),
+      makeDesktopRow({
+        numText: '197',
+        href: '/mgallery/board/view/?id=pic&no=197',
+        title: '개념글 동영상',
+        extraSelectorMatches: [{ selector: '.icon_img', el: { className: 'icon_img icon_recomovie' } }],
+      }),
+      makeDesktopRow({
+        numText: '196',
+        href: '/mgallery/board/view/?id=pic&no=196',
+        title: '투표 글',
+        extraSelectorMatches: [{ selector: '.icon_img', el: { className: 'icon_img icon_vote' } }],
+      }),
+      makeDesktopRow({
+        numText: '195',
+        href: '/mgallery/board/view/?id=pic&no=195',
+        title: '실제 사진글',
+        hasPicIcon: true,
+        extraSelectorMatches: [{ selector: '.icon_img', el: { className: 'icon_img icon_pic' } }],
+      }),
+    ],
+  });
+
+  const downRes = getAdjacentPostUrl('down', true, 'https://gall.dcinside.com/mgallery/board/view/?id=pic&no=200', navRoot);
+  assert.strictEqual(downRes.ok, true);
+  assert.strictEqual(downRes.status, 'found');
+  assert.strictEqual(downRes.hasPhoto, true);
+  assert.strictEqual(
+    downRes.url,
+    '/mgallery/board/view/?id=pic&no=195',
+    'DEFECT-07: getAdjacentPostUrl("down", true) must skip icon_recomtxt/icon_movie/icon_recomovie/icon_vote and land on icon_pic row'
+  );
+
+  console.log('✅ Test 14: DEFECT-07 non-photo DC icon token filtering & smart photo skip passed');
+}
+
 Promise.resolve()
   .then(() => runParserUnitTests())
   .then(() => runDefect02Tests())
@@ -2161,6 +2265,7 @@ Promise.resolve()
   .then(() => runRefactor05Tests())
   .then(() => runDefect05Tests())
   .then(() => runDefect06Tests())
+  .then(() => runDefect07Tests())
   .then(() => {
     console.log('\n🎉 ALL UNIT & INTEGRATION TESTS PASSED SUCCESSFULLY! 🎉');
   })

@@ -658,11 +658,13 @@ async function run() {
     timersDcDown.advanceBy(150);
     assert.strictEqual(envDcDown.navigatedUrls[0], '/mgallery/board/view/?id=digitalpicture&no=1968505&search_head=10&page=1');
 
-    // Smart photo skip over text-only rows
+    // Smart photo skip over text-only & non-photo DC icon rows (DEFECT-07)
     const mixedRows = [
       { numText: '3001', subjectText: '일반', href: '/view/?no=3001', title: '현재 사진글', className: 'crt', hasCrtIcon: true, hasPhotoIcon: true },
       { numText: '3000', subjectText: '잡담', href: '/view/?no=3000', title: '텍스트 잡담글', hasPhotoIcon: false },
-      { numText: '2999', subjectText: '일반', href: '/view/?no=2999', title: '다음 사진글', hasPhotoIcon: true },
+      { numText: '2999', subjectText: '일반', href: '/view/?no=2999', title: '개념 텍스트글', hasPhotoIcon: true, photoIconClass: 'icon_img icon_recomtxt' },
+      { numText: '2998', subjectText: '일반', href: '/view/?no=2998', title: '개념 동영상글', hasPhotoIcon: true, photoIconClass: 'icon_img icon_recomovie' },
+      { numText: '2997', subjectText: '일반', href: '/view/?no=2997', title: '다음 사진글', hasPhotoIcon: true, photoIconClass: 'icon_img icon_pic' },
     ];
     const timersMix = createFakeTimerEnv();
     const envMix = createPostNavDomEnvironment({
@@ -673,8 +675,8 @@ async function run() {
     envMix.win.postMessage({ action: 'disagall_test_open' }, '*');
     envMix.win.dispatchEvent({ type: 'keydown', key: 'ArrowDown' });
     timersMix.advanceBy(150);
-    assert.deepStrictEqual(envMix.navigatedUrls, ['/view/?no=2999'], 'TC-HP-03: Smart photo navigation must skip text-only row 3000');
-    console.log('✅ TC-HP-03 PASS: Built content.js dc_sample.html crt_icon/AD/survey filtering & smart photo skip verified');
+    assert.deepStrictEqual(envMix.navigatedUrls, ['/view/?no=2997'], 'TC-HP-03: Smart photo navigation must skip text-only, icon_recomtxt, and icon_recomovie rows');
+    console.log('✅ TC-HP-03 PASS: Built content.js dc_sample.html crt_icon/AD/survey filtering & smart photo skip (incl. DEFECT-07) verified');
   }
 
   // --- TC-HP-04: No-photo notice floating bar mount & continuation via button and S/W keys ---
