@@ -7,7 +7,7 @@ const EXCLUDED_NUM_TEXTS = new Set(['-', '공지', '설문']);
 const EXCLUDED_SUBJECT_TEXTS = new Set(['공지', 'AD', '설문']);
 const PHOTO_ICON_SELECTOR =
   '.icon_pic, .icon_recomimg, .icon_img.icon_pic, .icon_img.icon_recomimg, [class*="icon_pic"], em.icon_pic, em.icon_recomimg, .sp-lst-img, .sp-photo, [class*="sp-lst-img"], [class*="ico_pic"]';
-const NON_PHOTO_ICON_TOKENS = ['icon_txt', 'survey', 'notice', 'ad'];
+const NON_PHOTO_ICON_TOKENS = ['icon_txt', 'recomtxt', 'movie', 'recomovie', 'vote', 'voice', 'survey', 'notice', 'ad'];
 const NAV_UNAVAILABLE_MESSAGE = '이동할 수 있는 게시글 목록을 찾을 수 없습니다.';
 
 function getClassNameString(el) {
@@ -190,7 +190,7 @@ export function hasPhotoAttachment(row) {
   }
   const anyImgIcon = row.querySelector?.('.icon_img');
   if (!anyImgIcon) return false;
-  const cls = getClassNameString(anyImgIcon);
+  const cls = getClassNameString(anyImgIcon).toLowerCase();
   return !NON_PHOTO_ICON_TOKENS.some((token) => cls.includes(token));
 }
 
